@@ -226,6 +226,12 @@ function createAuth({ client, db }: { client: MongoClient; db: Db }) {
       vk: {
         clientId: process.env.VK_CLIENT_ID!,
         clientSecret: process.env.VK_CLIENT_SECRET!,
+        // VK может не вернуть email (если доступ «Почта» не включён в кабинете
+        // VK ID). Better Auth требует email для пользователя, поэтому подставляем
+        // нерабочий placeholder на основе стабильного user_id.
+        mapProfileToUser: (profile) => ({
+          email: profile.user.email ?? `vk-${profile.user.user_id}@vk.placeholder.invalid`,
+        }),
       },
     },
     plugins: [

@@ -3,6 +3,7 @@
 v3.81.1 +документация AGENTS.md и PROJECT.md; журнал задач перенесён в папку tasks, примечания — в новый файл tasks-3.81.md; Next.js обновлён до 16.5.2 (security release);  
 v3.81.2 +переход аутентификации на Better Auth: username/пароль (bcrypt), VK ID, Яндекс; миграция users -> Better Auth (scripts/migrate-better-auth.ts), сессия/клиент/права переведены на Better Auth, next-auth удалён;  
 v3.81.3 +fix(images): разрешить локальные IP в next/image через IMAGES_ALLOW_LOCAL_IP (локально для VK Cloud NAT64);  
+v3.81.4 +fix(vk): placeholder-email для входа через VK ID без почты (mapProfileToUser); заметка для агентов — не запускать dev-сервер; open-browser на localhost;  
 
 -в новость добавить дату актуальности новости, после которой новость не отображать в рассылках и
 выставить соответсвующий хэштег в тэгах страницы.  
