@@ -230,6 +230,14 @@ export const buttonsMenuAdminPage: TMenuOnPage[] = [
     permission: 'admin', // Для администратора сайта.
     icon: IconLog,
   },
+  {
+    id: 4,
+    name: 'Логи ошибок аутентификации',
+    classes: [],
+    href: '/admin/logs/auth-errors',
+    permission: 'admin', // Для администратора сайта.
+    icon: IconLog,
+  },
 ];
 
 // Кнопки для меню на странице Модерация календаря /moderation/calendar

@@ -203,4 +203,8 @@ const paths = [
     path: '/admin/logs/errors',
     permission: ['admin'],
   },
+  {
+    path: '/admin/logs/auth-errors',
+    permission: ['admin'],
+  },
 ];

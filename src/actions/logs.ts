@@ -2,9 +2,14 @@
 
 import { errorLogger } from '@/errors/error';
 import { checkUserAccess } from '@/libs/utils/auth/checkUserPermission';
+import { AuthErrorLogService } from '@/services/AuthErrorLog';
 import { LogService } from '@/services/LogService';
 import { handlerErrorDB } from '@/services/mongodb/error';
-import type { TGetErrorsDto, TGetModeratorActionLogDto } from '@/types/dto.types';
+import type {
+  TGetAuthErrorsDto,
+  TGetErrorsDto,
+  TGetModeratorActionLogDto,
+} from '@/types/dto.types';
 import type { ServerResponse } from '@/types/index.interface';
 
 /**
@@ -20,6 +25,23 @@ export async function getLogError({
     const response = await logService.getError(id);
 
     return response;
+  } catch (error) {
+    errorLogger(error);
+    return handlerErrorDB(error);
+  }
+}
+
+/**
+ * Серверный экшен, получает логи ошибок аутентификации (только для админа).
+ */
+export async function getAuthErrorLogs(): Promise<
+  ServerResponse<TGetAuthErrorsDto[] | null>
+> {
+  try {
+    await checkUserAccess('admin');
+
+    const authErrorLogService = new AuthErrorLogService();
+    return await authErrorLogService.getErrors();
   } catch (error) {
     errorLogger(error);
     return handlerErrorDB(error);
@@ -46,7 +68,7 @@ export async function geAllModeratoActionLogs(): Promise<
 }
 
 /**
- * Серверный экшен, получает логи всех действий модераторов.
+ * Серверный экшен, получает лог действия модератора.
  */
 export async function getModeratorActionLog(
   logId: string

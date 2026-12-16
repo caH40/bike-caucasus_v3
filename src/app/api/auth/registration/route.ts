@@ -1,4 +1,5 @@
 import { errorLogger } from '@/errors/error';
+import { logAuthError } from '@/services/auth-error-logger';
 import { postRegistrationService } from './service';
 import { errorRouteHandler } from '@/errors/error-controler';
 
@@ -18,6 +19,12 @@ export async function POST(req: Request) {
     return Response.json({ message: 'Новый пользователь создан', email });
   } catch (error) {
     errorLogger(error);
+    await logAuthError({
+      type: 'registration',
+      stage: 'sign-up',
+      message: error instanceof Error ? error.message : 'Ошибка регистрации',
+      stack: error instanceof Error ? error.stack : undefined,
+    });
     return errorRouteHandler(error, 'error on server');
   }
 }

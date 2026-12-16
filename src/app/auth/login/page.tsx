@@ -12,6 +12,7 @@ import FormLogin from '@/components/UI/Forms/FormLogin/FormLogin';
 import { IRegistrationForm } from '@/types/index.interface';
 import AuthProviderBlock from '@/components/AuthProviderBlock/AuthProviderBlock';
 import { authClient } from '@/lib/auth-client';
+import { logAuthFailureAction } from '@/actions/auth-error';
 import { useAppSession } from '@/hooks/useAppSession';
 import t from '@/locales/ru/authorization.json';
 
@@ -55,6 +56,15 @@ export default function LoginPage() {
       });
 
       if (error) {
+        void logAuthFailureAction({
+          type: 'sign-in',
+          stage: 'credentials',
+          provider: 'credentials',
+          message: error.message || 'Ошибка входа по логину и паролю',
+          code: (error as { code?: string }).code,
+          username: dataForm.username,
+        });
+
         const message =
           error.message?.includes('EMAIL_NOT_VERIFIED') ||
           error.code === 'EMAIL_NOT_VERIFIED'

@@ -4,6 +4,8 @@ v3.81.1 +документация AGENTS.md и PROJECT.md; журнал зада
 v3.81.2 +переход аутентификации на Better Auth: username/пароль (bcrypt), VK ID, Яндекс; миграция users -> Better Auth (scripts/migrate-better-auth.ts), сессия/клиент/права переведены на Better Auth, next-auth удалён;  
 v3.81.3 +fix(images): разрешить локальные IP в next/image через IMAGES_ALLOW_LOCAL_IP (локально для VK Cloud NAT64);  
 v3.81.4 +fix(vk): placeholder-email для входа через VK ID без почты (mapProfileToUser); заметка для агентов — не запускать dev-сервер; open-browser на localhost;  
+v3.81.5 +заметки по улучшению аутентификации в журнале задач;  
+v3.81.6 +сервис логирования ошибок аутентификации: коллекция logsautherrors (LogsAuthError), запись ошибок Better Auth и auth-роутов, ошибки входа с клиента, страница /admin/logs/auth-errors и пункт меню;  
 
 -аутентификация: для одного аккаунта привязывать несколько способов входа (пароль, Яндекс, VK и т.д.),
 возможность добавлять/отвязывать способы в настройках аккаунта (Better Auth account linking);  

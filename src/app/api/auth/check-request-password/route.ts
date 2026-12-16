@@ -1,6 +1,7 @@
 import { errorRouteHandler } from '@/errors/error-controler';
 import { checkRequestPasswordService } from './service';
 import { errorLogger } from '@/errors/error';
+import { logAuthError } from '@/services/auth-error-logger';
 
 export async function POST(req: Request) {
   try {
@@ -19,6 +20,12 @@ export async function POST(req: Request) {
     });
   } catch (error) {
     errorLogger(error);
+    await logAuthError({
+      type: 'reset-password',
+      stage: 'check-token',
+      message: error instanceof Error ? error.message : 'Ошибка проверки токена сброса',
+      stack: error instanceof Error ? error.stack : undefined,
+    });
     return errorRouteHandler(error, 'Ошибка при проверке на сброс пароля');
   }
 }

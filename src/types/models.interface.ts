@@ -208,6 +208,25 @@ export interface TLogsErrorModel {
 }
 
 /**
+ * Лог ошибок аутентификации (вход, OAuth, сброс пароля, сессия и т.д.).
+ */
+export interface TLogsAuthErrorModel {
+  _id: ObjectId;
+  type?: string; // тип: sign-in, oauth, reset-password, registration, session, ...
+  stage?: string; // этап: credentials, oauth-callback, oauth-get-user-info, ...
+  provider?: string; // провайдер: credentials, yandex, vk, ...
+  message: string; // краткое описание/текст ошибки
+  code?: string; // код ошибки Better Auth
+  statusCode?: number; // HTTP-статус
+  email?: string; // email попытки входа (без пароля)
+  username?: string; // логин попытки входа
+  stack?: string; // стек ошибки
+  meta?: Record<string, unknown>; // доп. метаданные (путь, IP, user-agent и т.п.)
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/**
  * Типизация документа Trail из mongoDB.
  */
 export type TTrailDocument = Document & TTrail;

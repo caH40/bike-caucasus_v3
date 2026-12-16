@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { authClient } from '@/lib/auth-client';
+import { logAuthFailureAction } from '@/actions/auth-error';
 import Button from '../UI/Button/Button';
 import styles from './AuthProviderBlock.module.css';
 
@@ -28,10 +29,23 @@ export default function AuthProviderBlock({ callbackUrl }: Props) {
       });
 
       if (error) {
+        void logAuthFailureAction({
+          type: 'oauth',
+          stage: 'oauth-sign-in-start',
+          provider,
+          message: error.message || 'Ошибка при аутентификации через сервис',
+          code: (error as { code?: string }).code,
+        });
         toast.error(error.message || 'Ошибка при аутентификации через сервис');
         setLoadingProvider(null);
       }
     } catch {
+      void logAuthFailureAction({
+        type: 'oauth',
+        stage: 'oauth-sign-in-start',
+        provider,
+        message: 'Сетевая ошибка при переходе к провайдеру',
+      });
       toast.error('Ошибка при аутентификации через сервис');
       setLoadingProvider(null);
     }
