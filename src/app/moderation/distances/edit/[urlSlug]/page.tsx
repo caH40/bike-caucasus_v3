@@ -1,7 +1,6 @@
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 
 import { getDistance, putDistance } from '@/actions/distance';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import ContainerDistanceForms from '@/components/ClientContainers/ContainerDistanceForms/ContainerDistanceForms';
 import IconDistance from '@/components/Icons/IconDistance';
 import ServerErrorMessage from '@/components/ServerErrorMessage/ServerErrorMessage';
@@ -16,7 +15,7 @@ type Props = {
  */
 export default async function DistanceEditPage(props: Props) {
   const params = await props.params;
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
 
   // Мета данные запроса для логирования ошибок.
   const debugMeta = {

@@ -1,10 +1,9 @@
 'use server';
 
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 
 import { parseError } from '@/errors/parse';
 import { errorHandlerClient } from './error-handler';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { CommentService } from '@/services/Comment';
 import { ServerResponse } from '@/types/index.interface';
 import { handlerErrorDB } from '@/services/mongodb/error';
@@ -25,7 +24,7 @@ export async function saveComment({
   idCommentForEdit: string | null;
 }) {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     const idUserDB = session?.user.idDB;
 
@@ -75,7 +74,7 @@ export async function getComments({
 
 export async function setLike(idDocument: string): Promise<ServerResponse<null>> {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
     const idUserDB = session?.user.idDB;
 
     // Проверка, что новость загружена с сервера.
@@ -104,7 +103,7 @@ export async function setLike(idDocument: string): Promise<ServerResponse<null>>
  */
 export async function deleteComment(idComment: string): Promise<ServerResponse<null>> {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
     const idUserDB = session?.user.idDB;
 
     // Проверка авторизации пользователя.

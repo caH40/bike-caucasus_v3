@@ -1,6 +1,6 @@
 'use client';
 
-import { useSession } from 'next-auth/react';
+import { useAppSession as useSession } from '@/hooks/useAppSession';
 import { toast } from 'sonner';
 
 import MenuOnPage from '@/components/UI/Menu/MenuOnPage/MenuOnPage';

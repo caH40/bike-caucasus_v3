@@ -1,12 +1,11 @@
 'use server';
 
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 import { revalidatePath } from 'next/cache';
 
 import { errorHandlerClient } from './error-handler';
 import { parseError } from '@/errors/parse';
 import { handlerErrorDB } from '@/services/mongodb/error';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { RegistrationChampService } from '@/services/RegistrationChamp';
 import type {
   TChampRegistrationRiderDto,
@@ -36,7 +35,7 @@ export async function registerForChampionship({
 }: TRegistrationRaceDataFromForm): Promise<ServerResponse<null>> {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     // Проверка авторизации и наличия idUserDB.
     const riderId = session?.user.idDB;

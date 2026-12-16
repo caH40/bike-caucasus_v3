@@ -2,14 +2,13 @@ import FormAccount from '@/components/UI/FormAccaunt/FormAccount';
 import type { ServerResponse, TFormAccount } from '@/types/index.interface';
 import styles from './AccountDetailsPage.module.css';
 import { UserService } from '@/services/user';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
+import { getServerSession } from '@/lib/auth-session';
 import { TUserDto } from '@/types/dto.types';
 
 const userService = new UserService();
 
 export default async function AccountDetailsPage() {
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
 
   if (!session || !session.user.idDB || !session.user.id) {
     return <h1>Не получен id пользователя</h1>;

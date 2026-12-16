@@ -1,6 +1,6 @@
 'use client';
 
-import { useSession } from 'next-auth/react';
+import { useAppSession as useSession } from '@/hooks/useAppSession';
 import Image from 'next/image';
 import { toast } from 'sonner';
 import cn from 'classnames/bind';
@@ -22,7 +22,7 @@ const UserAccount = () => {
   const { isVisible, setMenu } = usePopupUserStore();
 
   const avatar =
-    status === 'authenticated' && session.user?.image
+    status === 'authenticated' && session?.user?.image
       ? session.user.image
       : '/images/icons/avatar.svg';
 

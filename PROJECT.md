@@ -6,6 +6,7 @@
 Связанные документы:
 
 - [AGENTS.md](AGENTS.md) — правила работы для AI-агентов, команды и чек-листы.
+- [src/lib/auth.ts](src/lib/auth.ts) — конфигурация Better Auth (провайдеры, email, hooks).
 - [src/documents/roles.md](src/documents/roles.md) — логика ролей и разрешений.
 - [src/documents/categories.md](src/documents/categories.md) — возрастные и спецкатегории.
 - [src/documents/championship/main.md](src/documents/championship/main.md) — устройство чемпионата.
@@ -22,7 +23,7 @@
 новости, комментарии, погода, вебкамеры, платные слоты и платёжные сервисы, модерация и
 администрирование (пользователи, роли, разрешения, логи).
 
-Третья версия сайта: Next.js App Router + TypeScript + MongoDB (Mongoose) + next-auth v4.
+Третья версия сайта: Next.js App Router + TypeScript + MongoDB (Mongoose) + Better Auth.
 
 ---
 
@@ -36,7 +37,7 @@
 | UI | React / React DOM | 19.3.1 |
 | Язык | TypeScript | 5.8.3 |
 | Линт | ESLint 9 (flat config) + eslint-config-next | 9.39.2 |
-| Аутентификация | next-auth v4 | 4.24.15 |
+| Аутентификация | Better Auth | 1.7.30 |
 | БД | MongoDB + Mongoose | 8.24.10 |
 | Таблицы | @tanstack/react-table | 8.21.3 |
 | Формы | react-hook-form | 7.60.0 |
@@ -48,7 +49,7 @@
 
 Также: Leaflet/react-leaflet (+ @turf/turf), Chart.js, jsPDF + jspdf-autotable, slate-react,
 luxon, axios, sharp, xml2js, slugify, uuid, sonner, classnames, react-tooltip, react-share,
-react-icons, emoji-picker-react, next-auth.
+react-icons, emoji-picker-react.
 
 ---
 
@@ -78,7 +79,7 @@ react-icons, emoji-picker-react, next-auth.
 | --- | --- | --- |
 | `MONGODB` | `src/database/mongodb/mongoose.ts` | строка подключения к MongoDB. Нужна и при `next build` (см. §10) |
 | `NEXT_PUBLIC_SERVER_FRONT` | `meta/*`, `sitemap.ts`, `robots.ts`, письма, ссылки | канонический URL сайта (fallback — `https://bike-caucasus.ru`) |
-| `NEXTAUTH_URL`, `NEXTAUTH_SECRET` | next-auth (в коде напрямую не читаются) | URL и подпись JWT-сессии; обязательны в production |
+| `BETTER_AUTH_URL` (fallback `NEXTAUTH_URL`), `BETTER_AUTH_SECRET` (fallback `NEXTAUTH_SECRET`) | `src/lib/auth.ts` | базовый URL и секрет подписи сессий Better Auth |
 | `YANDEX_CLIENT_ID`, `YANDEX_CLIENT_SECRET` | `src/app/api/auth/[...nextauth]/auth-options.ts` | вход через Yandex ID |
 | `VK_CLIENT_ID`, `VK_CLIENT_SECRET` | там же | вход через VK ID |
 | `VK_AWS_CLOUD_ACCESS_ID`, `VK_AWS_CLOUD_SECRET_ID`, `VK_AWS_REGION`, `VK_AWS_ENDPOINT`, `VK_AWS_BUCKET_NAME`, `VK_AWS_ENDPOINT_DOMAIN` | `src/configs/environment.ts` | S3-совместимое хранилище VK Cloud |
@@ -130,7 +131,7 @@ Client Component ('use client', ~200 файлов)
   зовёт сервис, делает `revalidatePath`.
 - Сервисы возвращают `ServerResponse<T>` и не бросают исключения наружу: catch → `errorLogger` →
   `handlerErrorDB`.
-- В `src/app/api/**` — только 7 route handlers: next-auth (`GET`/`POST`), регистрация,
+- В `src/app/api/**` — 6 route handlers: Better Auth `/api/auth/[...all]` (`GET`/`POST`), регистрация,
   подтверждение email, сброс/проверка/установка пароля и webhook YooKassa (все — `POST`).
 - Типы с префиксом `T…`; DTO — `T…Dto` в `src/types/dto.types.ts`, функции-DTO — `src/dto/*.ts`.
 
@@ -150,21 +151,45 @@ Client Component ('use client', ~200 файлов)
 
 ### 4.3 Аутентификация
 
-`src/app/api/auth/[...nextauth]/auth-options.ts`:
+Аутентификация переведена на **Better Auth** (`better-auth@1.7.30`,
+`@better-auth/mongo-adapter`). Старый `next-auth` удалён.
 
-- Провайдеры: **Credentials** (username/пароль, bcryptjs), **Yandex**, **VK**; Google закомментирован.
-- `signIn`: для OAuth-провайдера создаёт `User` (роль `user`, `id` из счётчика `Counter`,
-  `provider {id,name,image}`, `emailConfirm`), проверяет дубликаты email, шлёт письмо
-  `newUser` на support. Для credentials просто пропускает.
-- `jwt`: на каждом вызове ищет пользователя по email и кладёт `rolePermissions` в токен.
-- `session`: перечитывает `User` с ролью, выставляет `session.user`:
-  `id` (числовой публичный), `idDB` (Mongo `_id`), `role`, `image`, `provider`.
-- Страницы: `signIn: /auth/login`, `error: /auth/login/access-denied`.
-- Регистрация и восстановление пароля — отдельные route handlers:
-  `registration`, `confirm-email/[id]`, `reset-password`, `check-request-password`,
-  `create-new-password`; токены — `UserConfirm`, `PasswordReset`; письма — `mailService`.
+Конфигурация — `src/lib/auth.ts` (ленивая инициализация `getAuth()` после `connectToMongo()`):
 
-Типы сессии — `src/types/next-auth.d.ts` и `TSessionUser` в `src/types/index.interface.ts`.
+- **Коллекции Better Auth:** `authuser`, `authaccount`, `authsession`, `authverification`
+  (отдельно от прикладных `users`/`roles`).
+- **Провайдеры:** email + username (плагин `username`, логин по username), **VK ID**
+  (`socialProviders.vk`), **Яндекс** (`genericOAuth` + helper `yandex`). Google — нет.
+- **Пароли:** кастомные `hash`/`verify` — bcryptjs; поддержка bcrypt-хешей существующих
+  пользователей (перенесённых `scripts/migrate-better-auth.ts`) и scrypt-хешей Better Auth.
+- **Подтверждение email:** `emailVerification` с токеном-ссылкой; письмо отправляется через
+  `mailService` (`registration`). Вход по паролю не блокируется подтверждением
+  (`requireEmailVerification: false`), как и раньше на сайте.
+- **Сброс пароля:** `emailAndPassword.sendResetPassword` → письмо `resetPassword`;
+  страница смены пароля `/auth/create-new-password/[token]` (`auth.api.resetPassword`).
+- **Сессия:** cookie Better Auth (`better-auth.session_token`), в БД — `authsession`.
+  Плагин `customSession` обогащает сессию данными прикладного `User`:
+  `appId` (публичный числовой id), `idDB` (Mongo `_id`), `role {name, description, permissions}`.
+  `getAppSession(headers)` (`src/lib/auth.ts`) и `getServerSession()` (`src/lib/auth-session.ts`)
+  возвращают прежний формат `{ user: { id, idDB, role, image, provider, authUserId } }`.
+- **Модель пользователей:** при создании пользователя Better Auth создаётся/связывается запись в
+  коллекции `users` (`User`, public id из `Counter`, роль `user`, `authUserId = authUser.id`) —
+  через `databaseHooks.user.create.after`.
+- **Связывание аккаунтов:** `accountLinking` с trustedProviders `yandex`, `vk`, `email-password`.
+- **Клиент:** `authClient` (`src/lib/auth-client.ts`), хук `useAppSession` (`src/hooks/useAppSession.ts`)
+  с next-auth-совместимым API `{ data, status, refetch }`.
+- **Эндпоинты:** `/api/auth/[...all]` — обработчик Better Auth (`toNextJsHandler`).
+  Кастомные `/api/auth/registration`, `/api/auth/confirm-email/[id]`, `/api/auth/reset-password`,
+  `/api/auth/check-request-password`, `/api/auth/create-new-password` сохранены и работают через
+  `auth.api.*` + legacy-коллекции `UserConfirm`/`PasswordReset` для писем до миграции.
+- **Миграция пользователей:** `npm run migrate:auth` (`scripts/migrate-better-auth.ts`) — переносит
+  `users` в Better Auth (email, bcrypt-хеши, провайдеры), проставляет `users.authUserId`.
+  Идемпотентный скрипт.
+- **Защита маршрутов:** `src/proxy.ts` читает сессию через `getAppSession(req.headers)` и
+  проверяет разрешения из `session.user.role.permissions`.
+
+Тип сессии — `TAppSessionUser` (`src/lib/auth.ts`) / `TSessionUser`
+(`src/types/auth.d.ts`), реэкспорт в `src/types/index.interface.ts`.
 
 ### 4.4 Авторизация (роли и разрешения)
 
@@ -227,7 +252,7 @@ Client Component ('use client', ~200 файлов)
 src/
   actions/        20 модулей серверных экшенов ('use server') — API приложения
   app/            85 page.tsx, 17 layout.tsx, 7 route handlers; маршруты App Router
-    api/          next-auth, auth/*, notifications/yookassa
+    api/          auth/* (Better Auth + регистрация/пароли), notifications/yookassa
     auth/         вход, регистрация, сброс пароля, access-denied
     account/      личный кабинет (профиль, аккаунт, команда, финансы)
     admin/        пользователи, роли/разрешения, логи
@@ -249,7 +274,7 @@ src/
   mock/           моковые данные
   services/       ~30 сервисов бизнес-логики (основной слой работы с БД)
   store/          8 zustand-сторов (loading, modal, mobile, calendar, userdata, ...)
-  types/          index.interface.ts, models.interface.ts, dto.types.ts, next-auth.d.ts
+  types/          index.interface.ts, models.interface.ts, dto.types.ts, auth.d.ts
   proxy.ts        защита маршрутов (Next 16 Proxy, бывший middleware)
 public/images/    иконки/OG-картинки
 ```
@@ -373,7 +398,7 @@ public/images/    иконки/OG-картинки
 
 | Маршрут | Метод | Назначение |
 | --- | --- | --- |
-| `/api/auth/[...nextauth]` | GET/POST | next-auth |
+| `/api/auth/[...all]` | GET/POST | Better Auth (все эндпоинты) |
 | `/api/auth/registration` | POST | регистрация по логин/паролю |
 | `/api/auth/check-request-password` | POST | проверка токена сброса |
 | `/api/auth/confirm-email/[id]` | POST | подтверждение email |
@@ -541,9 +566,9 @@ Next.js обновлён 16.4.6 → 16.5.2 (`eslint-config-next` — также 
 5. **P2. Дублирование списков разрешений.** Меню (`constants/menu.ts`), `proxy.ts`, проверки в
    экшенах и БД-разрешения живут раздельно; легко получить рассинхрон (см. п.1). Нужен единый
    реестр (константы permission + маршруты).
-6. **P2. Аутентификация делает 2 запроса в БД на каждый вызов `jwt`/`session`** (поиск
-   пользователя и роли). Нагрузка и задержки; можно кэшировать/держать роль в JWT и обновлять
-   по событию.
+6. **P2. Аутентификация:** Better Auth читает сессию из БД (`authsession`) и дополнительно
+   `getAppSession` ищет прикладного `User` с ролью — 2 запроса на каждый `getServerSession()`.
+   Можно включить `session.cookieCache` или кэшировать роль/`appId` в cookie.
 7. **P2. Нет тестов и CI.** Логика расчёта протоколов/GC/очков/дистанций — критичная и сложная,
    покрытия нет.
 8. **P2. Версия в `package.json` устарела** (`3.21.4`), git-теги — до `v3.80.8`, архив

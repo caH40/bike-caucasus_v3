@@ -1,7 +1,6 @@
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 import cn from 'classnames/bind';
 
-import { authOptions } from './api/auth/[...nextauth]/auth-options';
 import { getCalendarEvents } from '@/actions/calendar';
 import Wrapper from '@/components/Wrapper/Wrapper';
 import NewsShort from '@/components/NewsShort/NewsShort';
@@ -19,7 +18,7 @@ const cx = cn.bind(styles);
  * Главная (домашняя) страница сайта.
  */
 export default async function Home() {
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
   const events = await getCalendarEvents();
   return (
     <div className={styles.wrapper}>

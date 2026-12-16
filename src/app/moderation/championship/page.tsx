@@ -2,8 +2,7 @@ import IconChampionship from '@/components/Icons/IconChampionship';
 import Wrapper from '@/components/Wrapper/Wrapper';
 import styles from './layout.module.css';
 import ChampionshipSlotPurchasePanel from '@/components/SlotPurchasePanels/ChampionshipSlotPurchasePanel/ChampionshipSlotPurchasePanel';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
+import { getServerSession } from '@/lib/auth-session';
 import ServerErrorMessage from '@/components/ServerErrorMessage/ServerErrorMessage';
 import Spacer from '@/components/Spacer/Spacer';
 import { getAvailableSlots } from '@/actions/slots';
@@ -12,7 +11,7 @@ import { getPriceTier } from '@/actions/price';
 const entityName = 'championship';
 
 export default async function ModerationChampionshipPage() {
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
 
   const { id, name, email, idDB } = session?.user || {};
 

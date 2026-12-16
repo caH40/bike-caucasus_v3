@@ -1,8 +1,7 @@
 'use server';
 
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { parseError } from '@/errors/parse';
 import { errorHandlerClient } from './error-handler';
 import { handlerErrorDB } from '@/services/mongodb/error';
@@ -22,7 +21,7 @@ export async function getDistanceResults(
   try {
     const distanceResult = new DistanceResultService();
 
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     const res = await distanceResult.get({ distanceId, query, riderDBId: session?.user?.idDB });
 
@@ -43,7 +42,7 @@ export async function putDistanceResults({
   moderationRequest?: boolean;
 }): Promise<ServerResponse<null>> {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     // Обновление доступно только авторизованным пользователям.
     if (!session) {

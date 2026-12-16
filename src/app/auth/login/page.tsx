@@ -1,7 +1,6 @@
 'use client';
 
 import { Transition } from 'react-transition-group';
-import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { Suspense, useRef, useState } from 'react';
@@ -12,6 +11,8 @@ import AuthBlock from '../../../components/UI/AuthBlock/AuthBlock';
 import FormLogin from '@/components/UI/Forms/FormLogin/FormLogin';
 import { IRegistrationForm } from '@/types/index.interface';
 import AuthProviderBlock from '@/components/AuthProviderBlock/AuthProviderBlock';
+import { authClient } from '@/lib/auth-client';
+import { useAppSession } from '@/hooks/useAppSession';
 import t from '@/locales/ru/authorization.json';
 
 import styles from './page.module.css';
@@ -36,6 +37,7 @@ function AuthWithSearchParams() {
 export default function LoginPage() {
   const [showCredentials, setShowCredentials] = useState(false);
   const setLoading = useLoadingStore((state) => state.setLoading);
+  const { refetch } = useAppSession();
 
   // данные валидации с сервера
   const [validationAll, setValidationAll] = useState('');
@@ -45,19 +47,33 @@ export default function LoginPage() {
   const onSubmit: SubmitHandler<IRegistrationForm> = async (dataForm) => {
     try {
       setLoading(true);
-      const response = await signIn('credentials', { ...dataForm, redirect: false });
 
-      if (!response?.ok) {
-        throw new Error();
+      // Вход по логину/паролю: Better Auth с плагином username.
+      const { error } = await authClient.signIn.username({
+        username: dataForm.username,
+        password: dataForm.password,
+      });
+
+      if (error) {
+        const message =
+          error.message?.includes('EMAIL_NOT_VERIFIED') ||
+          error.code === 'EMAIL_NOT_VERIFIED'
+            ? 'Email не подтверждён. Проверьте почту или запросите письмо ещё раз.'
+            : t.login.toast.error;
+
+        throw new Error(message);
       }
+
+      await refetch();
 
       toast.success(t.login.toast.success);
       router.back();
 
       setValidationAll('');
     } catch (error) {
-      toast.error(t.login.toast.error);
-      setValidationAll(t.login.toast.error);
+      const message = error instanceof Error ? error.message : t.login.toast.error;
+      toast.error(message);
+      setValidationAll(message);
     } finally {
       setLoading(false);
     }

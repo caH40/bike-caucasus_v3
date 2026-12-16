@@ -35,6 +35,7 @@ export type IUserModel = {
   } | null;
   email: string;
   emailConfirm: boolean; // через соцсети автоматически true
+  authUserId?: string; // id пользователя в Better Auth
   image: string; // путь до картинки профиля
   imageFromProvider: boolean;
   person: TPerson;

@@ -31,9 +31,7 @@ import {
   TRace,
   TRacePointsTable,
   TRaceRegistration,
-  TResultRace,
-  TRoleModel,
-  TTrackGPXObj,
+  TResultRace,  TTrackGPXObj,
 } from './models.interface';
 import {
   Dispatch,
@@ -60,7 +58,6 @@ import {
   TRaceMetaFromMongo,
 } from './mongo.types';
 import { ICreatePayment } from '@a2seven/yoo-checkout';
-import { DefaultSession } from 'next-auth';
 
 export interface PropsBoxInputAuth {
   id: string;
@@ -92,12 +89,7 @@ export type PropsBoxInput = {
   maxLength?: number;
 };
 
-export type TSessionUser = {
-  role: Omit<TRoleModel, '_id'>;
-  id: number; // числовой id, присваиваемый при регистрации
-  provider: string; // название провайдера (например, 'google', 'credentials')
-  idDB: string; // строка MongoDB _id
-} & DefaultSession['user'];
+export type { TSessionUser } from './auth';
 
 /**
  * Пропсы для Select использующего библиотеку react-hook-form.

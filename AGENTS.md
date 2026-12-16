@@ -1,7 +1,7 @@
 # AGENTS.md — правила для AI-агентов (bike-caucasus v3)
 
 Репозиторий: Next.js 16.5.2 (App Router) + React 19.3.1 + TypeScript + MongoDB/Mongoose +
-next-auth v4.
+Better Auth.
 Язык проекта — русский (комментарии, JSDoc, UI-тексты). Полная карта архитектуры и данных —
 в [PROJECT.md](PROJECT.md). Начинайте с него, затем смотрите реальный код.
 
@@ -11,7 +11,11 @@ next-auth v4.
   pnpm/yarn.
 - Next.js 16: `params`/`searchParams` — `Promise` (нужен `await`); заголовок защиты маршрутов —
   `src/proxy.ts` (бывший `middleware.ts`).
-- `next-auth` v4 (не Auth.js v5); сессия — JWT, провайдеры Credentials/Yandex/VK.
+- Аутентификация — **Better Auth 1.7** (`src/lib/auth.ts`, ленивый `getAuth()` после
+  `connectToMongo()`); провайдеры: email + username (плагин `username`), VK ID, Яндекс
+  (`genericOAuth` + helper `yandex`). `next-auth` удалён.
+- Клиентская сессия — `authClient` (`src/lib/auth-client.ts`), хук `useAppSession`
+  (`src/hooks/useAppSession.ts`) с next-auth-совместимым API `{ data, status, refetch }`.
 - Данные — MongoDB через Mongoose (`src/database/mongodb/Models`, 27 моделей).
 - Тестового фреймворка и CI нет. Проверки — `lint`, `tsc`, `build` и ручной сценарий.
 - Исходники: ~724 `.ts/.tsx`, ~200 клиентских компонентов, ~196 CSS-модулей.
@@ -27,6 +31,7 @@ npx tsc --noEmit            # проверка типов (отдельного 
 npm run build               # production-сборка; требует переменную MONGODB
 npm run start               # next start (порт 3000)
 npm run start8055           # next start -p 8055 (как на VPS)
+npm run migrate:auth        # перенос users -> Better Auth (нужен MONGODB)
 ```
 
 - `npm run build` требует `MONGODB`: `RootLayout` вызывает `connectToMongo()`, и статические
@@ -40,12 +45,12 @@ npm run start8055           # next start -p 8055 (как на VPS)
 | Слой | Путь | Что там |
 | --- | --- | --- |
 | Маршруты/страницы | `src/app/**/page.tsx`, `layout.tsx` | 85 страниц, 17 layout, 7 route handlers |
-| API | `src/app/api/**/route.ts` | next-auth (GET/POST), auth/*, webhook YooKassa (POST) |
+| API | `src/app/api/**/route.ts` | Better Auth `/api/auth/[...all]`, auth/*, webhook YooKassa (POST) |
 | Серверные экшены | `src/actions/*.ts` | `'use server'`; единственная точка входа для клиента |
 | Бизнес-логика | `src/services/*.ts` | классы `Championship`, `RaceResult`, `RegistrationChamp`, ... |
 | БД | `src/database/mongodb/Models/` | схемы + `models.X \|\| model(...)`; вложенные — `Schema/` |
 | DTO | `src/dto/*.ts`, `src/types/dto.types.ts` | превращение документов БД в данные для UI |
-| Типы | `src/types/*` | `index.interface.ts`, `models.interface.ts`, `dto.types.ts`, `next-auth.d.ts` |
+| Типы | `src/types/*` | `index.interface.ts`, `models.interface.ts`, `dto.types.ts`, `auth.d.ts` |
 | Права | `src/proxy.ts`, `src/libs/utils/auth/`, `src/services/Permissions.ts`, `src/hoc/permission-check.tsx` | маршруты, сессия, авторство/роль |
 | Ошибки | `src/errors/*`, `src/services/mongodb/error.ts`, `src/actions/error-handler.ts` | логирование/ответы |
 | UI-примитивы | `src/components/UI/*` | форма, инпуты, кнопки, модалки, меню, пагинация |
@@ -69,8 +74,8 @@ npm run start8055           # next start -p 8055 (как на VPS)
 3. **Поток записи:** клиент → экшен (`'use server'`) → проверка прав → сервис → ответ →
    `revalidatePath` → toast + `router.refresh()`/`router.push()`.
 4. **Экшены — публичные HTTP-точки.** Всегда проверяйте сессию и права внутри экшена
-   (`getServerSession(authOptions)` + `checkUserAccess`/`PermissionsService`). Пользователя
-   берите из сессии, а не из аргументов клиента.
+   (`getServerSession()` из `@/lib/auth-session` + `checkUserAccess`/`PermissionsService`).
+   Пользователя берите из сессии, а не из аргументов клиента.
 5. **Сервисы не бросают исключения наружу.** Метод возвращает `ServerResponse<T>`:
    `{ data, ok, message, statusCode? }` (`src/types/index.interface.ts`). В `catch`:
    `this.errorLogger(error)` (или `errorLogger(error, debugMeta)`) и `handlerErrorDB(error)`.
@@ -97,15 +102,30 @@ npm run start8055           # next start -p 8055 (как на VPS)
 
 ## 4. Аутентификация и права
 
-- `src/app/api/auth/[...nextauth]/auth-options.ts` — провайдеры и колбэки. В `session.user`:
-  `id` (числовой), `idDB` (Mongo `_id`), `role { name, description, permissions }`, `image`,
-  `provider`.
-- Сервер: `getServerSession(authOptions)`; быстрый запрет — `checkUserAccess('permission')`
-  или массив допустимых разрешений (`src/libs/utils/auth/checkUserPermission.ts`).
+- Конфигурация Better Auth — `src/lib/auth.ts`: `getAuth()` (лениво подключает MongoDB и
+  создаёт экземпляр), `getAppSession(headers)` (сессия в формате приложения).
+  Коллекции Better Auth: `authuser`, `authaccount`, `authsession`, `authverification`.
+  Прикладная коллекция `users` остаётся источником `id`/`idDB`/`role`; связь —
+  `users.authUserId`. Запись `User` создаётся в `databaseHooks.user.create.after`.
+- Сервер: `getServerSession()` из `@/lib/auth-session` (читает `headers()` и `getAppSession`);
+  быстрый запрет — `checkUserAccess('permission')` или массив допустимых разрешений
+  (`src/libs/utils/auth/checkUserPermission.ts`).
   Право на модерацию сущности (автор или admin) — `PermissionsService.checkPermission`
   (`entity: 'news' | 'trail'`); организатор/чемпионат — `checkPermissionOrganizer`.
 - Клиент: `PermissionCheck permission={...}` (HOC), `useHasAccess(permission)`; меню/кнопки
-  фильтруются по `permission` (`src/constants/menu.ts`).
+  фильтруются по `permission` (`src/constants/menu.ts`). Сессию берите через
+  `useAppSession()` (`@/hooks/useAppSession`). Вход — `authClient.signIn.username(...)`,
+  `authClient.signIn.social({ provider: 'yandex' | 'vk', callbackURL })`, выход —
+  `authClient.signOut()`.
+- Если добавляете пользователю поле, нужное в провайдерах/сессии, меняйте
+  `customSession` в `src/lib/auth.ts` (добавляет `appId`, `idDB`, `role`, `image`) и типы
+  `TSessionUser` (`src/types/auth.d.ts`).
+- Вход по паролю использует username (плагин `username`) и bcrypt-хеши (кастомные
+  `hash`/`verify` в `src/lib/auth.ts`). Подтверждение email не блокирует вход
+  (`requireEmailVerification: false`), письмо отправляется через `mailService`.
+- Продакшен-переменные: `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` (fallback —
+  `NEXTAUTH_URL`/`NEXTAUTH_SECRET`). После выкатки обязательно один раз выполнить
+  `npm run migrate:auth` (перенос пользователей и bcrypt-хешей).
 - Особые значения: `'all'` — всё; `'authorized'` — любой вошедший; `'admin'` — админка;
   `'moderation.*'` — гранулярные права. Роль с именем `admin` также проходит проверки
   модерации (сравнение `role.name`).
@@ -117,8 +137,8 @@ npm run start8055           # next start -p 8055 (как на VPS)
   `/admin/users/[id]`, `/admin/logs/*/[id]`,
   `/moderation/championship/protocol/edit/[resultId]`).
   Любой доступный URL должен проверяться в экшене/странице.
-- `src/proxy.ts` редиректит на `/access-denied`, но страница лежит по
-  `/auth/login/access-denied` — при правке маршрутов/редиректов учитывайте это.
+- `src/proxy.ts` читает сессию через `getAppSession(req.headers)` и редиректит на
+  `/auth/login/access-denied` (неавторизованных — на `/auth/login?callbackUrl=...`).
 
 ## 5. Формы, файлы, идентификаторы
 
@@ -204,7 +224,14 @@ npm run build      # нужен MONGODB; в отсутствие БД укажи
 
 ## 10. Известные ловушки
 
-- **Неполный список путей `proxy.ts`** и неверный целевой URL `/access-denied` (см. §4).
+- **Неполный список путей `proxy.ts`** (часть `/moderation/*` и `/admin/*` не перечислена —
+  права проверяются в экшенах/страницах).
+- **Better Auth — только через `getAuth()`**: экземпляр создаётся лениво после
+  `connectToMongo()`, не импортируйте `auth` напрямую (его больше нет). Сессия —
+  `getAppSession`, а не JWT.
+- **Не удаляйте `users`/`roles`**: Better Auth хранит только учётные данные; прикладные
+  `id`, `idDB`, `role` берутся из `users`. После удаления пользователя в Better Auth запись
+  `users` нужно чистить отдельно.
 - **Proxy — не граница авторизации.** Начиная с Next.js 16.5.2 это официальная позиция
   фреймворка: любые проверки прав должны быть в Server Actions/Route Handlers/сервисах у
   данных, а `src/proxy.ts` — только дополнительный барьер.
@@ -233,3 +260,21 @@ npm run build      # нужен MONGODB; в отсутствие БД укажи
 неоднозначно (например, новая категория, правило очков, формат протокола) — не изобретайте
 логику молча: зафиксируйте вопрос пользователю в финальном отчёте. Не выдумывайте команды,
 переменные окружения и API — проверяйте по исходникам.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

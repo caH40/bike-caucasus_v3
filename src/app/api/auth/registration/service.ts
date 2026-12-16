@@ -1,12 +1,5 @@
-import bcrypt from 'bcryptjs';
-import { v4 as uuidv4 } from 'uuid';
-
 import { User } from '../../../../database/mongodb/Models/User';
-import { mailService } from '@/services/mail/nodemailer';
-import { UserConfirm } from '@/database/mongodb/Models/User-confirm';
-import { getNextSequenceValue } from '@/services/sequence';
-import { ObjectId } from 'mongoose';
-import { Role } from '@/database/mongodb/Models/Role';
+import { getAuth } from '@/lib/auth';
 
 type Params = {
   username: string;
@@ -14,78 +7,48 @@ type Params = {
   password: string;
 };
 
+/**
+ * Регистрация пользователя через Better Auth.
+ *
+ * Учётная запись создаётся Better Auth (пароль хешируется bcrypt в src/lib/auth.ts),
+ * письмо подтверждения отправляется автоматически через sendVerificationEmail.
+ * Запись приложения (User с публичным id и ролью) создаётся в databaseHooks после
+ * создания пользователя Better Auth.
+ */
 export async function postRegistrationService({
   username,
   email,
   password,
-}: Params): Promise<void> {
-  // проверка существует ли уже пользователь с таким email или username.
+  }: Params, headers?: Headers): Promise<void> {
+  const emailLower = email.toLowerCase();
+  const usernameLower = username.toLowerCase();
+
+  // Проверка существующего пользователя (для понятного сообщения об ошибке).
   const candidate = await User.findOne({
-    // email, username сохраняется в нижний регистр.
-    $or: [{ email: email.toLowerCase() }, { 'credentials.username': username.toLowerCase() }],
+    $or: [{ email: emailLower }, { 'credentials.username': usernameLower }],
   });
 
   if (candidate) {
     throw new Error('Ошибка при регистрации. Такой username или email уже зарегистрирован.');
   }
 
-  const salt = await bcrypt.genSalt(10);
-  const passwordHashed = await bcrypt.hash(password, salt);
-
-  // Получение порядкового id профиля нового пользователя.
-  const id = await getNextSequenceValue('user');
-
-  // Получение _id Роли пользователя с правами User.
-  const roleUser: { _id: ObjectId } | null = await Role.findOne(
-    { name: 'user' },
-    { _id: true }
-  );
-
-  // создание нового пользователя
-  const userDB = await User.create({
-    id,
-    credentials: {
-      username: username.toLowerCase(),
-      password: passwordHashed,
+  const auth = await getAuth();
+  const created = await auth.api.signUpEmail({
+    body: {
+      email: emailLower,
+      password,
+      name: usernameLower,
+      username: usernameLower,
+      displayUsername: username,
     },
-    email: email.toLowerCase(),
-    role: roleUser?._id,
-    imageFromProvider: false,
+    headers: headers ?? new Headers(),
+    asResponse: true,
   });
 
-  if (!userDB) {
-    throw new Error('Ошибка при сохранении данных Пользователя в БД');
+  if (!created.ok) {
+    const errorBody = await created.text().catch(() => '');
+    throw new Error(
+      `Ошибка при регистрации. Возможно, такой username или email уже зарегистрирован. ${errorBody}`
+    );
   }
-
-  // создание записи контроля активации профиля и подтверждения email
-  const activationToken = uuidv4();
-  await UserConfirm.create({
-    userId: String(userDB._id),
-    date: Date.now(),
-    activationToken,
-    email: email.toLowerCase(),
-  });
-
-  const auth = {
-    token: activationToken,
-    username: username.toLowerCase(),
-    password,
-  };
-
-  // отправка письма для контроля активации профиля и подтверждения email
-  const target = 'registration'; //для отправки письма для активации
-  await mailService({ target, auth, email });
-
-  // Отправка письма администратору сайта о регистрации нового пользователя.
-  await mailService({
-    email: 'support@bike-caucasus.ru',
-    target: 'newUser',
-    additional: {
-      person: {
-        username: username.toLowerCase(),
-        email: email.toLowerCase(),
-      },
-      provider: 'credentials',
-    },
-  });
 }

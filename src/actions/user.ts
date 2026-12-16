@@ -1,12 +1,11 @@
 'use server';
 
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 
 import { parseError } from '@/errors/parse';
 import { errorHandlerClient } from './error-handler';
 import { UserService } from '@/services/user';
 import { handlerErrorDB } from '@/services/mongodb/error';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 
 // types
 import {
@@ -58,7 +57,7 @@ export async function putUserModeratedData({
   user: TUserModeratedData;
 }): Promise<ServerResponse<null>> {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
     const role = session?.user.role.name;
 
     // Проверка роли. Редактировать данные пользователей могут только администраторы сайта.

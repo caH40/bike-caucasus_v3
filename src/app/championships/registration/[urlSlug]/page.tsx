@@ -1,9 +1,8 @@
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 import { Metadata } from 'next';
 
 import { getChampionship } from '@/actions/championship';
 import { getChampionshipPagesTitleName } from '../../utils';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { getProfileForReg } from '@/actions/user';
 import { generateMetadataChampRegistration } from '@/meta/meta';
 import { checkRegisteredInChamp, getStartNumbersLists } from '@/actions/registration-champ';
@@ -36,7 +35,7 @@ export default async function Registration(props: Props) {
 
   const { urlSlug } = params;
 
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
   const idRiderDB = session?.user?.idDB;
 
   const [profile, championshipResponse, startNumbersLists] = await Promise.all([

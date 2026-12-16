@@ -1,6 +1,5 @@
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import FormProfile from '@/components/UI/Forms/FormProfile/FormProfile';
 import { UserService } from '@/services/user';
 import type { ServerResponse } from '@/types/index.interface';
@@ -11,7 +10,7 @@ import styles from './AccountProfilePage.module.css';
  * Страница изменения данных профиля
  */
 export default async function AccountProfilePage() {
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
 
   if (!session || !session.user.idDB || !session.user.id) {
     return <h1>Не получен id пользователя</h1>;

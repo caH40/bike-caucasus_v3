@@ -10,8 +10,7 @@ import { getRacePointsTables } from '@/actions/race-points-table';
 import { getAllDistances } from '@/actions/distance';
 import { getAvailableSlots } from '@/actions/slots';
 import ServerErrorMessage from '@/components/ServerErrorMessage/ServerErrorMessage';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
+import { getServerSession } from '@/lib/auth-session';
 import { isValidElement } from 'react';
 import { handleServerResponse } from '@/libs/utils/handleServerResponse';
 
@@ -21,7 +20,7 @@ export const dynamic = 'force-dynamic';
  * Страница создания Чемпионатов.
  */
 export default async function ChampionshipCreatePage() {
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
   const { idDB } = session?.user || {};
 
   if (!idDB) {

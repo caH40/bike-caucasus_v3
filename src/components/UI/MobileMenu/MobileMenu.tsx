@@ -10,7 +10,7 @@ import { getNavLinksMobile } from '@/constants/navigation';
 import PermissionCheck from '@/hoc/permission-check';
 import Login from '../ButtonLogin/ButtonLogin';
 import styles from './MobileMenu.module.css';
-import { useSession } from 'next-auth/react';
+import { useAppSession as useSession } from '@/hooks/useAppSession';
 
 const cx = cn.bind(styles);
 

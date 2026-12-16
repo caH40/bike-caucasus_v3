@@ -1,5 +1,9 @@
-import { signIn } from 'next-auth/react';
+'use client';
 
+import { useState } from 'react';
+import { toast } from 'sonner';
+
+import { authClient } from '@/lib/auth-client';
 import Button from '../UI/Button/Button';
 import styles from './AuthProviderBlock.module.css';
 
@@ -7,9 +11,30 @@ type Props = {
   callbackUrl: string;
 };
 
+/**
+ * Блок кнопок входа через сервисы аутентификации (Better Auth).
+ */
 export default function AuthProviderBlock({ callbackUrl }: Props) {
-  const getAuth = (provider: string, callbackUrl: string) => {
-    signIn(provider, { callbackUrl });
+  const [loadingProvider, setLoadingProvider] = useState<'yandex' | 'vk' | null>(null);
+
+  const getAuth = async (provider: 'yandex' | 'vk') => {
+    try {
+      setLoadingProvider(provider);
+
+      const { error } = await authClient.signIn.social({
+        provider,
+        callbackURL: callbackUrl,
+        errorCallbackURL: '/auth/login/access-denied',
+      });
+
+      if (error) {
+        toast.error(error.message || 'Ошибка при аутентификации через сервис');
+        setLoadingProvider(null);
+      }
+    } catch {
+      toast.error('Ошибка при аутентификации через сервис');
+      setLoadingProvider(null);
+    }
   };
 
   return (
@@ -18,21 +43,17 @@ export default function AuthProviderBlock({ callbackUrl }: Props) {
         <Button
           name="yandex"
           iconSrc="/images/icons/yandex.svg"
-          getClick={() => getAuth('yandex', callbackUrl)}
+          getClick={() => getAuth('yandex')}
           size={20}
+          loading={loadingProvider === 'yandex'}
         />
-        {/* <Button
+        <Button
           name="vk"
           iconSrc="/images/icons/vk.svg"
-          getClick={() => getAuth('vk', callbackUrl)}
+          getClick={() => getAuth('vk')}
           size={20}
-        /> */}
-        {/* <Button
-          iconSrc="/images/icons/gmail.svg"
-          getClick={() => getAuth('google', callbackUrl)}
-          size={20}
-          name="google"
-        /> */}
+          loading={loadingProvider === 'vk'}
+        />
       </div>
     </div>
   );

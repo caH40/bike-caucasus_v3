@@ -1,6 +1,6 @@
 'use server';
 
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 import { revalidatePath } from 'next/cache';
 
 import { getOrganizerForModerate } from './organizer';
@@ -10,7 +10,6 @@ import { ChampionshipRaces } from '@/services/ChampionshipRaces';
 import { errorHandlerClient } from './error-handler';
 import { parseError } from '@/errors/parse';
 import { handlerErrorDB } from '@/services/mongodb/error';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { ChampionshipService } from '@/services/Championship';
 
 // types
@@ -34,7 +33,7 @@ export async function getChampionship({
   forModeration?: boolean;
 }): Promise<ServerResponse<TDtoChampionship | null>> {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     if (forModeration) {
       // Проверка наличия прав на редактирование Чемпионатов.
@@ -76,7 +75,7 @@ export async function getChampionships({
   parentChampionshipId?: string;
 }): Promise<ServerResponse<TDtoChampionship[] | null>> {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
     const userIdDB = session?.user.idDB;
 
     if (forModeration) {
@@ -118,7 +117,7 @@ export async function fetchChampionshipCreated(
   formData: FormData
 ): Promise<ServerResponse<null>> {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     // Проверка авторизации и наличия idUserDB.
     const creator = session?.user.idDB;
@@ -163,7 +162,7 @@ export async function deleteChampionship({
 }): Promise<ServerResponse<null>> {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
     const userIdDB = session?.user.idDB;
 
     // Проверка авторизации пользователя.
@@ -226,7 +225,7 @@ export async function putChampionship({
 }): Promise<ServerResponse<null>> {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     // Проверка авторизации и наличия idUserDB.
     const idUserDB = session?.user.idDB;
@@ -275,7 +274,7 @@ export async function getToursAndSeries({
 }): Promise<ServerResponse<TToursAndSeriesDto[] | null>> {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     // Проверка авторизации и наличия idUserDB.
     const creator = session?.user.idDB;
@@ -312,7 +311,7 @@ export async function putCategories({
 }: TPutCategoriesParams): Promise<ServerResponse<null>> {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     // Проверка авторизации и наличия idUserDB.
     const creator = session?.user.idDB;
@@ -368,7 +367,7 @@ export async function putRaces({
 }: TPutRacesParams): Promise<ServerResponse<null>> {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     // Проверка авторизации и наличия idUserDB.
     const creator = session?.user.idDB;

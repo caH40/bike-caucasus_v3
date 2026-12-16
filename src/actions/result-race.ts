@@ -1,9 +1,8 @@
 'use server';
 // Экшены для работы с результатами райдеров в заездах.
 
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { ServerResponse, TProtocolRace } from '@/types/index.interface';
 import { errorHandlerClient } from './error-handler';
 import { parseError } from '@/errors/parse';
@@ -22,7 +21,7 @@ export async function postRiderRaceResult({
   dataFromFormSerialized: FormData;
 }): Promise<ServerResponse<null>> {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     // Проверка наличия прав на редактирование Чемпионатов.
     if (

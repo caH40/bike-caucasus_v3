@@ -33,6 +33,7 @@ export default function CreateNewPassword(props: Params) {
   const [validationAll, setValidationAll] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [userId, setUserId] = useState('');
+  const [source, setSource] = useState<'better-auth' | 'legacy' | null>(null);
 
   const router = useRouter();
 
@@ -52,6 +53,7 @@ export default function CreateNewPassword(props: Params) {
         if (data.userId) {
           setShowForm(true);
           setUserId(data.userId);
+          setSource(data.source ?? 'legacy');
         } else {
           toast.error(data.message);
         }
@@ -66,7 +68,11 @@ export default function CreateNewPassword(props: Params) {
       const url = `${server}/api/auth/create-new-password`;
       const response = await fetch(url, {
         method: 'POST',
-        body: JSON.stringify({ ...dataForm, userId }),
+        body: JSON.stringify({
+          ...dataForm,
+          userId,
+          ...(source === 'better-auth' ? { token: id } : {}),
+        }),
         headers: {
           'Content-type': 'application/json',
         },

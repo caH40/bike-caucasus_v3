@@ -61,6 +61,7 @@ const userSchema = new Schema<IUserModel>(
       },
     },
     emailConfirm: { type: Boolean, default: false }, // через соцсети автоматически true
+    authUserId: { type: String, unique: true, sparse: true }, // id пользователя в Better Auth
     image: { type: String }, // путь до картинки профиля
     imageFromProvider: { type: Boolean, default: true }, // выбор картинки из БД или провайдера
     person: {

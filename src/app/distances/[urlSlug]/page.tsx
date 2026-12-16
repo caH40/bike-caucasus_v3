@@ -1,4 +1,4 @@
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 import { Metadata } from 'next';
 import dynamic from 'next/dynamic';
 
@@ -14,7 +14,6 @@ import DistanceResultsTableContainer from '@/components/Table/Containers/Distanc
 import IconGPXFile from '@/components/Icons/IconGPXFile';
 import styles from './Distance.module.css';
 
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 
 // Создание динамических meta данных.
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -27,7 +26,7 @@ type Props = {
 
 export default async function DistancePage(props: Props) {
   const params = await props.params;
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
 
   // Мета данные запроса для логирования ошибок.
   const debugMeta = {

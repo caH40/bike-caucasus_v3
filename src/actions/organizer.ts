@@ -1,13 +1,12 @@
 'use server';
 
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 import { revalidatePath } from 'next/cache';
 
 import { OrganizerService } from '@/services/Organizer';
 import { errorHandlerClient } from './error-handler';
 import { parseError } from '@/errors/parse';
 import { handlerErrorDB } from '@/services/mongodb/error';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { Organizer as OrganizerModel } from '@/database/mongodb/Models/Organizer';
 import type { TDtoOrganizer } from '@/types/dto.types';
 import type { ServerResponse } from '@/types/index.interface';
@@ -37,7 +36,7 @@ export async function checkHasOrganizer(): Promise<
   ServerResponse<{ urlSlug: string | null } | null>
 > {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
     const userIdDB = session?.user.idDB;
 
     // Проверка авторизации.
@@ -71,7 +70,7 @@ export async function checkHasOrganizer(): Promise<
  */
 export async function getOrganizerForModerate(): Promise<ServerResponse<TDtoOrganizer | null>> {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
     const userIdDB = session?.user.idDB;
 
     // Проверка авторизации.
@@ -116,7 +115,7 @@ export async function fetchOrganizerEdited({
 }): Promise<ServerResponse<null>> {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     // Проверка авторизации и наличия idUserDB.
     const creator = session?.user.idDB;
@@ -165,7 +164,7 @@ export async function fetchOrganizerEdited({
 export async function fetchOrganizerCreated(formData: FormData): Promise<ServerResponse<null>> {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     // Проверка авторизации и наличия idUserDB.
     const creator = session?.user.idDB;

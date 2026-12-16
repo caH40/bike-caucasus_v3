@@ -7,8 +7,7 @@ import { TPermissionDto, TRoleDto } from '@/types/dto.types';
 import { ServerResponse, TFormRole } from '@/types/index.interface';
 import { revalidatePath } from 'next/cache';
 import { handlerErrorDB } from '@/services/mongodb/error';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
+import { getServerSession } from '@/lib/auth-session';
 
 const permissionsService = new PermissionsService();
 
@@ -222,7 +221,7 @@ export async function checkPermissionOrganizer({
   championshipId: string;
 }): Promise<ServerResponse<null>> {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
     const userIdDB = session?.user.idDB;
 
     // Проверка авторизации.

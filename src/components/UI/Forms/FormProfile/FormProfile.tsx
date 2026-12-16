@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { SubmitHandler, useForm } from 'react-hook-form';
-import { useSession } from 'next-auth/react';
+import { useAppSession } from '@/hooks/useAppSession';
 
 import BoxInput from '../../BoxInput/BoxInput';
 import Wrapper from '../../../Wrapper/Wrapper';
@@ -44,7 +44,8 @@ export default function FormProfile({ formData, putProfile, idUser }: Props) {
     !!formData.imageFromProvider
   );
   const [file, setFile] = useState<File | null>(null);
-  const { update } = useSession();
+  // После сохранения профиля обновляем клиентскую сессию (аватар/имя).
+  const { refetch } = useAppSession();
   const {
     register,
     handleSubmit,
@@ -68,7 +69,7 @@ export default function FormProfile({ formData, putProfile, idUser }: Props) {
 
     const res = await putProfile(dataToForm);
     handlerResponse(res);
-    update();
+    refetch();
 
     setLoading(false);
     setLoadingStore(false);

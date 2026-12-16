@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import Image from 'next/image';
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 import Link from 'next/link';
 
 import Author from '@/components/Author/Author';
@@ -11,7 +11,6 @@ import InteractiveBlock from '@/components/UI/InteractiveBlock/InteractiveBlock'
 import BlockComments from '@/components/BlockComments/BlockComments';
 import PermissionCheck from '@/hoc/permission-check';
 import MenuEllipsisControl from '@/components/UI/Menu/MenuControl/MenuEllipsisControl';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { generateMetadataNews } from '@/meta/meta';
 import { notFound } from 'next/navigation';
 import { blurBase64 } from '@/libs/image';
@@ -36,7 +35,7 @@ type Props = {
  */
 export default async function NewsPage(props: Props) {
   const params = await props.params;
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
 
   const idUserDB = session?.user.idDB;
 

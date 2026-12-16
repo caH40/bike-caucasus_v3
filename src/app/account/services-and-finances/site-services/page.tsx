@@ -1,7 +1,6 @@
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 
 import ChampionshipSlotPurchasePanel from '@/components/SlotPurchasePanels/ChampionshipSlotPurchasePanel/ChampionshipSlotPurchasePanel';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import ServerErrorMessage from '@/components/ServerErrorMessage/ServerErrorMessage';
 import { getAvailableSlots } from '@/actions/slots';
 import { getPriceTier } from '@/actions/price';
@@ -13,7 +12,7 @@ import PermissionCheck from '@/hoc/permission-check';
  * Приобретенные пользователем сервисы на сайте.
  */
 export default async function SiteServicesPage() {
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
 
   const { id, name, email, idDB } = session?.user || {};
 

@@ -1,9 +1,8 @@
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import FormTrail from '@/components/UI/Forms/FromTrail/FormTrail';
 import IconRoute from '@/components/Icons/IconRoute';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { getTrail, putTrail } from '@/actions/trail';
 import { TTrailDto } from '@/types/dto.types';
 
@@ -16,7 +15,7 @@ type Props = {
  */
 export default async function TrailEditCurrentPage(props: Props) {
   const params = await props.params;
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
 
   const author = session?.user.idDB;
   if (!author) {

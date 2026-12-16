@@ -1,9 +1,8 @@
 'use server';
 
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 import { revalidatePath } from 'next/cache';
 
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { Trail } from '@/services/Trail';
 import { handlerErrorDB } from '@/services/mongodb/error';
 import { errorLogger } from '@/errors/error';
@@ -28,7 +27,7 @@ type TGetTrails = {
 export async function getTrails({ bikeType, region, difficultyLevel, search }: TGetTrails) {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
     const trailService = new Trail();
     const trails = await trailService.getMany({
       bikeType,
@@ -54,7 +53,7 @@ export async function getTrail({
   debugMeta?: DebugMeta;
 }): Promise<TTrailDto | null | undefined> {
   'use server';
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
 
   const idUserDB = session?.user.idDB;
 
@@ -80,7 +79,7 @@ export async function deleteTrail({
 }): Promise<ServerResponse<null>> {
   try {
     // Получаем текущую сессию пользователя с использованием next-auth.
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     // Проверяем, есть ли у пользователя ID в базе данных.
     const idUserDB = session?.user.idDB;
@@ -124,7 +123,7 @@ export async function deleteTrail({
  */
 export async function setLike(idDocument: string): Promise<ServerResponse<null>> {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
     const idUserDB = session?.user.idDB;
 
     // Проверка, что новость загружена с сервера.
@@ -154,7 +153,7 @@ export async function getInteractive(
 ): Promise<ServerResponse<null> | ServerResponse<TNewsInteractiveDto>> {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
     const idUserDB = session?.user.idDB;
 
     const trailService = new Trail();
@@ -211,7 +210,7 @@ export async function getForecastWeather({
 export async function postTrail(formData: FormData): Promise<ServerResponse<null>> {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     // Проверка авторизации и наличия idUserDB.
     const author = session?.user.idDB;
@@ -250,7 +249,7 @@ export async function postTrail(formData: FormData): Promise<ServerResponse<null
 export const putTrail = async (formData: FormData) => {
   try {
     // Получаем текущую сессию пользователя с использованием next-auth.
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     // Проверяем, есть ли у пользователя ID в базе данных.
     const idUserDB = session?.user.idDB;

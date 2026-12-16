@@ -1,7 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { signOut, useSession } from 'next-auth/react';
+import { authClient } from '@/lib/auth-client';
+import { useAppSession as useSession } from '@/hooks/useAppSession';
 import { toast } from 'sonner';
 
 import { usePathname, useRouter } from 'next/navigation';
@@ -23,10 +24,11 @@ const Login = ({ size }: Props) => {
   const setMobileMenu = useMobileMenuStore((state) => state.setMobileMenu);
   const isMenuOpen = useMobileMenuStore((state) => state.isMenuOpen);
 
-  const getClick = () => {
+  const getClick = async () => {
     if (isAuthenticated) {
-      signOut({ redirect: false });
+      await authClient.signOut();
       toast.success('Вы вышли из системы');
+      router.refresh();
     } else {
       router.push(`/auth/login?callbackUrl=${pathUrl}`, { scroll: false });
     }

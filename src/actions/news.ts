@@ -1,10 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 
 import { News } from '@/services/news';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { handlerErrorDB } from '@/services/mongodb/error';
 import { errorLogger } from '@/errors/error';
 import { PermissionsService } from '@/services/Permissions';
@@ -64,7 +63,7 @@ export async function countView(idNews: string): Promise<void> {
  */
 export const postNews = async (formData: FormData) => {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     const author = session?.user.idDB;
     if (!author) {
@@ -142,7 +141,7 @@ export async function getNews({ idUserDB, page, docsOnPage, query }: ParamsNews 
 export async function setLike(idNews: string): Promise<ServerResponse<null>> {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
     const idUserDB = session?.user.idDB;
 
     // Проверка, что новость загружена с сервера.
@@ -172,7 +171,7 @@ export async function getInteractive(
 ): Promise<ServerResponse<null> | ServerResponse<TNewsInteractiveDto>> {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
     const idUserDB = session?.user.idDB;
 
     // Проверка, что новость загружена с сервера.
@@ -201,7 +200,7 @@ export async function deleteNews({
 }): Promise<ServerResponse<null>> {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
     const idUserDB = session?.user.idDB;
 
     // Проверка авторизации пользователя.

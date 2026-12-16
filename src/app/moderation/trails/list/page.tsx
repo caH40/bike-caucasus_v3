@@ -1,6 +1,5 @@
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { getTrails } from '@/actions/trail';
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import IconRoute from '@/components/Icons/IconRoute';
@@ -12,7 +11,7 @@ import ContainerTableTrailsModeration from '@/components/Table/Containers/Trails
  * Для Администраторов все Маршруты.
  */
 export default async function TrailsListPage() {
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
 
   const responseWithTrails = await getTrails({
     bikeType: null,

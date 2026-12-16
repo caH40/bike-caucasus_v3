@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useSession } from 'next-auth/react';
+import { useAppSession as useSession } from '@/hooks/useAppSession';
 
 import { TMenuPopup } from '@/types/index.interface';
 import PermissionCheck from '@/hoc/permission-check';

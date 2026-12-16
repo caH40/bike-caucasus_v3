@@ -1,15 +1,14 @@
 'use server';
 
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { Organizer } from '@/database/mongodb/Models/Organizer';
 import { Types } from 'mongoose';
 
 export async function checkUserAccess(
   requiredPermission: string | string[]
 ): Promise<{ userIdDB: string }> {
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
 
   if (!session?.user?.idDB) {
     throw new Error('Нет авторизации, нет idDB!');

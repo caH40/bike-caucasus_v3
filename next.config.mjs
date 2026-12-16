@@ -59,6 +59,13 @@ const nextConfig = {
       },
     ],
     qualities: [50, 75, 100],
+    // Next.js 16 блокирует оптимизацию изображений с хостов, которые резолвятся
+    // в приватные IP. VK Cloud (bike-caucasus.hb.bizmrg.com / vkcs.cloud) в
+    // некоторых сетях отдаётся NAT64-адресом 64:ff9b::..., поэтому аватары и
+    // картинки новостей не грузятся через /_next/image. Включаем через env
+    // (в production по умолчанию выключено; при необходимости задайте
+    // IMAGES_ALLOW_LOCAL_IP=true в окружении сервера).
+    dangerouslyAllowLocalIP: process.env.IMAGES_ALLOW_LOCAL_IP === 'true',
   },
   experimental: {
     proxyClientMaxBodySize: '50mb', // 50MB

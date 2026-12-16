@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import type { Metadata } from 'next';
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 
 import MenuProfile from '@/components/UI/Menu/MenuProfile/MenuProfile';
 import BlockSocial from '@/components/BlockSocial/BlockSocial';
@@ -10,7 +10,6 @@ import { blurBase64 } from '@/libs/image';
 import { generateMetadataProfile } from '@/meta/meta';
 import { getRegistrationsRider } from '@/actions/registration-champ';
 import TableRegistrationsRider from '@/components/Table/TableRegistrationsRider/TableRegistrationsRider';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { getResultsRaceForRider } from '@/actions/result-race';
 import TableResultsRider from '@/components/Table/TableResultsRider/TableResultsRider';
 import styles from './ProfilePage.module.css';
@@ -30,7 +29,7 @@ export default async function ProfilePage(props: TPageProps) {
 
   const { id } = params;
 
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
 
   const userIdDbFromSession = session?.user.idDB;
 

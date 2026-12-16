@@ -1,52 +1,56 @@
-import { withAuth } from 'next-auth/middleware';
 import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 
-export default withAuth(
-  // `withAuth` добавляет токен пользователя в запрос.
-  function middleware(req) {
-    const token = req.nextauth.token;
+import { getAppSession } from '@/lib/auth';
 
-    // Проверка токена и роли в нём.
-    if (!token) {
-      return NextResponse.redirect(new URL('/access-denied', req.url));
-    }
+/**
+ * Защита приватных маршрутов (/admin, /account, /moderation).
+ *
+ * Важно: Proxy в Next.js 16 не является границей авторизации — окончательные
+ * проверки прав выполняются в Server Actions и сервисах. Здесь — только
+ * оптимистичная проверка сессии и редирект.
+ */
+export default async function proxy(req: NextRequest) {
+  const session = await getAppSession(req.headers);
 
-    // Разрешения пользователя, находящиеся в token (включенные в callback ->jwt из БД).
-    const userPermissions = token.rolePermissions || [];
+  if (!session?.user) {
+    return NextResponse.redirect(
+      new URL(`/auth/login?callbackUrl=${encodeURIComponent(req.nextUrl.pathname)}`, req.url)
+    );
+  }
 
-    // Для admin открыты все маршруты.
-    if (userPermissions.includes('all')) {
-      return NextResponse.next();
-    }
+  const userPermissions = session.user.role?.permissions ?? [];
 
-    const pathname = req.nextUrl.pathname;
-
-    // Проверка пути с динамическими маршрутами
-    const path = paths.find((p) => {
-      if (p.path.includes('[urlSlug]')) {
-        // Регулярное выражение для обработки динамического маршрута.
-        const regex = new RegExp(`^${p.path.replace(/\[urlSlug\]/g, '[\\w-]+')}$`);
-
-        return regex.test(pathname);
-      }
-
-      return p.path === pathname;
-    });
-
-    if (!path) {
-      return NextResponse.redirect(new URL('/access-denied', req.url));
-    }
-
-    // Проверка разрешений
-    const hasPermission = path.permission.some((p) => userPermissions.includes(p));
-
-    if (!hasPermission) {
-      return NextResponse.redirect(new URL('/access-denied', req.url));
-    }
-
+  // Для admin открыты все маршруты.
+  if (userPermissions.includes('all')) {
     return NextResponse.next();
   }
-);
+
+  const pathname = req.nextUrl.pathname;
+
+  // Проверка пути с динамическими маршрутами.
+  const path = paths.find((p) => {
+    if (p.path.includes('[urlSlug]')) {
+      const regex = new RegExp(`^${p.path.replace(/\[urlSlug\]/g, '[\\w-]+')}$`);
+      return regex.test(pathname);
+    }
+
+    return p.path === pathname;
+  });
+
+  if (!path) {
+    return NextResponse.redirect(new URL('/auth/login/access-denied', req.url));
+  }
+
+  // Проверка разрешений.
+  const hasPermission = path.permission.some((p) => userPermissions.includes(p));
+
+  if (!hasPermission) {
+    return NextResponse.redirect(new URL('/auth/login/access-denied', req.url));
+  }
+
+  return NextResponse.next();
+}
 
 export const config = {
   matcher: [
@@ -74,7 +78,7 @@ const paths = [
     permission: ['moderation.news.edit'],
   },
   {
-    path: '/moderation/news/edit/[urlSlug]', // Добавляем динамический маршрут
+    path: '/moderation/news/edit/[urlSlug]',
     permission: ['moderation.news.edit'],
   },
   {
@@ -95,7 +99,7 @@ const paths = [
     permission: ['moderation.trails.edit'],
   },
   {
-    path: '/moderation/trails/edit/[urlSlug]', // Добавляем динамический маршрут
+    path: '/moderation/trails/edit/[urlSlug]',
     permission: ['moderation.trails.edit'],
   },
   {
@@ -116,7 +120,7 @@ const paths = [
     permission: ['moderation.championship.edit'],
   },
   {
-    path: '/moderation/championship/edit/[urlSlug]', // Добавляем динамический маршрут
+    path: '/moderation/championship/edit/[urlSlug]',
     permission: ['moderation.championship.edit'],
   },
   {

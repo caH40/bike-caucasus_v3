@@ -13,7 +13,7 @@ export async function POST(req: Request) {
       throw new Error('Нет одного или нескольких обязательных параметров для регистрации');
     }
 
-    await postRegistrationService({ username, email, password });
+    await postRegistrationService({ username, email, password }, new Headers(req.headers));
 
     return Response.json({ message: 'Новый пользователь создан', email });
   } catch (error) {

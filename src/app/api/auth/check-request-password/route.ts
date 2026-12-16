@@ -10,11 +10,12 @@ export async function POST(req: Request) {
       throw new Error('Ошибка при проверке на сброс пароля');
     }
 
-    const userId = await checkRequestPasswordService(data.id);
+    const result = await checkRequestPasswordService(data.id);
 
     return Response.json({
       message: 'Запрос на сброс пароля актуальный!',
-      userId,
+      userId: result.userId,
+      source: result.source,
     });
   } catch (error) {
     errorLogger(error);

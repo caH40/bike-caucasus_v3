@@ -1,8 +1,7 @@
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 import { revalidatePath } from 'next/cache';
 
 import { errorHandlerClient } from '@/actions/error-handler';
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { parseError } from '@/errors/parse';
 import { ServerResponse } from '@/types/index.interface';
 import { handlerErrorDB } from '@/services/mongodb/error';
@@ -15,7 +14,7 @@ import IconCalendar from '@/components/Icons/IconCalendar';
 async function fetchCalendarCreated(formData: FormData): Promise<ServerResponse<null>> {
   'use server';
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession();
 
     // Проверка авторизации и наличия idUserDB.
     const author = session?.user.idDB;

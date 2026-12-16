@@ -1,6 +1,5 @@
-import { getServerSession } from 'next-auth';
+import { getServerSession } from '@/lib/auth-session';
 
-import { authOptions } from '@/app/api/auth/[...nextauth]/auth-options';
 import { getNews } from '@/actions/news';
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import IconNewspaper from '@/components/Icons/IconNewspaper';
@@ -12,7 +11,7 @@ import ContainerTableNewsModeration from '@/components/Table/Containers/NewsMode
  * Для Администраторов все новости.
  */
 export default async function NewsListPage() {
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession();
 
   const responseWithNews = await getNews();
 
