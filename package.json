@@ -4,7 +4,7 @@
   "author": "Aleksander Berezhnev",
   "private": true,
   "scripts": {
-    "dev": "npm run open-browser & next dev",
+    "dev": "npm run open-browser & next dev -p 80 -H localhost",
     "open-browser": "start http://localhost",
     "build": "next build",
     "start": "next start",
