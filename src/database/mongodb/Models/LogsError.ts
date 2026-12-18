@@ -19,8 +19,10 @@ const logsErrorSchema = new Schema<TLogsErrorModel>(
   {
     category: { type: String, enum: ['app', 'auth'], default: 'app' },
     type: String,
+    severity: { type: String, enum: ['critical', 'major', 'minor'], required: true },
     message: String,
     stack: String,
+    cause: String,
     debugMeta: debugMetaSchema,
     stage: String,
     provider: String,

@@ -29,12 +29,21 @@ export default function AuthProviderBlock({ callbackUrl }: Props) {
       });
 
       if (error) {
+        const authError = error as { code?: string; status?: number; statusCode?: number };
+        const statusCode =
+          typeof authError.statusCode === 'number'
+            ? authError.statusCode
+            : typeof authError.status === 'number'
+              ? authError.status
+              : undefined;
+
         void logAuthFailureAction({
           type: 'oauth',
           stage: 'oauth-sign-in-start',
           provider,
           message: error.message || 'Ошибка при аутентификации через сервис',
-          code: (error as { code?: string }).code,
+          code: authError.code,
+          statusCode,
         });
         toast.error(error.message || 'Ошибка при аутентификации через сервис');
         setLoadingProvider(null);

@@ -2,6 +2,7 @@ import { LogsError } from '@/database/mongodb/Models/LogsError';
 
 import { getModeratorActionLogDto, serviceGetErrorDto, serviceGetErrorsDto } from '@/dto/logs';
 import { errorLogger } from '@/errors/error';
+import { getErrorSeverity } from '@/errors/severity';
 import { handlerErrorDB } from './mongodb/error';
 import { ModeratorActionLogModel } from '@/database/mongodb/Models/ModeratorActionLog';
 
@@ -19,9 +20,18 @@ export class LogService {
 
   public async saveError(error: TLogsErrorParsed, debugMeta?: DebugMeta) {
     try {
+      const category = error.category ?? 'app';
       const response = await LogsError.create({
         ...error,
-        category: error.category ?? 'app',
+        category,
+        severity:
+          error.severity ??
+          getErrorSeverity({
+            category,
+            type: error.type,
+            statusCode: error.statusCode,
+            code: error.code,
+          }),
         debugMeta,
       });
       if (!response) {

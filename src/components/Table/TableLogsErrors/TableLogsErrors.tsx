@@ -12,7 +12,9 @@ import { toast } from 'sonner';
 
 import { getTimerLocal } from '@/libs/utils/date-local';
 import Pagination from '@/components/UI/Pagination/Pagination';
+import { errorSeverityLabels } from '@/constants/logs';
 import { TGetErrorsDto } from '@/types/dto.types';
+import type { TLogsErrorSeverity } from '@/types/models.interface';
 import styles from '../TableCommon.module.css';
 
 type Props = {
@@ -42,6 +44,15 @@ const columns = [
     cell: (props: any) => (
       <span>{categoryLabels[props.getValue() as TGetErrorsDto['category']]}</span>
     ),
+  },
+  {
+    header: 'Важность',
+    accessorKey: 'severity',
+    cell: (props: any) => {
+      const severity = props.getValue() as TLogsErrorSeverity | undefined;
+
+      return <span>{severity ? errorSeverityLabels[severity] : '—'}</span>;
+    },
   },
   {
     id: 'typeStage',

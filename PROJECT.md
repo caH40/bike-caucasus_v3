@@ -139,9 +139,10 @@ Client Component ('use client', ~200 файлов)
 
 | Механизм | Файл | Поведение |
 | --- | --- | --- |
-| `errorLogger(error, debugMeta?)` | `src/errors/error.ts` | dev — `console.error`; prod — проверка `ignore-list`, запись в `LogsError` |
+| `errorLogger(error, debugMeta?)` | `src/errors/error.ts` | dev — `console.error`; prod — проверка `ignore-list`, запись в `LogsError`; для неклассифицированных серверных ошибок важность `critical` |
 | `logAuthError(params)` | `src/services/auth-error-logger.ts` | запись ошибок входа, OAuth, регистрации и смены пароля в `LogsError` с `category: 'auth'` |
-| `parseError` | `src/errors/parse.ts` | нормализация error в `{ message, stack }` |
+| `parseError` | `src/errors/parse.ts` | нормализация error в `LogsError`: `type`, `message`, `stack`, `cause`, `statusCode`, `code`, `severity` |
+| `getErrorSeverity` | `src/errors/severity.ts` | классификация важности: инфраструктура и 5xx — `critical`, сбои OAuth/регистрации/пароля — `major`, ошибки ввода и входа — `minor` |
 | `handlerErrorDB` | `src/services/mongodb/error.ts` | `ServerResponse` с сообщением; сохраняет `statusCode` у `ErrorCustom` |
 | `ErrorCustom` | `src/services/Error.ts` | ошибка с HTTP-статусом |
 | `errorHandlerClient` | `src/actions/error-handler.ts` | серверный экшен логирования ошибок клиента (dev — консоль, prod — БД) |
@@ -315,7 +316,7 @@ public/images/    иконки/OG-картинки
 | `SiteServicePrice` | цена услуги | `entityName`, `tiers[{quantityRange, unitPrice, currency}]` |
 | `UserPaidServiceAccess` | доступы/слоты | `user`, `oneTimeServices[{purchasedAvailable, trialAvailable, freeAvailable, usedHistory[]}]` |
 | `AgeCategory` | справочник возрастных категорий | `version`, `age {min,max}`, `gender` |
-| `LogsError` | ошибки сайта и аутентификации | `category: 'app' \| 'auth'`, `type`, `message`, `stack`, `debugMeta`; для аутентификации — `stage`, `provider`, `code`, `statusCode`, `email`, `username`, `meta` |
+| `LogsError` | ошибки сайта и аутентификации | `category: 'app' \| 'auth'`, `severity: 'critical' \| 'major' \| 'minor'`, `type`, `message`, `stack`, `cause`, `debugMeta`, `statusCode`, `code`; для аутентификации — `stage`, `provider`, `email`, `username`, `meta` |
 | `ModeratorActionLog` | аудит модерации | `moderator`, `entity`, `entityIds[]`, `action`, `changes`, `client` |
 | `PasswordReset` | сброс пароля | `userId`, `tokenReset`, `email` |
 | `UserConfirm` | подтверждение email | `userId`, `activationToken`, `email` |

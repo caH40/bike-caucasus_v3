@@ -27,7 +27,7 @@ export const errorLogger = async (error: unknown, debugMeta?: DebugMeta): Promis
 
     // логирование ошибки в БД
     const logService = new LogService();
-    const errorParsed = parseError(error);
+    const errorParsed = parseError(error, 'critical');
     await logService.saveError(errorParsed, debugMeta);
 
     // revalidatePath('/admin/logs/errors');

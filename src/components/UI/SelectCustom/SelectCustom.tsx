@@ -36,13 +36,15 @@ export default function SelectCustom({
   const Icon = options.find((elm) => elm.name === state)?.icon || null;
   return (
     <div className={styles.wrapper} role="select">
-      <div className={styles.label}>
-        <div className={styles.box__info}>
-          {label}
-          {tooltip && <IconInfo squareSize={20} tooltip={tooltip} />}
+      {(label || validationText || tooltip) && (
+        <div className={styles.label}>
+          <div className={styles.box__info}>
+            {label}
+            {tooltip && <IconInfo squareSize={20} tooltip={tooltip} />}
+          </div>
+          {validationText && <span className={styles.validate}>{validationText}</span>}
         </div>
-        {validationText && <span className={styles.validate}>{validationText}</span>}
-      </div>
+      )}
       <div className={styles.wrapper__select}>
         <button className={styles.select} onClick={handlerClick}>
           <div className={styles.select__name}>

@@ -1,6 +1,7 @@
 import { getTimerLocal } from '@/libs/utils/date-local';
 import { getLogError } from '@/actions/logs';
 import ShowServerError from '@/components/UI/ShowServerError/ShowServerError';
+import { errorSeverityLabels } from '@/constants/logs';
 import styles from './LogErrorDescription.module.css';
 import JSONBlock from '@/components/JSONBlock/JSONBlock';
 
@@ -29,6 +30,10 @@ export default async function LogErrorDescription(props: Props) {
             <dt>Раздел</dt>
             <dd className={styles.group}>
               {log.category === 'auth' ? 'Аутентификация' : 'Ошибка сайта'}
+            </dd>
+            <dt>Важность</dt>
+            <dd className={styles.group}>
+              {log.severity ? errorSeverityLabels[log.severity] : 'Не указана'}
             </dd>
 
             {log.type && (
@@ -84,6 +89,13 @@ export default async function LogErrorDescription(props: Props) {
               <>
                 <dt>Краткое описание</dt>
                 <dd className={styles.group}>{log.message}</dd>
+              </>
+            )}
+
+            {log.cause && (
+              <>
+                <dt>Причина</dt>
+                <dd className={styles.group}>{log.cause}</dd>
               </>
             )}
 

@@ -198,6 +198,7 @@ export type TAgeCategory = {
 };
 
 export type TLogsErrorCategory = 'app' | 'auth';
+export type TLogsErrorSeverity = 'critical' | 'major' | 'minor';
 
 /**
  * Лог ошибки приложения или аутентификации.
@@ -206,8 +207,10 @@ export interface TLogsErrorModel {
   _id: ObjectId;
   category?: TLogsErrorCategory; // Источник ошибки: приложение или аутентификация.
   type?: string; // тип ошибки
+  severity?: TLogsErrorSeverity; // Важность ошибки.
   message: string; // краткое описание
   stack?: string; // стэк ошибки
+  cause?: string; // Причина ошибки из error.cause.
   debugMeta?: DebugMeta;
   stage?: string; // этап аутентификации: credentials, oauth-callback, oauth-get-user-info, ...
   provider?: string; // провайдер аутентификации: credentials, yandex, vk, ...

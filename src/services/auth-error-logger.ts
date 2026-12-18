@@ -1,5 +1,7 @@
 import { errorLogger } from '@/errors/error';
+import { getErrorCause } from '@/errors/parse';
 import { LogService } from '@/services/LogService';
+import type { TLogsErrorSeverity } from '@/types/models.interface';
 
 const logService = new LogService();
 
@@ -16,7 +18,9 @@ export type TAuthErrorLogParams = {
   email?: string; // email попытки входа (без пароля!)
   username?: string; // логин попытки входа (без пароля!)
   stack?: string; // стек ошибки
+  cause?: string; // причина ошибки из error.cause
   meta?: Record<string, unknown>; // доп. метаданные (путь, IP, user-agent)
+  severity?: TLogsErrorSeverity; // важность ошибки, если нужно переопределить автоматическую
 };
 
 /**
@@ -50,6 +54,7 @@ export function parseAuthApiError(error: unknown): {
   code?: string;
   statusCode?: number;
   stack?: string;
+  cause?: string;
 } {
   const err = error as TAuthApiError | undefined;
 
@@ -77,6 +82,7 @@ export function parseAuthApiError(error: unknown): {
     code,
     statusCode,
     stack: error instanceof Error ? error.stack : err?.stack || err?.errorStack,
+    cause: getErrorCause(error),
   };
 }
 
@@ -161,7 +167,9 @@ export async function logAuthError(params: TAuthErrorLogParams): Promise<void> {
       email: params.email?.toLowerCase(),
       username: params.username?.toLowerCase(),
       stack: truncate(params.stack, 4000),
+      cause: params.cause ? truncate(params.cause) : undefined,
       meta: params.meta,
+      severity: params.severity,
     });
   } catch (error) {
     errorLogger(error);
@@ -204,6 +212,7 @@ export async function logAuthErrorFromUnknown({
     email: ids.email,
     username: ids.username,
     stack: parsed.stack,
+    cause: parsed.cause,
     meta: { path, ...meta },
   });
 }

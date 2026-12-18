@@ -56,12 +56,21 @@ export default function LoginPage() {
       });
 
       if (error) {
+        const authError = error as { code?: string; status?: number; statusCode?: number };
+        const statusCode =
+          typeof authError.statusCode === 'number'
+            ? authError.statusCode
+            : typeof authError.status === 'number'
+              ? authError.status
+              : undefined;
+
         void logAuthFailureAction({
           type: 'sign-in',
           stage: 'credentials',
           provider: 'credentials',
           message: error.message || 'Ошибка входа по логину и паролю',
-          code: (error as { code?: string }).code,
+          code: authError.code,
+          statusCode,
           username: dataForm.username,
         });
 

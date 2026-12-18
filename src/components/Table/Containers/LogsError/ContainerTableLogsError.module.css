@@ -1,3 +1,21 @@
 .block__filter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem 20px;
   margin-bottom: 0.5rem;
+}
+
+.severityFilter {
+  width: 230px;
+}
+
+.block__filter input,
+.block__filter select {
+  height: 34px;
+}
+
+.block__filter select {
+  width: 34px;
 }

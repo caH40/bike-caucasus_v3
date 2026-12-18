@@ -17,6 +17,7 @@ export async function logAuthFailureAction(params: {
   provider?: string;
   message: string;
   code?: string;
+  statusCode?: number;
   email?: string;
   username?: string;
 }): Promise<void> {
@@ -27,6 +28,7 @@ export async function logAuthFailureAction(params: {
       provider: params.provider,
       message: params.message || 'Ошибка аутентификации',
       code: params.code,
+      statusCode: params.statusCode,
       email: params.email,
       username: params.username,
       meta: { source: 'client' },
