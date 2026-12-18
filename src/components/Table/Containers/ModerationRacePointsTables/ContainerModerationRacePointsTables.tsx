@@ -29,7 +29,7 @@ export default function ContainerModerationRacePointsTables({
 }: Props) {
   const [racePointsTable, setRacePointsTable] = useState<RacePointsTableState | null>(null);
    
-  const [isFormDirty, setIsFormDirty] = useState(false);
+  const [, setIsFormDirty] = useState(false);
 
   // Очистка контейнера при изменении входных данных (в частности после удаления таблицы).
   useEffect(() => {

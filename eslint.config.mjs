@@ -2,7 +2,7 @@ import nextCoreWebVitals from 'eslint-config-next/core-web-vitals';
 import unusedImports from 'eslint-plugin-unused-imports';
 
 /** @type {import('eslint').Linter.Config[]} */
-export default [
+const config = [
   ...nextCoreWebVitals,
 
   // Замена удалённого .eslintignore.
@@ -56,3 +56,5 @@ export default [
     },
   },
 ];
+
+export default config;

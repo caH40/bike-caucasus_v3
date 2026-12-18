@@ -199,7 +199,7 @@ export async function getForecastWeather({
     }
 
     return res.data;
-  } catch (error) {
+  } catch (_error) {
     return null;
   }
 }

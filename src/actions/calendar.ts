@@ -9,7 +9,7 @@ export async function getCalendarEvents(): Promise<TDtoCalendarEvents[]> {
     const events = await calendarService.getMany();
 
     return events.data || [];
-  } catch (error) {
+  } catch (_error) {
     // В случае ошибки возвращаем пустой массив. Нет нужды в обработке ошибки.
     // Если была ошибка, то она сохраняется в логах сервера.
     return [];

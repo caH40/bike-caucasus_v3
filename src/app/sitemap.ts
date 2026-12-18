@@ -107,7 +107,7 @@ async function generateSitemapProfilePages(): Promise<MetadataRoute.Sitemap> {
     }));
 
     return profilesSitemap;
-  } catch (error) {
+  } catch (_error) {
     return [];
   }
 }
@@ -130,7 +130,7 @@ async function generateSitemapNewsPages(): Promise<MetadataRoute.Sitemap> {
     );
 
     return newsSitemap;
-  } catch (error) {
+  } catch (_error) {
     return [];
   }
 }
@@ -151,7 +151,7 @@ async function generateSitemapTrailPages(): Promise<MetadataRoute.Sitemap> {
     }));
 
     return trailsSitemap;
-  } catch (error) {
+  } catch (_error) {
     return [];
   }
 }
@@ -172,7 +172,7 @@ async function generateSitemapOrganizerPages(): Promise<MetadataRoute.Sitemap> {
     }));
 
     return trailsSitemap;
-  } catch (error) {
+  } catch (_error) {
     return [];
   }
 }
@@ -200,7 +200,7 @@ async function generateSitemapChampionshipPages(
     });
 
     return trailsSitemap;
-  } catch (error) {
+  } catch (_error) {
     return [];
   }
 }
@@ -225,7 +225,7 @@ async function generateSitemapDistanceResultsPages(): Promise<MetadataRoute.Site
     });
 
     return trailsSitemap;
-  } catch (error) {
+  } catch (_error) {
     return [];
   }
 }
