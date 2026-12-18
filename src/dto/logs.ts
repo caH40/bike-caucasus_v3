@@ -16,7 +16,12 @@ import {
  */
 export function serviceGetErrorsDto(logs: TLogsErrorModel[]): TGetErrorsDto[] {
   // Преобразование массива логов с добавлением поля id и преобразованием _id в строку.
-  return logs.map((log, index) => ({ ...log, id: index + 1, _id: String(log._id) }));
+  return logs.map((log, index) => ({
+    ...log,
+    category: log.category ?? 'app',
+    id: index + 1,
+    _id: String(log._id),
+  }));
 }
 
 /**
@@ -26,7 +31,7 @@ export function serviceGetErrorsDto(logs: TLogsErrorModel[]): TGetErrorsDto[] {
  */
 export function serviceGetErrorDto(log: TLogsErrorModel): TGetErrorsDto {
   // Преобразование массива логов с добавлением поля id и преобразованием _id в строку.
-  return { ...log, id: 1, _id: String(log._id) };
+  return { ...log, category: log.category ?? 'app', id: 1, _id: String(log._id) };
 }
 
 /**

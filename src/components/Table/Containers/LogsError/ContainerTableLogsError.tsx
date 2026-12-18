@@ -41,10 +41,21 @@ export default function ContainerTableLogsError({ logs }: Props) {
       return [];
     }
 
-    return logs.filter(
-      (elm) =>
-        elm.message.toLowerCase().includes(search.toLowerCase()) ||
-        elm.stack?.toLowerCase().includes(search.toLowerCase())
+    const query = search.toLowerCase();
+
+    return logs.filter((elm) =>
+      [
+        elm.message,
+        elm.stack,
+        elm.type,
+        elm.stage,
+        elm.provider,
+        elm.code,
+        elm.email,
+        elm.username,
+        elm.meta ? JSON.stringify(elm.meta) : '',
+        elm.debugMeta ? JSON.stringify(elm.debugMeta) : '',
+      ].some((value) => value?.toLowerCase().includes(query))
     );
   }, [search, logs]);
 

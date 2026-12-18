@@ -19,7 +19,7 @@ import {
   TDistanceResult,
   TGap,
   TGeneralClassification,
-  TLogsAuthErrorModel,
+  TLogsErrorCategory,
   TLogsErrorModel,
   TModeratorActionLog,
   TNewsBlockInfo,
@@ -88,14 +88,10 @@ export type TRoleDto = Omit<TRoleModel, '_id'> & { _id: string };
 /**
  * Лог ошибки на сервере (фронте).
  */
-export type TGetErrorsDto = Omit<TLogsErrorModel, '_id'> & { id: number; _id: string };
-
-/**
- * Лог ошибки аутентификации (DTO).
- */
-export type TGetAuthErrorsDto = Omit<TLogsAuthErrorModel, '_id'> & {
+export type TGetErrorsDto = Omit<TLogsErrorModel, '_id' | 'category'> & {
   id: number;
   _id: string;
+  category: TLogsErrorCategory;
 };
 
 /**

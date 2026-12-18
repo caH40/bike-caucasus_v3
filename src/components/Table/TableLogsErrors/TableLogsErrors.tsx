@@ -20,6 +20,11 @@ type Props = {
   docsOnPage: number;
 };
 
+const categoryLabels: Record<TGetErrorsDto['category'], string> = {
+  app: 'Сайт',
+  auth: 'Аутентификация',
+};
+
 const columns = [
   {
     header: '#',
@@ -32,7 +37,45 @@ const columns = [
     cell: (props: any) => <span>{getTimerLocal(props.getValue(), 'DDMMYYHm')}</span>,
   },
   {
-    header: 'Сообщение ошибки',
+    header: 'Раздел',
+    accessorKey: 'category',
+    cell: (props: any) => (
+      <span>{categoryLabels[props.getValue() as TGetErrorsDto['category']]}</span>
+    ),
+  },
+  {
+    id: 'typeStage',
+    header: 'Тип / этап',
+    cell: (props: any) => {
+      const value = [props.row.original.type, props.row.original.stage]
+        .filter(Boolean)
+        .join(' / ');
+
+      return <span>{value || '—'}</span>;
+    },
+  },
+  {
+    header: 'Провайдер',
+    accessorKey: 'provider',
+    cell: (props: any) => <span>{props.getValue() || '—'}</span>,
+  },
+  {
+    header: 'Код / статус',
+    accessorKey: 'code',
+    cell: (props: any) => (
+      <span>
+        {props.getValue() || '—'}
+        {props.row.original.statusCode ? ` (${props.row.original.statusCode})` : ''}
+      </span>
+    ),
+  },
+  {
+    header: 'Кто (email / логин)',
+    accessorKey: 'email',
+    cell: (props: any) => <span>{props.getValue() || props.row.original.username || '—'}</span>,
+  },
+  {
+    header: 'Описание ошибки',
     accessorKey: 'message',
     cell: (props: any) => <span>{props.getValue()}</span>,
   },
@@ -97,7 +140,7 @@ export default function TableLogsErrors({ logs, docsOnPage = 5 }: Props) {
               <tr
                 className={styles.tr}
                 key={row.id}
-                onClick={() => getLink(String(row.getVisibleCells()[3]?.getValue()))}
+                onClick={() => getLink(String(row.original._id))}
               >
                 {row.getVisibleCells().map((cell) => (
                   <td className={styles.td} key={cell.id}>

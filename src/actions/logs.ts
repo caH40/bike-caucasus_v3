@@ -2,14 +2,9 @@
 
 import { errorLogger } from '@/errors/error';
 import { checkUserAccess } from '@/libs/utils/auth/checkUserPermission';
-import { AuthErrorLogService } from '@/services/AuthErrorLog';
 import { LogService } from '@/services/LogService';
 import { handlerErrorDB } from '@/services/mongodb/error';
-import type {
-  TGetAuthErrorsDto,
-  TGetErrorsDto,
-  TGetModeratorActionLogDto,
-} from '@/types/dto.types';
+import type { TGetErrorsDto, TGetModeratorActionLogDto } from '@/types/dto.types';
 import type { ServerResponse } from '@/types/index.interface';
 
 /**
@@ -25,23 +20,6 @@ export async function getLogError({
     const response = await logService.getError(id);
 
     return response;
-  } catch (error) {
-    errorLogger(error);
-    return handlerErrorDB(error);
-  }
-}
-
-/**
- * Серверный экшен, получает логи ошибок аутентификации (только для админа).
- */
-export async function getAuthErrorLogs(): Promise<
-  ServerResponse<TGetAuthErrorsDto[] | null>
-> {
-  try {
-    await checkUserAccess('admin');
-
-    const authErrorLogService = new AuthErrorLogService();
-    return await authErrorLogService.getErrors();
   } catch (error) {
     errorLogger(error);
     return handlerErrorDB(error);

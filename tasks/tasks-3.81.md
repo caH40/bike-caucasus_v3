@@ -1,5 +1,6 @@
 # Планирование разработки проекта
 
+v3.81.9 +ошибки аутентификации пишутся в общий LogsError (category: auth) и отображаются в разделе «Логи ошибок»; отдельная сущность удалена; старые записи не мигрируются;  
 v3.81.8 +вход через Яндекс ID использует oauth.yandex.ru и всегда предлагает выбрать аккаунт (force_confirm=yes);  
 v3.81.1 +документация AGENTS.md и PROJECT.md; журнал задач перенесён в папку tasks, примечания — в новый файл tasks-3.81.md; Next.js обновлён до 16.5.2 (security release);  
 v3.81.2 +переход аутентификации на Better Auth: username/пароль (bcrypt), VK ID, Яндекс; миграция users -> Better Auth (scripts/migrate-better-auth.ts), сессия/клиент/права переведены на Better Auth, next-auth удалён;  

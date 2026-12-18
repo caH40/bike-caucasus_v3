@@ -26,10 +26,57 @@ export default async function LogErrorDescription(props: Props) {
           <dl className={styles.list}>
             <dt>Дата и время</dt>
             <dd className={styles.group}>{getTimerLocal(log.createdAt, 'DDMMYYHms')}</dd>
+            <dt>Раздел</dt>
+            <dd className={styles.group}>
+              {log.category === 'auth' ? 'Аутентификация' : 'Ошибка сайта'}
+            </dd>
+
             {log.type && (
               <>
                 <dt>Тип</dt>
                 <dd className={styles.group}>{log.type}</dd>
+              </>
+            )}
+
+            {log.stage && (
+              <>
+                <dt>Этап</dt>
+                <dd className={styles.group}>{log.stage}</dd>
+              </>
+            )}
+
+            {log.provider && (
+              <>
+                <dt>Провайдер</dt>
+                <dd className={styles.group}>{log.provider}</dd>
+              </>
+            )}
+
+            {log.code && (
+              <>
+                <dt>Код ошибки</dt>
+                <dd className={styles.group}>{log.code}</dd>
+              </>
+            )}
+
+            {log.statusCode && (
+              <>
+                <dt>HTTP-статус</dt>
+                <dd className={styles.group}>{log.statusCode}</dd>
+              </>
+            )}
+
+            {log.email && (
+              <>
+                <dt>Email</dt>
+                <dd className={styles.group}>{log.email}</dd>
+              </>
+            )}
+
+            {log.username && (
+              <>
+                <dt>Логин</dt>
+                <dd className={styles.group}>{log.username}</dd>
               </>
             )}
 
@@ -45,6 +92,15 @@ export default async function LogErrorDescription(props: Props) {
                 <dt>Метаданные запроса</dt>
                 <dd className={styles.group}>
                   <JSONBlock json={log.debugMeta} />
+                </dd>
+              </>
+            )}
+
+            {log.meta && (
+              <>
+                <dt>Метаданные аутентификации</dt>
+                <dd className={styles.group}>
+                  <JSONBlock json={log.meta} />
                 </dd>
               </>
             )}

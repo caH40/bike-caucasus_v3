@@ -140,6 +140,7 @@ Client Component ('use client', ~200 файлов)
 | Механизм | Файл | Поведение |
 | --- | --- | --- |
 | `errorLogger(error, debugMeta?)` | `src/errors/error.ts` | dev — `console.error`; prod — проверка `ignore-list`, запись в `LogsError` |
+| `logAuthError(params)` | `src/services/auth-error-logger.ts` | запись ошибок входа, OAuth, регистрации и смены пароля в `LogsError` с `category: 'auth'` |
 | `parseError` | `src/errors/parse.ts` | нормализация error в `{ message, stack }` |
 | `handlerErrorDB` | `src/services/mongodb/error.ts` | `ServerResponse` с сообщением; сохраняет `statusCode` у `ErrorCustom` |
 | `ErrorCustom` | `src/services/Error.ts` | ошибка с HTTP-статусом |
@@ -314,7 +315,7 @@ public/images/    иконки/OG-картинки
 | `SiteServicePrice` | цена услуги | `entityName`, `tiers[{quantityRange, unitPrice, currency}]` |
 | `UserPaidServiceAccess` | доступы/слоты | `user`, `oneTimeServices[{purchasedAvailable, trialAvailable, freeAvailable, usedHistory[]}]` |
 | `AgeCategory` | справочник возрастных категорий | `version`, `age {min,max}`, `gender` |
-| `LogsError` | ошибки | `type`, `message`, `stack`, `debugMeta` |
+| `LogsError` | ошибки сайта и аутентификации | `category: 'app' \| 'auth'`, `type`, `message`, `stack`, `debugMeta`; для аутентификации — `stage`, `provider`, `code`, `statusCode`, `email`, `username`, `meta` |
 | `ModeratorActionLog` | аудит модерации | `moderator`, `entity`, `entityIds[]`, `action`, `changes`, `client` |
 | `PasswordReset` | сброс пароля | `userId`, `tokenReset`, `email` |
 | `UserConfirm` | подтверждение email | `userId`, `activationToken`, `email` |
@@ -471,7 +472,7 @@ public/images/    иконки/OG-картинки
 - Пользователи: список/карточка, редактирование данных (`FormModerateUser`), роли.
 - Роли и разрешения: CRUD (`PermissionsService`), UI-таблицы с чекбоксами
   (`usePermissionTable` store), `FormRole`, `FormPermissions`.
-- Логи: ошибки (`LogsError`), действия модераторов (`ModeratorActionLog`).
+- Логи: ошибки сайта и аутентификации (`LogsError`), действия модераторов (`ModeratorActionLog`).
 - Аудит: сервисы пишут `ModeratorActionLogService.create` при модификациях (championship,
   trail, news, calendar, organizer, raceResult, comment, pointsTable, GC, distance).
 

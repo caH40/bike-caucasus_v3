@@ -197,31 +197,25 @@ export type TAgeCategory = {
   updatedAt?: Date;
 };
 
+export type TLogsErrorCategory = 'app' | 'auth';
+
+/**
+ * Лог ошибки приложения или аутентификации.
+ */
 export interface TLogsErrorModel {
   _id: ObjectId;
+  category?: TLogsErrorCategory; // Источник ошибки: приложение или аутентификация.
   type?: string; // тип ошибки
   message: string; // краткое описание
   stack?: string; // стэк ошибки
   debugMeta?: DebugMeta;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-/**
- * Лог ошибок аутентификации (вход, OAuth, сброс пароля, сессия и т.д.).
- */
-export interface TLogsAuthErrorModel {
-  _id: ObjectId;
-  type?: string; // тип: sign-in, oauth, reset-password, registration, session, ...
-  stage?: string; // этап: credentials, oauth-callback, oauth-get-user-info, ...
-  provider?: string; // провайдер: credentials, yandex, vk, ...
-  message: string; // краткое описание/текст ошибки
+  stage?: string; // этап аутентификации: credentials, oauth-callback, oauth-get-user-info, ...
+  provider?: string; // провайдер аутентификации: credentials, yandex, vk, ...
   code?: string; // код ошибки Better Auth
   statusCode?: number; // HTTP-статус
   email?: string; // email попытки входа (без пароля)
-  username?: string; // логин попытки входа
-  stack?: string; // стек ошибки
-  meta?: Record<string, unknown>; // доп. метаданные (путь, IP, user-agent и т.п.)
+  username?: string; // логин попытки входа (без пароля)
+  meta?: Record<string, unknown>; // доп. метаданные аутентификации (путь, IP, user-agent и т.п.)
   createdAt: Date;
   updatedAt: Date;
 }

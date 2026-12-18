@@ -19,7 +19,11 @@ export class LogService {
 
   public async saveError(error: TLogsErrorParsed, debugMeta?: DebugMeta) {
     try {
-      const response = await LogsError.create({ ...error, debugMeta });
+      const response = await LogsError.create({
+        ...error,
+        category: error.category ?? 'app',
+        debugMeta,
+      });
       if (!response) {
         throw new Error('Ошибка при сохранении лога в БД');
       }

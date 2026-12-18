@@ -1,8 +1,33 @@
-import { AuthErrorLogService } from '@/services/AuthErrorLog';
+import { errorLogger } from '@/errors/error';
+import { LogService } from '@/services/LogService';
 
-import type { TAuthErrorLogParams } from '@/services/AuthErrorLog';
+const logService = new LogService();
 
-const authErrorLogService = new AuthErrorLogService();
+/**
+ * Данные для записи лога ошибки аутентификации.
+ */
+export type TAuthErrorLogParams = {
+  type: string; // sign-in, oauth, reset-password, registration, session, ...
+  stage?: string; // этап: credentials, oauth-callback, oauth-get-user-info, ...
+  provider?: string; // credentials, yandex, vk, ...
+  message: string; // текст ошибки
+  code?: string; // код ошибки Better Auth
+  statusCode?: number; // HTTP-статус
+  email?: string; // email попытки входа (без пароля!)
+  username?: string; // логин попытки входа (без пароля!)
+  stack?: string; // стек ошибки
+  meta?: Record<string, unknown>; // доп. метаданные (путь, IP, user-agent)
+};
+
+/**
+ * Обрезает строку до максимальной длины (защита от слишком больших записей).
+ */
+function truncate(value: string | undefined, max = 1000): string | undefined {
+  if (!value) {
+    return value;
+  }
+  return value.length > max ? `${value.slice(0, max)}…` : value;
+}
 
 /**
  * Типизация поля ошибки Better Auth (APIError).
@@ -124,7 +149,23 @@ export function extractAuthIdentifiers(body: unknown): {
  * Запись ошибки аутентификации в лог (не бросает исключений).
  */
 export async function logAuthError(params: TAuthErrorLogParams): Promise<void> {
-  await authErrorLogService.logError(params);
+  try {
+    await logService.saveError({
+      category: 'auth',
+      type: params.type,
+      stage: params.stage,
+      provider: params.provider,
+      message: truncate(params.message) || 'Без описания ошибки',
+      code: params.code,
+      statusCode: params.statusCode,
+      email: params.email?.toLowerCase(),
+      username: params.username?.toLowerCase(),
+      stack: truncate(params.stack, 4000),
+      meta: params.meta,
+    });
+  } catch (error) {
+    errorLogger(error);
+  }
 }
 
 /**

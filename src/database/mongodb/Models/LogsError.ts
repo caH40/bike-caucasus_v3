@@ -17,10 +17,18 @@ const debugMetaSchema = new Schema(
 
 const logsErrorSchema = new Schema<TLogsErrorModel>(
   {
+    category: { type: String, enum: ['app', 'auth'], default: 'app' },
     type: String,
     message: String,
     stack: String,
     debugMeta: debugMetaSchema,
+    stage: String,
+    provider: String,
+    code: String,
+    statusCode: Number,
+    email: String,
+    username: String,
+    meta: Schema.Types.Mixed,
   },
   { timestamps: true }
 );
