@@ -241,10 +241,17 @@ function createAuth({ client, db }: { client: MongoClient; db: Db }) {
       }),
       genericOAuth({
         config: [
-          yandex({
-            clientId: process.env.YANDEX_CLIENT_ID!,
-            clientSecret: process.env.YANDEX_CLIENT_SECRET!,
-          }),
+          {
+            ...yandex({
+              clientId: process.env.YANDEX_CLIENT_ID!,
+              clientSecret: process.env.YANDEX_CLIENT_SECRET!,
+            }),
+            // Российский домен использует ту же сессию Яндекс ID, что и сайты Яндекса в зоне .ru.
+            authorizationUrl: 'https://oauth.yandex.ru/authorize',
+            tokenUrl: 'https://oauth.yandex.ru/token',
+            // Всегда показывать выбор аккаунта, даже если пользователь уже авторизован в Яндекс ID.
+            authorizationUrlParams: { force_confirm: 'yes' },
+          },
         ],
       }),
       customSession(async ({ user, session }) => {
