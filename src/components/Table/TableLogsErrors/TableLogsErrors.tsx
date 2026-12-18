@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 
 import { getTimerLocal } from '@/libs/utils/date-local';
 import Pagination from '@/components/UI/Pagination/Pagination';
+import LogErrorDeleteButton from '@/components/LogErrorDeleteButton/LogErrorDeleteButton';
 import { errorSeverityLabels } from '@/constants/logs';
 import { TGetErrorsDto } from '@/types/dto.types';
 import type { TLogsErrorSeverity } from '@/types/models.interface';
@@ -94,6 +95,11 @@ const columns = [
     header: 'id в базе данных',
     accessorKey: '_id',
     cell: (props: any) => <span>{props.getValue()}</span>,
+  },
+  {
+    id: 'delete',
+    header: 'Удаление',
+    cell: (props: any) => <LogErrorDeleteButton logId={String(props.row.original._id)} />,
   },
 ];
 

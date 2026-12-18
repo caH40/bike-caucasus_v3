@@ -1,8 +1,10 @@
 import { LogsError } from '@/database/mongodb/Models/LogsError';
+import { Types } from 'mongoose';
 
 import { getModeratorActionLogDto, serviceGetErrorDto, serviceGetErrorsDto } from '@/dto/logs';
 import { errorLogger } from '@/errors/error';
 import { getErrorSeverity } from '@/errors/severity';
+import { ErrorCustom } from './Error';
 import { handlerErrorDB } from './mongodb/error';
 import { ModeratorActionLogModel } from '@/database/mongodb/Models/ModeratorActionLog';
 
@@ -76,6 +78,52 @@ export class LogService {
         data: serviceGetErrorDto(logDB),
         ok: true,
         message: `Логи ошибок.`,
+      };
+    } catch (error) {
+      errorLogger(error);
+      return handlerErrorDB(error);
+    }
+  }
+
+  /**
+   * Удаление лога ошибки.
+   */
+  public async deleteError(_id: string): Promise<ServerResponse<null>> {
+    try {
+      if (!Types.ObjectId.isValid(_id)) {
+        throw new ErrorCustom('Некорректный идентификатор лога ошибки.', 400);
+      }
+
+      const logDB = await LogsError.findByIdAndDelete(_id);
+
+      if (!logDB) {
+        throw new ErrorCustom(`Лог ошибки с _id:${_id} не найден.`, 404);
+      }
+
+      return {
+        data: null,
+        ok: true,
+        message: 'Лог ошибки удалён.',
+      };
+    } catch (error) {
+      errorLogger(error);
+      return handlerErrorDB(error);
+    }
+  }
+
+  /**
+   * Удаление всех логов ошибок.
+   */
+  public async deleteAllErrors(): Promise<ServerResponse<null>> {
+    try {
+      const { deletedCount } = await LogsError.deleteMany({});
+
+      return {
+        data: null,
+        ok: true,
+        message: deletedCount
+          ? `Удалено логов ошибок: ${deletedCount}.`
+          : 'Логи ошибок отсутствуют.',
       };
     } catch (error) {
       errorLogger(error);

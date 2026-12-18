@@ -19,3 +19,7 @@
 .block__filter select {
   width: 34px;
 }
+
+.block__filter > button {
+  margin-right: auto;
+}

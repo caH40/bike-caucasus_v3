@@ -1,7 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 
+import { deleteAllLogErrors } from '@/actions/logs';
+import Button from '@/components/UI/Button/Button';
 import { TGetErrorsDto } from '@/types/dto.types';
 import { lcRecordsOnPage } from '@/constants/local-storage';
 import type { TOptions } from '@/types/index.interface';
@@ -26,9 +30,11 @@ const severityOptions: TOptions[] = [
  * Блок для таблиц и их управления, что бы был один клиентский компонент.
  */
 export default function ContainerTableLogsError({ logs }: Props) {
+  const router = useRouter();
   const [search, setSearch] = useState('');
   const [severity, setSeverity] = useState('all');
   const [docsOnPage, setDocsOnPage] = useState(5);
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
   const isMounting = useRef(true);
 
   useEffect(() => {
@@ -72,9 +78,49 @@ export default function ContainerTableLogsError({ logs }: Props) {
     );
   }, [search, severity, logs]);
 
+  const handleDeleteAll = async () => {
+    if (isDeletingAll) {
+      return;
+    }
+
+    const isConfirmed = window.confirm(
+      'Удалить все логи ошибок? Действие необратимо.'
+    );
+
+    if (!isConfirmed) {
+      toast.warning('Удаление логов отменено.');
+      return;
+    }
+
+    setIsDeletingAll(true);
+
+    try {
+      const response = await deleteAllLogErrors();
+
+      if (!response.ok) {
+        throw new Error(response.message);
+      }
+
+      toast.success(response.message);
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Не удалось удалить логи ошибок.');
+    } finally {
+      setIsDeletingAll(false);
+    }
+  };
+
   return (
     <>
       <div className={styles.block__filter}>
+        <Button
+          name="Удалить все логи"
+          getClick={handleDeleteAll}
+          theme="green"
+          loading={isDeletingAll}
+          disabled={!logs?.length}
+        />
+
         <div className={styles.severityFilter}>
           <SelectCustom
             state={severity}

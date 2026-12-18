@@ -1,5 +1,7 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
+
 import { errorLogger } from '@/errors/error';
 import { checkUserAccess } from '@/libs/utils/auth/checkUserPermission';
 import { LogService } from '@/services/LogService';
@@ -18,6 +20,52 @@ export async function getLogError({
   try {
     const logService = new LogService();
     const response = await logService.getError(id);
+
+    return response;
+  } catch (error) {
+    errorLogger(error);
+    return handlerErrorDB(error);
+  }
+}
+
+/**
+ * Серверный экшен, удаляет лог ошибки по его _id.
+ */
+export async function deleteLogError({
+  id,
+}: {
+  id: string;
+}): Promise<ServerResponse<null>> {
+  try {
+    await checkUserAccess('admin');
+
+    const logService = new LogService();
+    const response = await logService.deleteError(id);
+
+    if (response.ok) {
+      revalidatePath('/admin/logs/errors');
+    }
+
+    return response;
+  } catch (error) {
+    errorLogger(error);
+    return handlerErrorDB(error);
+  }
+}
+
+/**
+ * Серверный экшен, удаляет все логи ошибок.
+ */
+export async function deleteAllLogErrors(): Promise<ServerResponse<null>> {
+  try {
+    await checkUserAccess('admin');
+
+    const logService = new LogService();
+    const response = await logService.deleteAllErrors();
+
+    if (response.ok) {
+      revalidatePath('/admin/logs/errors');
+    }
 
     return response;
   } catch (error) {
