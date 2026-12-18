@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { TPermissionDto } from '@/types/dto.types';
-import { lcRecordsOnPage } from '@/constants/local-storage';
+import { useDocsOnPage } from '@/hooks/useDocsOnPage';
 import TablePermissions from '../../TablePermissions/TablePermissions';
 import FilterBoxForTable from '../../../UI/FilterBoxForTable/FilterBoxForTable';
 import styles from './ContainerTablePermissions.module.css';
@@ -28,23 +28,7 @@ export default function ContainerTablePermissions({
 
   // Строка поиска разрешения.
   const [search, setSearch] = useState('');
-  const [docsOnPage, setDocsOnPage] = useState(5);
-  const isMounting = useRef(true);
-
-  useEffect(() => {
-    const initialDocsOnPage = parseInt(localStorage.getItem(lcRecordsOnPage) || '5', 10);
-    setDocsOnPage(initialDocsOnPage);
-  }, []);
-
-  useEffect(() => {
-    // Если происходит монтирование компонента, то не записывать данные в Локальное хранилище.
-    if (isMounting.current) {
-      isMounting.current = false;
-      return;
-    }
-
-    localStorage.setItem(lcRecordsOnPage, String(docsOnPage));
-  }, [docsOnPage]);
+  const [docsOnPage, setDocsOnPage] = useDocsOnPage();
 
   const permissionsFiltered = useMemo(() => {
     if (!permissions) {

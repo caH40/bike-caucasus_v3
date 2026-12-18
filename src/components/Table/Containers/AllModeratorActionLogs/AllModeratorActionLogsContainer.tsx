@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
-import { lcRecordsOnPage } from '@/constants/local-storage';
+import { useDocsOnPage } from '@/hooks/useDocsOnPage';
 import FilterBoxForTable from '../../../UI/FilterBoxForTable/FilterBoxForTable';
 import TableAllModeratorActionLogs from '../../TableAllModeratorActionLogs/TableAllModeratorActionLogs';
 import styles from './AllModeratorActionLogsContainer.module.css';
@@ -19,23 +19,7 @@ type Props = {
  */
 export default function AllModeratorActionLogsContainer({ logs }: Props) {
   const [search, setSearch] = useState('');
-  const [docsOnPage, setDocsOnPage] = useState(5);
-  const isMounting = useRef(true);
-
-  useEffect(() => {
-    const initialDocsOnPage = parseInt(localStorage.getItem(lcRecordsOnPage) || '5', 10);
-    setDocsOnPage(initialDocsOnPage);
-  }, []);
-
-  useEffect(() => {
-    // Если происходит монтирование компонента, то не записывать данные в Локальное хранилище.
-    if (isMounting.current) {
-      isMounting.current = false;
-      return;
-    }
-
-    localStorage.setItem(lcRecordsOnPage, String(docsOnPage));
-  }, [docsOnPage]);
+  const [docsOnPage, setDocsOnPage] = useDocsOnPage();
 
   // Поиск по логам модерации пока не реализован: search не участвует в выборке.
   const logsFiltered = logs;

@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { TUserDto } from '@/types/dto.types';
-import { lcRecordsOnPage } from '@/constants/local-storage';
+import { useDocsOnPage } from '@/hooks/useDocsOnPage';
 
 import FilterBoxForTable from '../../../UI/FilterBoxForTable/FilterBoxForTable';
 import styles from './ContainerTableUsers.module.css';
@@ -16,23 +16,7 @@ type Props = { users: TUserDto[] | null };
  */
 export default function ContainerTableUsers({ users }: Props) {
   const [search, setSearch] = useState('');
-  const [docsOnPage, setDocsOnPage] = useState(5);
-  const isMounting = useRef(true);
-
-  useEffect(() => {
-    const initialDocsOnPage = parseInt(localStorage.getItem(lcRecordsOnPage) || '5', 10);
-    setDocsOnPage(initialDocsOnPage);
-  }, []);
-
-  useEffect(() => {
-    // Если происходит монтирование компонента, то не записывать данные в Локальное хранилище.
-    if (isMounting.current) {
-      isMounting.current = false;
-      return;
-    }
-
-    localStorage.setItem(lcRecordsOnPage, String(docsOnPage));
-  }, [docsOnPage]);
+  const [docsOnPage, setDocsOnPage] = useDocsOnPage();
 
   const usersFiltered = useMemo(() => {
     if (!users) {

@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
 import { deleteAllLogErrors } from '@/actions/logs';
+import { useDocsOnPage } from '@/hooks/useDocsOnPage';
 import Button from '@/components/UI/Button/Button';
 import { TGetErrorsDto } from '@/types/dto.types';
-import { lcRecordsOnPage } from '@/constants/local-storage';
 import type { TOptions } from '@/types/index.interface';
 
 import FilterBoxForTable from '../../../UI/FilterBoxForTable/FilterBoxForTable';
@@ -33,24 +33,8 @@ export default function ContainerTableLogsError({ logs }: Props) {
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [severity, setSeverity] = useState('all');
-  const [docsOnPage, setDocsOnPage] = useState(5);
   const [isDeletingAll, setIsDeletingAll] = useState(false);
-  const isMounting = useRef(true);
-
-  useEffect(() => {
-    const initialDocsOnPage = parseInt(localStorage.getItem(lcRecordsOnPage) || '5', 10);
-    setDocsOnPage(initialDocsOnPage);
-  }, []);
-
-  useEffect(() => {
-    // Если происходит монтирование компонента, то не записывать данные в Локальное хранилище.
-    if (isMounting.current) {
-      isMounting.current = false;
-      return;
-    }
-
-    localStorage.setItem(lcRecordsOnPage, String(docsOnPage));
-  }, [docsOnPage]);
+  const [docsOnPage, setDocsOnPage] = useDocsOnPage();
 
   const logsFiltered = useMemo(() => {
     if (!logs) {
