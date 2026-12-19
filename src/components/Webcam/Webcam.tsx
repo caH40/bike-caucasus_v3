@@ -1,9 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import { useEffect, useState } from 'react';
-
-import { lcWebcamShadzhatmaz as lcName } from '@/constants/local-storage';
+import { useWebcamIndex } from '@/hooks/local_storage/useWebcamIndex';
 import ArrowsWebcam from '../UI/ArrowWebcam/ArrowsWebcam';
 import styles from './Webcam.module.css';
 import Pagination from '../UI/Pagination/Pagination';
@@ -18,18 +16,7 @@ const webcams = [1, 5, 6, 7, 8];
 
  
 export default function Webcam({ forFullScr }: Props) {
-  const [webcamIndex, setWebcamIndex] = useState<number>(0);
-
-  useEffect(() => {
-    const initialWebcam = Number(localStorage.getItem(lcName) ?? 0);
-    setWebcamIndex(initialWebcam);
-  }, []);
-
-  // Сохранение номера вебкамеры в Локальном хранилище.
-  // Если numberWebcam=0, значит еще не получены данные инициализации из Локального хранилища.
-  useEffect(() => {
-    localStorage.setItem(lcName, String(webcamIndex));
-  }, [webcamIndex]);
+  const [webcamIndex, setWebcamIndex] = useWebcamIndex(webcams.length);
 
   return (
     <div className={styles.wrapper}>

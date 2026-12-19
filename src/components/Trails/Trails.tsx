@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import cn from 'classnames/bind';
 
+import { lcSuffixTrailsFilters as suffix } from '@/constants/local-storage';
 import { useActiveFiltersTrails } from '@/hooks/useActiveFiltersTrails';
 import { useLSTrails } from '@/hooks/local_storage/useLSTrails';
 import { useLSTrailsInit } from '@/hooks/local_storage/useLSTrailsInit';
@@ -37,7 +38,8 @@ type Props = {
  * Блок отображения карточек маршрутов и фильтров к ним.
  */
 export default function Trails({ getTrails }: Props) {
-  const [isFirstMounting, setIsFirstMounting] = useState<boolean>(true);
+  const lastQueryRef = useRef<string | null>(null);
+  const requestIdRef = useRef(0);
   const [trails, setTrails] = useState<TTrailDto[] | null | undefined>(null);
   const [bikeType, setBikeType] = useState<string>(''); // Маршрут для какого типа велосипедов.
   const [region, setRegion] = useState<string>('');
@@ -96,22 +98,42 @@ export default function Trails({ getTrails }: Props) {
   }, [trails, sortTarget, sortDirection]);
 
   useEffect(() => {
-    if (isFirstMounting) {
-      setIsFirstMounting(false);
-      return;
-    }
+    // При первом запросе берём сохранённые фильтры из localStorage, пока хук
+    // useLSTrailsInit ещё не передал их в состояние компонента.
+    const filters =
+      lastQueryRef.current === null
+        ? {
+            bikeType: localStorage.getItem(`${suffix}bikeType`) ?? '',
+            region: localStorage.getItem(`${suffix}region`) ?? '',
+            difficultyLevel: localStorage.getItem(`${suffix}difficultyLevel`) ?? '',
+            search: '',
+          }
+        : { bikeType, region, difficultyLevel, search };
+
     const query = {
-      bikeType: bikeType === 'нет фильтров' ? '' : bikeType,
-      region: region === 'нет фильтров' ? '' : region,
-      difficultyLevel: difficultyLevel === 'нет фильтров' ? '' : difficultyLevel,
-      search,
+      bikeType: filters.bikeType === 'нет фильтров' ? '' : filters.bikeType,
+      region: filters.region === 'нет фильтров' ? '' : filters.region,
+      difficultyLevel:
+        filters.difficultyLevel === 'нет фильтров' ? '' : filters.difficultyLevel,
+      search: filters.search,
     };
 
-    // Если приходит значение 'нет фильтров', то запрашивать все данные, то есть ''.
+    const queryKey = JSON.stringify(query);
+    if (lastQueryRef.current === queryKey) {
+      return;
+    }
+
+    lastQueryRef.current = queryKey;
+    const requestId = ++requestIdRef.current;
+
     getTrails(query).then((res) => {
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
+
       setTrails(res?.data);
     });
-  }, [getTrails, bikeType, region, difficultyLevel, isFirstMounting, search]);
+  }, [getTrails, bikeType, region, difficultyLevel, search]);
 
   const resetFilters = () => {
     setBikeType('нет фильтров');
