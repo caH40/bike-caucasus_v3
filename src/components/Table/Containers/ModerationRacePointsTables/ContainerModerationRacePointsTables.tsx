@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { toast } from 'sonner';
 
 import TableModerationRacePointsTable from '../../TableModerationRacePointsTable/TableModerationRacePointsTable';
@@ -27,14 +27,24 @@ export default function ContainerModerationRacePointsTables({
   racePointsTables,
   organizerId,
 }: Props) {
-  const [racePointsTable, setRacePointsTable] = useState<RacePointsTableState | null>(null);
+  const [selection, setSelection] = useState<{
+    table: RacePointsTableState;
+    source: TRacePointsTableDto[];
+  } | null>(null);
    
   const [, setIsFormDirty] = useState(false);
 
-  // Очистка контейнера при изменении входных данных (в частности после удаления таблицы).
-  useEffect(() => {
-    setRacePointsTable(null);
-  }, [racePointsTables]);
+  // Выбор актуален только для того же списка таблиц, который был при его открытии.
+  const racePointsTable = selection?.source === racePointsTables ? selection.table : null;
+
+  const setRacePointsTable: Dispatch<SetStateAction<RacePointsTableState | null>> = (value) => {
+    setSelection((current) => {
+      const currentTable = current?.source === racePointsTables ? current.table : null;
+      const nextTable = typeof value === 'function' ? value(currentTable) : value;
+
+      return nextTable ? { table: nextTable, source: racePointsTables } : null;
+    });
+  };
 
   // Редактирование выбранной очковой таблицы.
   const handleClick = (_id: string | null, action: TRacePointsTableAction) => {
