@@ -587,9 +587,9 @@ Next.js обновлён 16.4.6 → 16.5.2 (`eslint-config-next` — также 
     должны брать пользователя только из сессии.
 12. **P2. Устаревшая/чужая документация.** `src/documents/index.md` описывает Zwiftpower.ru и
     ссылается на несуществующие файлы; каталог исключён из ESLint.
-13. **P3. Мусор/опечатки в коде:** `components/Table/TableModerationRacePointsTable copy/`,
-    `components/UI/Forms/FromTrail/`, `TableDistances/colunmns.tsx`, опечатка сообщения в
-    `Cloud.postFile` («Ошибка при удалении…» при успешной загрузке).
+13. **P3. Мусор/опечатки в коде:** `components/UI/Forms/FromTrail/`,
+    `TableDistances/colunmns.tsx`, опечатка сообщения в `Cloud.postFile` («Ошибка при удалении…»
+    при успешной загрузке).
 14. **P3. `npm run dev` Windows-only** (`start http://localhost:3000 & next dev`); нет
     `typecheck`-скрипта; `tsconfig.target = ES6`.
 15. **P3. Нет `.env.example`.** Состав окружения приходится восстанавливать по коду.

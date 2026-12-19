@@ -168,8 +168,7 @@ npm run migrate:auth        # перенос users -> Better Auth (нужен MO
   но новые не добавляйте: не вызывайте `setState` внутри `useMemo` и синхронно в `useEffect`.
 - Неиспользуемые параметры/переменные, которые пока не нужны, называйте с `_`.
 - Имена файлов компонентов — `PascalCase`, папка = имя компонента, рядом его CSS-модуль.
-  Исторические опечатки (`FromTrail`, `colunmns.tsx`, `TableModerationRacePointsTable copy`) —
-  не образец для копирования.
+  Исторические опечатки (`FromTrail`, `colunmns.tsx`) — не образец для копирования.
 - ESLint игнорирует `src/documents/**`.
 
 ## 7. Чек-лист новой сущности (CRUD)
