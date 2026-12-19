@@ -3,6 +3,7 @@ import {
   type ChangeEvent,
   type Dispatch,
   type SetStateAction,
+  useEffect,
   useRef,
 } from 'react';
 import Image from 'next/image';
@@ -17,6 +18,7 @@ import styles from './BlockNewsTextAdd.module.css';
 import ModalSimple from '../Modal/ModalInput';
 import Button from '../Button/Button';
 import BoxInputSimple from '../BoxInput/BoxInputSimple';
+import { validateTrailImageFile } from '@/libs/utils/trail-image-upload';
 import type { TBlockInputInfo } from '@/types/index.interface';
 
 type Props = {
@@ -24,10 +26,27 @@ type Props = {
   blocks: TBlockInputInfo[]; // новостной блок из новости, текст и изображение(не обязательно)
   setBlocks: Dispatch<SetStateAction<TBlockInputInfo[]>>; // изменение массива blocks
   isLoading: boolean;
+  onImageUpload?: (file: File) => Promise<string>; // Прямая загрузка изображения в облако.
 };
 
-export default function BlockNewsTextAdd({ block, blocks, setBlocks, isLoading }: Props) {
+export default function BlockNewsTextAdd({
+  block,
+  blocks,
+  setBlocks,
+  isLoading,
+  onImageUpload,
+}: Props) {
   const refTextArea = useRef<HTMLTextAreaElement>(null);
+  const previewUrlsRef = useRef<Set<string>>(new Set());
+  const uploadVersionsRef = useRef<Map<number, number>>(new Map());
+
+  useEffect(
+    () => () => {
+      previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      previewUrlsRef.current.clear();
+    },
+    []
+  );
 
   // Хук фитчи вставки link вместо выделенного текста.
   const { showModal, setShowModal, url, setUrl, handleInsertLink, handleSelection } =
@@ -40,8 +59,90 @@ export default function BlockNewsTextAdd({ block, blocks, setBlocks, isLoading }
   // обработка загрузки изображения
   const getImage = async (event: ChangeEvent<HTMLInputElement>) => {
     const imageFile = event.target.files?.[0] || null;
+    event.target.value = '';
 
     if (!imageFile) {
+      return;
+    }
+
+    if (onImageUpload) {
+      const validationError = validateTrailImageFile(imageFile);
+
+      if (validationError) {
+        toast.error(validationError);
+        return;
+      }
+
+      const previewUrl = URL.createObjectURL(imageFile);
+      const version = (uploadVersionsRef.current.get(block.position) ?? 0) + 1;
+      const previous = {
+        image: block.image ?? null,
+        imageTicket: block.imageTicket ?? null,
+        imageDeleted: block.imageDeleted ?? false,
+      };
+
+      previewUrlsRef.current.add(previewUrl);
+      uploadVersionsRef.current.set(block.position, version);
+      setBlocks((prev) =>
+        prev.map((elm) =>
+          elm.position === block.position
+            ? {
+                ...elm,
+                image: previewUrl,
+                imageFile: null,
+                imageUploading: true,
+                imageTicket: null,
+                imageDeleted: false,
+              }
+            : elm
+        )
+      );
+
+      try {
+        const imageTicket = await onImageUpload(imageFile);
+
+        if (uploadVersionsRef.current.get(block.position) !== version) {
+          return;
+        }
+
+        setBlocks((prev) =>
+          prev.map((elm) =>
+            elm.position === block.position
+              ? {
+                  ...elm,
+                  imageFile: null,
+                  imageUploading: false,
+                  imageTicket: imageTicket,
+                }
+              : elm
+          )
+        );
+
+        if (previous.image && previewUrlsRef.current.has(previous.image)) {
+          URL.revokeObjectURL(previous.image);
+          previewUrlsRef.current.delete(previous.image);
+        }
+      } catch (error) {
+        if (uploadVersionsRef.current.get(block.position) !== version) {
+          return;
+        }
+
+        URL.revokeObjectURL(previewUrl);
+        previewUrlsRef.current.delete(previewUrl);
+        setBlocks((prev) =>
+          prev.map((elm) =>
+            elm.position === block.position
+              ? {
+                  ...elm,
+                  ...previous,
+                  imageUploading: false,
+                }
+              : elm
+          )
+        );
+        toast.error(error instanceof Error ? error.message : 'Не удалось загрузить изображение.');
+      }
+
       return;
     }
 
@@ -113,16 +214,27 @@ export default function BlockNewsTextAdd({ block, blocks, setBlocks, isLoading }
 
   // удаление загруженного изображения
   const deleteImage = () => {
+    uploadVersionsRef.current.set(
+      block.position,
+      (uploadVersionsRef.current.get(block.position) ?? 0) + 1
+    );
+
+    if (block.image && previewUrlsRef.current.has(block.image)) {
+      URL.revokeObjectURL(block.image);
+      previewUrlsRef.current.delete(block.image);
+    }
+
     setBlocks((prev) => {
       const blocks = prev.map((elm) => {
         return elm.position === block.position
           ? {
-              ...block,
+              ...elm,
               image: null,
               imageFile: null,
+              imageUploading: false,
+              imageTicket: null,
               imageTitle: '',
               imageDeleted: true,
-              position: elm.position,
             }
           : elm;
       });
@@ -156,6 +268,17 @@ export default function BlockNewsTextAdd({ block, blocks, setBlocks, isLoading }
     if (blocks.length < 2) {
       return;
     }
+
+    uploadVersionsRef.current.set(
+      position,
+      (uploadVersionsRef.current.get(position) ?? 0) + 1
+    );
+    const blockImage = blocks.find((elm) => elm.position === position)?.image;
+    if (blockImage && previewUrlsRef.current.has(blockImage)) {
+      URL.revokeObjectURL(blockImage);
+      previewUrlsRef.current.delete(blockImage);
+    }
+
     setBlocks((prev) => prev.filter((elm) => elm.position !== position));
   };
 
@@ -200,6 +323,7 @@ export default function BlockNewsTextAdd({ block, blocks, setBlocks, isLoading }
                 }}
                 accept=".jpg, .jpeg, .png, .webp"
                 getChange={getImage}
+                loading={isLoading || block.imageUploading}
               />
               <button onClick={handleSelection} className={styles.btn}>
                 <Image

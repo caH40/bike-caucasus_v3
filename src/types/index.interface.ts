@@ -333,6 +333,8 @@ export type TBlockInputInfo = Omit<TNewsBlockInfo, '_id'> & {
   imageFile: File | null; // Изображение в формате File/
   imageOldUrl?: string | null; // Старый Url изображения в блоке, возвращаем для удаления изображения из облака.
   imageDeleted?: boolean; // true - изображение было удалено, новое не установленно.
+  imageTicket?: string | null; // Подписанный upload-ticket нового изображения.
+  imageUploading?: boolean; // true, пока изображение загружается напрямую в облако.
 };
 
 /**
@@ -396,7 +398,8 @@ export type TTrailCreateFromClient = {
   komoot: string;
   hashtags: string;
   bikeType: string;
-  poster: File | null; // Изображение заголовка маршрута.
+  poster?: string | null; // URL изображения заголовка маршрута.
+  posterTicket?: string | null; // Подписанный upload-ticket нового постера.
   urlSlug?: string; // urlSlug редактируемого маршрута, если его нет, значит маршрут создаётся.
   posterOldUrl?: string | null; // posterOldUrl старого постера, необходим для удаления файла из облака, если был изменен при редактировании новости.
   blocks: TBlockInputInfo[]; // Блоки, содержащие текст и изображения.

@@ -16,6 +16,7 @@
   "dependencies": {
     "@a2seven/yoo-checkout": "^1.1.4",
     "@aws-sdk/client-s3": "^3.572.0",
+    "@aws-sdk/s3-request-presigner": "3.1170.0",
     "@aws-sdk/types": "^3.975.1",
     "@babel/core": "^7.26.10",
     "@better-auth/mongo-adapter": "^1.7.30",

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import cn from 'classnames';
 
@@ -14,7 +14,7 @@ import {
   bikeTypes as bikeTypesOptions,
   difficultyLevel as difficultyLevelOptions,
 } from '@/constants/trail';
-import BlockUploadImage from '../../BlockUploadImage/BlockUploadImage';
+import TrailImageUpload from '../../BlockUploadImage/TrailImageUpload';
 import BlockNewsTextAdd from '../../BlockTextNewsAdd/BlockNewsTextAdd';
 import Button from '../../Button/Button';
 import BoxInputSimple from '../../BoxInput/BoxInputSimple';
@@ -26,6 +26,7 @@ import type { ServerResponse, TBlockInputInfo } from '@/types/index.interface';
 import type { TTrailDto } from '@/types/dto.types';
 import styles from '../Form.module.css';
 import { useUserData } from '@/store/userdata';
+import { uploadTrailImageFile } from '@/libs/utils/trail-image-upload';
 
 type Props = {
   postTrail?: (formData: FormData) => Promise<ServerResponse<any>>;  
@@ -75,12 +76,14 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
   );
   // Трэк в формате gpx.
   const [track, setTrack] = useState<File | null>(null);
-  // Постер Маршрута в формате File.
-  const [poster, setPoster] = useState<File | null>(null);
   // Постер Маршрута существует при редактировании, url на изображение.
   const [posterUrl, setPosterUrl] = useState<string | null>(
     trailForEdit ? trailForEdit.poster : null
   );
+  // Подписанный upload-ticket нового постера, загруженного напрямую в облако.
+  const [posterTicket, setPosterTicket] = useState<string | null>(null);
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
+  const activeUploadsRef = useRef(0);
   // Триггер очистки форм и Локального хранилища.
   const [resetData, setResetData] = useState<boolean>(false);
 
@@ -88,6 +91,23 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
 
   const isLoading = useLoadingStore((state) => state.isLoading);
   const setLoading = useLoadingStore((state) => state.setLoading);
+
+  // Прямая загрузка изображения в облако с подсчётом активных запросов.
+  const uploadImage = async (file: File): Promise<string> => {
+    activeUploadsRef.current += 1;
+    setIsUploadingImages(true);
+
+    try {
+      return await uploadTrailImageFile({
+        file,
+        mode: trailForEdit ? 'edit' : 'create',
+        urlSlug: trailForEdit?.urlSlug,
+      });
+    } finally {
+      activeUploadsRef.current = Math.max(activeUploadsRef.current - 1, 0);
+      setIsUploadingImages(activeUploadsRef.current > 0);
+    }
+  };
 
   // инициализация данных полей при монтировании из Локального хранилища.
   useLSTrailInit({
@@ -132,6 +152,11 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    if (isUploadingImages) {
+      toast.error('Дождитесь завершения загрузки изображений.');
+      return;
+    }
+
     // Контрольная проверка блоков на правильность заполнения.
     function verifyDataBlock(blocksInfo: TBlockInputInfo[]) {
       let isCorrect = false;
@@ -146,7 +171,7 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
 
     if (
       !verifyDataBlock(blocks) ||
-      !(poster || posterUrl) ||
+      !(posterTicket || posterUrl) ||
       !(title.length > 2 && title.length < 30) ||
       !(hashtags.length >= 3) ||
       !region ||
@@ -201,10 +226,9 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
       hashtags: flatData.hashtags,
       track,
       bikeType,
-      poster,
+      posterTicket,
       isEditing: !!trailForEdit,
       urlSlug: trailForEdit?.urlSlug,
-      posterOldUrl: trailForEdit?.posterOldUrl,
       client: { location, deviceInfo },
     });
 
@@ -236,8 +260,8 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
       setKomoot('');
       setHashtags('');
       setBikeType('');
-      setPoster(null);
       setResetData(true);
+      setPosterTicket(null);
       setPosterUrl(null);
       toast.success(response.message);
       router.push(`/trails`);
@@ -436,13 +460,13 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
         />
 
         {/* Блок загрузки Главного изображения (обложки) */}
-        <BlockUploadImage
+        <TrailImageUpload
           title={'Главное изображение (обложка):*'}
-          poster={poster}
-          setPoster={setPoster}
-          resetData={resetData}
-          posterUrl={posterUrl}
-          setPosterUrl={setPosterUrl}
+          existingUrl={posterUrl}
+          ticket={posterTicket}
+          setTicket={setPosterTicket}
+          uploadImage={uploadImage}
+          isLoading={isLoading}
         />
       </div>
 
@@ -455,13 +479,18 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
               blocks={blocks}
               setBlocks={setBlocks}
               isLoading={isLoading}
+              onImageUpload={uploadImage}
             />
           </div>
         </div>
       ))}
 
       <div className={styles.box__button}>
-        <Button name="Опубликовать" theme="green" loading={isLoading} />
+        <Button
+          name="Опубликовать"
+          theme="green"
+          loading={isLoading || isUploadingImages}
+        />
       </div>
     </form>
   );

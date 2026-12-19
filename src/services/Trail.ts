@@ -13,10 +13,10 @@ import { getNextSequenceValue } from './sequence';
 import type {
   DebugMeta,
   ServerResponse,
+  TBlockInputInfo,
   TClientMeta,
   TSaveFile,
   TServiceEntity,
-  TTrailCreateFromClient,
 } from '@/types/index.interface';
 import type { TAuthorFromUser, TTrailDocument } from '@/types/models.interface';
 import type { TNewsInteractiveDto, TTrailDto } from '@/types/dto.types';
@@ -30,6 +30,30 @@ import { fileNameFormUrl } from '@/constants/regex';
 import { ModeratorActionLogService } from './ModerationActionLog';
 import { getTrackStatsFromTrackData } from '@/libs/utils/track-data';
 import { parseGPXTrack } from '@/libs/utils/track-parse';
+import { TrailImageUploadService } from './TrailImageUpload';
+
+type TTrailBlockForSave = {
+  text: string;
+  image?: string | null;
+  imageTitle: string;
+  position: number;
+  title?: string;
+  video?: string;
+};
+
+/**
+ * Оставляет в блоке маршрута только сохраняемые в БД поля.
+ */
+function getTrailBlockForSave(block: TBlockInputInfo, image: string | null): TTrailBlockForSave {
+  return {
+    text: block.text,
+    image,
+    imageTitle: block.imageTitle,
+    position: block.position,
+    title: block.title,
+    video: block.video,
+  };
+}
 
 /**
  * Сервисы работы с велосипедными маршрутами.
@@ -315,81 +339,137 @@ export class Trail {
     formData: FormData;
     author: string;
   }): Promise<ServerResponse<null>> {
-    // Десериализация данных, полученных с клиента.
-    const trail = deserializeTrailCreate(formData);
+    const cloud = new Cloud();
+    const promotedKeys: string[] = [];
+    const temporaryKeys: string[] = [];
+    let isSaved = false;
 
-    const suffixTrack = 'trail_track_gpx-';
-    // Сохранение файла трэка.
-    const trackGPX = await this.saveFile({
-      file: trail.track as File,
-      type: 'GPX',
-      suffix: suffixTrack,
-    });
+    try {
+      // Десериализация данных, полученных с клиента.
+      const trail = deserializeTrailCreate(formData);
 
-    const suffixImage = 'trail_image_poster-';
-    // Сохранение изображения для Постера маршрута.
-    const poster = await this.saveFile({
-      file: trail.poster as File,
-      type: 'image',
-      suffix: suffixImage,
-    });
-
-    // Сохранение изображений из текстовых блоков.
-    let index = -1;
-    for (const block of trail.blocks) {
-      index++;
-
-      // Если нет файла, то следующая итерация блоков.
-      if (!block.imageFile) {
-        continue;
-      }
-
-      // Вызов метода сохранения файла изображения.
-      const urlSaved = await this.saveFile({
-        file: block.imageFile,
-        type: 'image',
-        suffix: suffixImage,
+      const suffixTrack = 'trail_track_gpx-';
+      // Сохранение файла трэка.
+      const trackGPX = await this.saveFile({
+        file: trail.track as File,
+        type: 'GPX',
+        suffix: suffixTrack,
       });
 
-      trail.blocks[index].image = urlSaved;
-    }
+      const uploadService = new TrailImageUploadService();
+      const usedTickets = new Set<string>();
+      const uploadPosterTicket = trail.posterTicket;
 
-    // Замена строки на массив хэштегов.
-    const hashtags = getHashtags(trail.hashtags);
+      if (!uploadPosterTicket) {
+        throw new Error('Не передан upload-ticket для изображения обложки маршрута.');
+      }
 
-    // Создание slug из title для url страницы маршрута.
-    const sequenceValue = await getNextSequenceValue('trail');
-    const stringRaw = `${sequenceValue}-${trail.region}-${trail.title}`;
-    const urlSlug = slugify(stringRaw, { lower: true, strict: true });
+      const posterUpload = await uploadService.promoteUpload({
+        ticket: uploadPosterTicket,
+        userId: author,
+        mode: 'create',
+      });
 
-    const response = await TrailModel.create({
-      ...trail,
-      hashtags,
-      poster,
-      author,
-      urlSlug,
-      trackGPX,
-    });
+      if (!posterUpload.ok || !posterUpload.data) {
+        throw new Error(posterUpload.message);
+      }
 
-    if (!response._id) {
-      throw new Error('Маршрут не сохранился в БД!');
-    }
+      usedTickets.add(uploadPosterTicket);
+      promotedKeys.push(posterUpload.data.finalKey);
+      temporaryKeys.push(posterUpload.data.tempKey);
+      const poster = posterUpload.data.url;
 
-    // Логирование действия.
-    await ModeratorActionLogService.create({
-      moderator: author,
-      changes: {
-        description: `Создание нового маршрута: "${response.title}"`,
-        params: {
-          formData: 'Данные создаваемого маршрута в формате FormData',
-          author,
+      // Сохранение изображений из текстовых блоков.
+      const blocksForSave: TTrailBlockForSave[] = [];
+
+      for (const block of trail.blocks) {
+        let image: string | null = null;
+
+        if (block.imageTicket) {
+          if (usedTickets.has(block.imageTicket)) {
+            throw new Error('Один upload-ticket передан для нескольких изображений.');
+          }
+
+          const blockUpload = await uploadService.promoteUpload({
+            ticket: block.imageTicket,
+            userId: author,
+            mode: 'create',
+          });
+
+          if (!blockUpload.ok || !blockUpload.data) {
+            throw new Error(blockUpload.message);
+          }
+
+          usedTickets.add(block.imageTicket);
+          promotedKeys.push(blockUpload.data.finalKey);
+          temporaryKeys.push(blockUpload.data.tempKey);
+          image = blockUpload.data.url;
+        }
+
+        blocksForSave.push(getTrailBlockForSave(block, image));
+      }
+
+      // Замена строки на массив хэштегов.
+      const hashtags = getHashtags(trail.hashtags);
+
+      // Создание slug из title для url страницы маршрута.
+      const sequenceValue = await getNextSequenceValue('trail');
+      const stringRaw = `${sequenceValue}-${trail.region}-${trail.title}`;
+      const urlSlug = slugify(stringRaw, { lower: true, strict: true });
+
+      const response = await TrailModel.create({
+        title: trail.title,
+        region: trail.region,
+        difficultyLevel: trail.difficultyLevel,
+        startLocation: trail.startLocation,
+        turnLocation: trail.turnLocation,
+        finishLocation: trail.finishLocation,
+        distance: trail.distance,
+        ascent: trail.ascent,
+        garminConnect: trail.garminConnect,
+        komoot: trail.komoot,
+        bikeType: trail.bikeType,
+        hashtags,
+        blocks: blocksForSave,
+        poster,
+        author,
+        urlSlug,
+        trackGPX,
+      });
+
+      if (!response._id) {
+        throw new Error('Маршрут не сохранился в БД!');
+      }
+
+      isSaved = true;
+
+      // Логирование действия.
+      await ModeratorActionLogService.create({
+        moderator: author,
+        changes: {
+          description: `Создание нового маршрута: "${response.title}"`,
+          params: {
+            formData: 'Данные создаваемого маршрута в формате FormData',
+            author,
+          },
         },
-      },
-      action: 'create',
-      entity: this.entity,
-      entityIds: [response._id.toString()],
-      client: trail.client,
-    });
+        action: 'create',
+        entity: this.entity,
+        entityIds: [response._id.toString()],
+        client: trail.client,
+      });
+    } catch (error) {
+      if (!isSaved) {
+        await Promise.all(
+          promotedKeys.map((prefix) => cloud.deleteFile({ prefix }))
+        );
+      }
+
+      this.errorLogger(error);
+      return this.handlerErrorDB(error);
+    }
+
+    await Promise.all(temporaryKeys.map((prefix) => cloud.deleteFile({ prefix })));
 
     return { data: null, ok: true, message: 'Маршрут сохранен в БД!' };
   }
@@ -502,21 +582,28 @@ export class Trail {
     formData: FormData;
     moderator: string;
   }): Promise<ServerResponse<null>> {
+    const cloud = new Cloud();
+    const promotedKeys: string[] = [];
+    const temporaryKeys: string[] = [];
+    const obsoleteFileUrls: string[] = [];
+    let isSaved = false;
+
     try {
       // Десериализация данных, полученных с клиента.
       const trail = deserializeTrailCreate(formData);
 
       const trailDB = await TrailModel.findOne(
         { urlSlug: trail.urlSlug },
-        { createdAt: true, trackGPX: true, _id: false }
-      ).lean<{ createdAt: Date; trackGPX: string }>();
+        { poster: true, trackGPX: true, blocks: true, _id: false }
+      ).lean<{
+        poster?: string | null;
+        trackGPX?: string | null;
+        blocks?: { image?: string | null; position: number }[];
+      }>();
 
       if (!trailDB) {
         throw new Error(`Не найден Маршрут с urlSlug:${trail.urlSlug} для редактирования!`);
       }
-
-      // Экземпляр сервиса работы с Облаком
-      const cloud = new Cloud();
 
       const suffixTrack = 'trail_track_gpx-';
       // Сохранение файла трэка.
@@ -529,74 +616,114 @@ export class Trail {
           suffix: suffixTrack,
         });
 
-        // Удаление старого трека из облака.
-        await cloud.deleteFile({
-          prefix: trailDB.trackGPX.replace(fileNameFormUrl, '$1'),
-        });
+        if (trailDB.trackGPX) {
+          obsoleteFileUrls.push(trailDB.trackGPX);
+        }
       }
 
-      const suffixForSave = 'news_image_title-';
-      // Обновление изображения для Постера новости, если оно загружено.
-      let poster = '';
-      if (trail.poster) {
-        poster = await this.saveFile({
-          file: trail.poster as File,
-          type: 'image',
-          suffix: suffixForSave,
+      const uploadService = new TrailImageUploadService();
+      const usedTickets = new Set<string>();
+      let newPosterUrl = '';
+
+      if (trail.posterTicket) {
+        if (usedTickets.has(trail.posterTicket)) {
+          throw new Error('Один upload-ticket передан для нескольких изображений.');
+        }
+
+        const posterUpload = await uploadService.promoteUpload({
+          ticket: trail.posterTicket,
+          userId: moderator,
+          mode: 'edit',
+          urlSlug: trail.urlSlug,
         });
+
+        if (!posterUpload.ok || !posterUpload.data) {
+          throw new Error(posterUpload.message);
+        }
+
+        usedTickets.add(trail.posterTicket);
+        promotedKeys.push(posterUpload.data.finalKey);
+        temporaryKeys.push(posterUpload.data.tempKey);
+        newPosterUrl = posterUpload.data.url;
+
+        if (trailDB.poster) {
+          obsoleteFileUrls.push(trailDB.poster);
+        }
       }
 
-      // Удаление старого файла постера, если он был обновлён.
-      if (trail.poster && trail.posterOldUrl) {
-        await cloud.deleteFile({
-          prefix: trail.posterOldUrl.replace(fileNameFormUrl, '$1'),
-        });
-      }
+      const oldBlocks = trailDB.blocks ?? [];
+      const oldImagesByPosition = new Map(
+        oldBlocks.map((block) => [block.position, block.image ?? null])
+      );
+      const keptPositions = new Set<number>();
+      const blocksForSave: TTrailBlockForSave[] = [];
 
-      // Сохранение изображений из текстовых блоков.
-      let index = -1;
       for (const block of trail.blocks) {
-        index++;
-        // Если нет файла image и imageDeleted:false, то присваиваем старый url этого изображения.
-        if (!block.imageFile && !block.imageDeleted) {
-          trail.blocks[index].image = block.imageOldUrl;
-          continue;
-        }
+        let image: string | null = oldImagesByPosition.get(block.position) ?? null;
 
-        // Если нет файла image и imageDeleted:true, то удаляем старое изображение из Облака.
-        if (!block.image && block.imageDeleted && block.imageOldUrl) {
-          await cloud.deleteFile({
-            prefix: block.imageOldUrl.replace(fileNameFormUrl, '$1'),
+        if (block.imageTicket) {
+          if (usedTickets.has(block.imageTicket)) {
+            throw new Error('Один upload-ticket передан для нескольких изображений.');
+          }
+
+          const blockUpload = await uploadService.promoteUpload({
+            ticket: block.imageTicket,
+            userId: moderator,
+            mode: 'edit',
+            urlSlug: trail.urlSlug,
           });
-          continue;
+
+          if (!blockUpload.ok || !blockUpload.data) {
+            throw new Error(blockUpload.message);
+          }
+
+          usedTickets.add(block.imageTicket);
+          promotedKeys.push(blockUpload.data.finalKey);
+          temporaryKeys.push(blockUpload.data.tempKey);
+
+          if (image) {
+            obsoleteFileUrls.push(image);
+          }
+
+          image = blockUpload.data.url;
+        } else if (block.imageDeleted && image) {
+          obsoleteFileUrls.push(image);
+          image = null;
         }
 
-        const urlSaved = await this.saveFile({
-          file: block.imageFile!, // !!!! попробовать разобраться!
-          type: 'image',
-          suffix: suffixForSave,
-        });
+        keptPositions.add(block.position);
+        blocksForSave.push(getTrailBlockForSave(block, image));
+      }
 
-        // Удаление старого файла изображения блока, если оно было обновлён.
-        if (block.imageOldUrl) {
-          await cloud.deleteFile({
-            prefix: block.imageOldUrl.replace(fileNameFormUrl, '$1'),
-          });
+      for (const oldBlock of oldBlocks) {
+        if (!keptPositions.has(oldBlock.position) && oldBlock.image) {
+          obsoleteFileUrls.push(oldBlock.image);
         }
-
-        trail.blocks[index].image = urlSaved;
       }
 
       // Замена строки на массив хэштегов.
       const hashtags = getHashtags(trail.hashtags);
 
-      const updateData: Omit<TTrailCreateFromClient, 'hashtags' | 'poster'> & {
-        poster: File | null | string;
-        hashtags: string[];
-      } = { ...trail, hashtags };
-      if (poster) {
-        updateData.poster = poster;
+      const updateData: Record<string, unknown> = {
+        title: trail.title,
+        region: trail.region,
+        difficultyLevel: trail.difficultyLevel,
+        startLocation: trail.startLocation,
+        turnLocation: trail.turnLocation,
+        finishLocation: trail.finishLocation,
+        distance: trail.distance,
+        ascent: trail.ascent,
+        garminConnect: trail.garminConnect,
+        komoot: trail.komoot,
+        bikeType: trail.bikeType,
+        blocks: blocksForSave,
+        hashtags,
+      };
+
+      if (newPosterUrl) {
+        updateData.poster = newPosterUrl;
       }
+
       if (trackGPX) {
         updateData.trackGPX = trackGPX;
       }
@@ -606,6 +733,12 @@ export class Trail {
         { urlSlug: trail.urlSlug },
         updateData
       );
+
+      if (!response) {
+        throw new Error(`Не найден Маршрут с urlSlug:${trail.urlSlug} для обновления!`);
+      }
+
+      isSaved = true;
 
       // Логирование действия.
       await ModeratorActionLogService.create({
@@ -623,8 +756,21 @@ export class Trail {
         client: trail.client,
       });
 
+      await Promise.all(
+        obsoleteFileUrls.map((url) =>
+          cloud.deleteFile({ prefix: url.replace(fileNameFormUrl, '$1') })
+        )
+      );
+      await Promise.all(temporaryKeys.map((prefix) => cloud.deleteFile({ prefix })));
+
       return { data: null, ok: true, message: 'Данные маршрута обновлены!' };
     } catch (error) {
+      if (!isSaved) {
+        await Promise.all(
+          promotedKeys.map((prefix) => cloud.deleteFile({ prefix }))
+        );
+      }
+
       this.errorLogger(error); // логирование
       return this.handlerErrorDB(error);
     }

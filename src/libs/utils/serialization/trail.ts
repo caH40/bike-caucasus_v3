@@ -18,9 +18,8 @@ export function serializationTrailCreate({
   hashtags,
   bikeType,
   blocks,
-  poster,
   urlSlug,
-  posterOldUrl,
+  posterTicket,
   track,
   isEditing,
   client,
@@ -41,11 +40,8 @@ export function serializationTrailCreate({
   formData.set('komoot', komoot);
   formData.set('hashtags', hashtags);
   formData.set('bikeType', bikeType);
-  if (poster) {
-    formData.set('poster', poster);
-  }
-  if (isEditing && posterOldUrl) {
-    formData.set('posterOldUrl', posterOldUrl);
+  if (posterTicket) {
+    formData.set('posterTicket', posterTicket);
   }
   if (urlSlug) {
     formData.set('urlSlug', urlSlug);
@@ -61,12 +57,8 @@ export function serializationTrailCreate({
 
   // Проход по каждому блоку новостей и добавление текстовых данных и изображений (если есть) в formData.
   for (let i = 0; i < blocks.length; i++) {
-    if (blocks[i].imageFile) {
-      formData.set(`blocks[${i}][imageFile]`, blocks[i].imageFile as File);
-    }
-    const imageOldUrl = blocks[i].imageOldUrl;
-    if (imageOldUrl) {
-      formData.set(`blocks[${i}][imageOldUrl]`, imageOldUrl);
+    if (blocks[i].imageTicket) {
+      formData.set(`blocks[${i}][imageTicket]`, blocks[i].imageTicket as string);
     }
     formData.set(`blocks[${i}][position]`, String(blocks[i].position));
     formData.set(`blocks[${i}][text]`, blocks[i].text);
