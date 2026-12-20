@@ -7,7 +7,7 @@
     "dev": "npm run open-browser & next dev -p 80 -H localhost",
     "open-browser": "start http://localhost",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 80",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "start8055": "next start -p 8055",
