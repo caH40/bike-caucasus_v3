@@ -88,9 +88,9 @@ export function serializationChampionshipMain({
   if (parentChampionshipId) {
     formData.set('parentChampionshipId', parentChampionshipId);
   }
-  // dataForm.posterFile может быть null при редактировании Чемпионата.
-  if (dataForm.posterFile) {
-    formData.set('posterFile', dataForm.posterFile);
+  // dataForm.posterTicket может быть null при редактировании Чемпионата.
+  if (dataForm.posterTicket) {
+    formData.set('posterTicket', dataForm.posterTicket);
   }
 
   if (!!urlTracksForDel?.length) {

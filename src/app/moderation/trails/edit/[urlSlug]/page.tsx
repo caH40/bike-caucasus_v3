@@ -23,15 +23,7 @@ export default async function TrailEditCurrentPage(props: Props) {
   }
 
   const { urlSlug } = params;
-  const trail: (TTrailDto & { posterOldUrl?: string }) | null | undefined = await getTrail({
-    urlSlug,
-  });
-
-  if (trail) {
-    // posterOldUrl старого постера, необходим для удаления файла из облака,
-    // если был изменен при редактировании новости.
-    trail.posterOldUrl = trail?.poster;
-  }
+  const trail: TTrailDto | null | undefined = await getTrail({ urlSlug });
 
   return (
     <>

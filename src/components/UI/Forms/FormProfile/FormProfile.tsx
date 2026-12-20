@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { SubmitHandler, useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import { useAppSession } from '@/hooks/useAppSession';
 
 import BoxInput from '../../BoxInput/BoxInput';
@@ -21,6 +22,7 @@ import type { TUserDto } from '@/types/dto.types';
 import type { ServerResponse, TFormProfile } from '@/types/index.interface';
 import { useLoadingStore } from '@/store/loading';
 import { handlerResponse } from '@/libs/utils/response';
+import { useImageUpload } from '@/hooks/useImageUpload';
 import styles from '../Form.module.css';
 import BoxSelectNew from '../../BoxSelect/BoxSelectNew';
 import { genderOptions } from '@/constants/other';
@@ -43,7 +45,12 @@ export default function FormProfile({ formData, putProfile, idUser }: Props) {
   const [imageFromProvider, setImageFromProvider] = useState<boolean>(
     !!formData.imageFromProvider
   );
-  const [file, setFile] = useState<File | null>(null);
+  const [imageTicket, setImageTicket] = useState<string | null>(null);
+  const { uploadImage, isUploadingImages } = useImageUpload({
+    entity: 'profile',
+    mode: 'edit',
+    scopeId: String(idUser),
+  });
   // После сохранения профиля обновляем клиентскую сессию (аватар/имя).
   const { refetch } = useAppSession();
   const {
@@ -53,11 +60,16 @@ export default function FormProfile({ formData, putProfile, idUser }: Props) {
   } = useForm<TFormProfile>({ mode: 'all' });
 
   const onSubmit: SubmitHandler<TFormProfile> = async (dataForm) => {
+    if (isUploadingImages) {
+      toast.error('Дождитесь завершения загрузки изображения.');
+      return;
+    }
+
     setLoading(true);
     setLoadingStore(true);
     const dataToForm = new FormData();
-    if (file) {
-      dataToForm.set('image', file);
+    if (imageTicket) {
+      dataToForm.set('imageTicket', imageTicket);
     }
     dataToForm.set('imageFromProvider', String(imageFromProvider));
     dataToForm.set('id', String(idUser));
@@ -69,6 +81,9 @@ export default function FormProfile({ formData, putProfile, idUser }: Props) {
 
     const res = await putProfile(dataToForm);
     handlerResponse(res);
+    if (res.ok) {
+      setImageTicket(null);
+    }
     refetch();
 
     setLoading(false);
@@ -79,12 +94,13 @@ export default function FormProfile({ formData, putProfile, idUser }: Props) {
     <Wrapper title="Данные профиля">
       <form onSubmit={handleSubmit(onSubmit)} className={styles.form}>
         <BlockUploadLogoProfile
-          setFile={setFile}
+          ticket={imageTicket}
+          setTicket={setImageTicket}
+          uploadImage={uploadImage}
           imageFromProvider={imageFromProvider}
           setImageFromProvider={setImageFromProvider}
           formData={formData}
-          loading={loading}
-          maxSizeFileInMBytes={7} // Максимальный разрешенный размер загружаемого файла.
+          loading={loading || isUploadingImages}
         />
         <BoxInput
           label="Фамилия:*"
@@ -158,7 +174,7 @@ export default function FormProfile({ formData, putProfile, idUser }: Props) {
           validationText={errors.bio ? errors.bio.message : ''}
         />
         <div className={styles.box__button}>
-          <Button name="Сохранить" theme="green" loading={loading} />
+          <Button name="Сохранить" theme="green" loading={loading || isUploadingImages} />
         </div>
       </form>
     </Wrapper>

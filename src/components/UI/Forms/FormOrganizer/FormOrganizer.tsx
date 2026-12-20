@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { Controller, SubmitHandler, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import cn from 'classnames';
@@ -12,6 +11,7 @@ import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import BlockUploadImage from '../../BlockUploadImage/BlockUploadImage';
 import { optionsRegisterEmail } from '@/libs/utils/validatorService';
 import { useLoadingStore } from '@/store/loading';
+import { useImageUpload } from '@/hooks/useImageUpload';
 import { serializationOrganizer } from '@/libs/utils/serialization/organizer';
 import { content, TextValidationService } from '@/libs/utils/text';
 import type { ServerResponse, TFormOrganizerCreate } from '@/types/index.interface';
@@ -43,13 +43,9 @@ export default function FormOrganizer({
   const setLoading = useLoadingStore((state) => state.setLoading);
 
   // Постер Организатора существует при редактировании, url на изображение.
-  const [posterUrl, setPosterUrl] = useState<string | null>(
-    organizerForEdit ? organizerForEdit.posterUrl : null
-  );
+  const posterUrl = organizerForEdit ? organizerForEdit.posterUrl : null;
   // Постер Организатора существует при редактировании, url на изображение.
-  const [logoUrl, setLogoUrl] = useState<string | null>(
-    organizerForEdit ? organizerForEdit.logoUrl : null
-  );
+  const logoUrl = organizerForEdit ? organizerForEdit.logoUrl : null;
 
   const {
     register,
@@ -59,24 +55,29 @@ export default function FormOrganizer({
     formState: { errors },
   } = useForm<TFormOrganizerCreate>({ mode: 'all' });
 
+  const { uploadImage, isUploadingImages } = useImageUpload({
+    entity: 'organizer',
+    mode: organizerForEdit ? 'edit' : 'create',
+    scopeId: organizerForEdit?._id,
+  });
+
   // Обработка формы после нажатия кнопки "Отправить".
   const onSubmit: SubmitHandler<TFormOrganizerCreate> = async (dataForm) => {
+    if (isUploadingImages) {
+      toast.error('Дождитесь завершения загрузки изображений.');
+      return;
+    }
+
     // Старт отображение спинера загрузки.
     setLoading(true);
 
     // Сериализация данных перед отправкой на сервер.
-    const isEditing = organizerForEdit ? true : false;
     const organizerId = organizerForEdit?._id;
-    const posterUrl = organizerForEdit?.posterUrl;
-    const logoUrl = organizerForEdit?.logoUrl;
     dataForm.description = content.cleanText(dataForm.description);
     dataForm.name = content.cleanText(dataForm.name);
     const dataSerialized = serializationOrganizer({
       dataForm,
-      isEditing,
       organizerId,
-      posterUrl,
-      logoUrl,
     });
 
     // Отправка данных на сервер и получение ответа после завершения операции.
@@ -187,37 +188,43 @@ export default function FormOrganizer({
 
       {/* Блок загрузки Главного изображения (обложки) */}
       <Controller
-        name="posterFile"
+        name="posterTicket"
         control={control}
         defaultValue={null}
         rules={!!organizerForEdit ? {} : { required: 'Файл изображения обязателен' }}
         render={({ field }) => (
           <BlockUploadImage
             title={'Главное изображение (обложка):*'}
-            poster={field.value}
-            setPoster={field.onChange}
-            posterUrl={posterUrl}
-            setPosterUrl={setPosterUrl}
-            validationText={errors.posterFile?.message ? errors.posterFile.message : ''}
+            existingUrl={posterUrl}
+            ticket={field.value ?? null}
+            setTicket={field.onChange}
+            uploadImage={uploadImage}
+            isLoading={isLoading}
+            validationText={
+              errors.posterTicket?.message ? errors.posterTicket.message : ''
+            }
           />
         )}
       />
 
       {/* Блок загрузки Логотипа */}
       <Controller
-        name="logoFile"
+        name="logoTicket"
         control={control}
         defaultValue={null}
         rules={!!organizerForEdit ? {} : { required: 'Файл изображения обязателен' }}
         render={({ field }) => (
           <BlockUploadImage
             title={'Логотип Организатора, желательно квадратный:*'}
-            poster={field.value}
-            setPoster={field.onChange}
-            posterUrl={logoUrl}
-            setPosterUrl={setLogoUrl}
+            existingUrl={logoUrl}
+            ticket={field.value ?? null}
+            setTicket={field.onChange}
+            uploadImage={uploadImage}
+            isLoading={isLoading}
             isSquare={true}
-            validationText={errors.logoFile?.message ? errors.logoFile.message : ''}
+            validationText={
+              errors.logoTicket?.message ? errors.logoTicket.message : ''
+            }
           />
         )}
       />
@@ -368,7 +375,7 @@ export default function FormOrganizer({
         <Button
           name={organizerForEdit ? 'Обновить' : 'Добавить'}
           theme="green"
-          loading={isLoading}
+          loading={isLoading || isUploadingImages}
         />
       </div>
     </form>

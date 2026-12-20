@@ -10,7 +10,6 @@ import Image from 'next/image';
 import { toast } from 'sonner';
 
 import InputFileIcon from '../InputFile/InputFileIcon';
-import { convertBytesTo } from '@/libs/utils/handler-data';
 import ButtonClose from '../ButtonClose/ButtonClose';
 import BoxTextareaSimple from '../BoxTextarea/BoxTextareaSimple';
 import useInsertLink from '@/hooks/link-insert';
@@ -18,7 +17,7 @@ import styles from './BlockNewsTextAdd.module.css';
 import ModalSimple from '../Modal/ModalInput';
 import Button from '../Button/Button';
 import BoxInputSimple from '../BoxInput/BoxInputSimple';
-import { validateTrailImageFile } from '@/libs/utils/trail-image-upload';
+import { validateImageFile } from '@/libs/utils/image-upload';
 import type { TBlockInputInfo } from '@/types/index.interface';
 
 type Props = {
@@ -26,7 +25,7 @@ type Props = {
   blocks: TBlockInputInfo[]; // новостной блок из новости, текст и изображение(не обязательно)
   setBlocks: Dispatch<SetStateAction<TBlockInputInfo[]>>; // изменение массива blocks
   isLoading: boolean;
-  onImageUpload?: (file: File) => Promise<string>; // Прямая загрузка изображения в облако.
+  onImageUpload: (file: File) => Promise<string>; // Прямая загрузка изображения в облако.
 };
 
 export default function BlockNewsTextAdd({
@@ -65,118 +64,80 @@ export default function BlockNewsTextAdd({
       return;
     }
 
-    if (onImageUpload) {
-      const validationError = validateTrailImageFile(imageFile);
+    const validationError = validateImageFile(imageFile);
 
-      if (validationError) {
-        toast.error(validationError);
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(imageFile);
+    const version = (uploadVersionsRef.current.get(block.position) ?? 0) + 1;
+    const previous = {
+      image: block.image ?? null,
+      imageTicket: block.imageTicket ?? null,
+      imageDeleted: block.imageDeleted ?? false,
+    };
+
+    previewUrlsRef.current.add(previewUrl);
+    uploadVersionsRef.current.set(block.position, version);
+    setBlocks((prev) =>
+      prev.map((elm) =>
+        elm.position === block.position
+          ? {
+              ...elm,
+              image: previewUrl,
+              imageUploading: true,
+              imageTicket: null,
+              imageDeleted: false,
+            }
+          : elm
+      )
+    );
+
+    try {
+      const imageTicket = await onImageUpload(imageFile);
+
+      if (uploadVersionsRef.current.get(block.position) !== version) {
         return;
       }
 
-      const previewUrl = URL.createObjectURL(imageFile);
-      const version = (uploadVersionsRef.current.get(block.position) ?? 0) + 1;
-      const previous = {
-        image: block.image ?? null,
-        imageTicket: block.imageTicket ?? null,
-        imageDeleted: block.imageDeleted ?? false,
-      };
-
-      previewUrlsRef.current.add(previewUrl);
-      uploadVersionsRef.current.set(block.position, version);
       setBlocks((prev) =>
         prev.map((elm) =>
           elm.position === block.position
             ? {
                 ...elm,
-                image: previewUrl,
-                imageFile: null,
-                imageUploading: true,
-                imageTicket: null,
-                imageDeleted: false,
+                imageUploading: false,
+                imageTicket: imageTicket,
               }
             : elm
         )
       );
 
-      try {
-        const imageTicket = await onImageUpload(imageFile);
-
-        if (uploadVersionsRef.current.get(block.position) !== version) {
-          return;
-        }
-
-        setBlocks((prev) =>
-          prev.map((elm) =>
-            elm.position === block.position
-              ? {
-                  ...elm,
-                  imageFile: null,
-                  imageUploading: false,
-                  imageTicket: imageTicket,
-                }
-              : elm
-          )
-        );
-
-        if (previous.image && previewUrlsRef.current.has(previous.image)) {
-          URL.revokeObjectURL(previous.image);
-          previewUrlsRef.current.delete(previous.image);
-        }
-      } catch (error) {
-        if (uploadVersionsRef.current.get(block.position) !== version) {
-          return;
-        }
-
-        URL.revokeObjectURL(previewUrl);
-        previewUrlsRef.current.delete(previewUrl);
-        setBlocks((prev) =>
-          prev.map((elm) =>
-            elm.position === block.position
-              ? {
-                  ...elm,
-                  ...previous,
-                  imageUploading: false,
-                }
-              : elm
-          )
-        );
-        toast.error(error instanceof Error ? error.message : 'Не удалось загрузить изображение.');
+      if (previous.image && previewUrlsRef.current.has(previous.image)) {
+        URL.revokeObjectURL(previous.image);
+        previewUrlsRef.current.delete(previous.image);
+      }
+    } catch (error) {
+      if (uploadVersionsRef.current.get(block.position) !== version) {
+        return;
       }
 
-      return;
+      URL.revokeObjectURL(previewUrl);
+      previewUrlsRef.current.delete(previewUrl);
+      setBlocks((prev) =>
+        prev.map((elm) =>
+          elm.position === block.position
+            ? {
+                ...elm,
+                ...previous,
+                imageUploading: false,
+              }
+            : elm
+        )
+      );
+      toast.error(error instanceof Error ? error.message : 'Не удалось загрузить изображение.');
     }
-
-    // проверка на максимальный разрешенный размер загружаемого файла
-    const maxSizeFileInMBytes = 7;
-    const sizeFileInMBytes = convertBytesTo(imageFile.size, 'mB');
-    if (sizeFileInMBytes > maxSizeFileInMBytes) {
-      return toast.error(`Размер файла не должен превышать ${maxSizeFileInMBytes} МБайт`);
-    }
-
-    const reader = new FileReader();
-
-    reader.onload = function (e) {
-      if (e.target && typeof e.target.result === 'string') {
-        const dataUrl = e.target.result;
-
-        setBlocks((prev) => {
-          const blocks = prev.map((elm) => {
-            return elm.position === block.position
-              ? {
-                  ...block,
-                  image: dataUrl,
-                  imageFile,
-                  position: elm.position,
-                  imageDeleted: false,
-                }
-              : elm;
-          });
-
-          return blocks;
-        });
-      }
-    };
-    reader.readAsDataURL(imageFile);
   };
 
   // функция получения и формирования данных с нужной структурой для setBlocks
@@ -230,7 +191,6 @@ export default function BlockNewsTextAdd({
           ? {
               ...elm,
               image: null,
-              imageFile: null,
               imageUploading: false,
               imageTicket: null,
               imageTitle: '',
@@ -253,7 +213,6 @@ export default function BlockNewsTextAdd({
       {
         text: '',
         image: null,
-        imageFile: null,
         imageTitle: '',
         title: '',
         video: '',

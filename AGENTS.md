@@ -152,14 +152,15 @@ npm run migrate:auth        # перенос users -> Better Auth (нужен MO
 - Формы: `react-hook-form` или контролируемые инпуты; общий стиль — `UI/Forms`.
   Данные формы сериализуйте в `FormData` (`src/libs/utils/serialization/*`), на сервере —
   `deserialize*` (`libs/utils/deserialization/*`). Черновики — `hooks/local_storage/*`.
-- Обычные файлы (GPX, PDF и изображения других сущностей): `saveFile({ file, type, suffix })`
-  (проверка MIME, VK Cloud, URL) — не пишите свой S3-код; удаление — `Cloud.deleteFile/deleteFiles`.
-  Лимит по умолчанию 7 МБ. Новый хост изображений добавляйте в `next.config.mjs`.
-- Изображения маршрута (обложка и изображения блоков) загружаются напрямую из браузера в VK Cloud:
-  `requestTrailImageUpload` → presigned PUT → `confirmTrailImageUpload` → upload-ticket в форме →
-  `TrailImageUploadService.promoteUpload` при сохранении маршрута. Не передавайте эти файлы через
-  `FormData` и `saveFile`. Лимит — 15 МБ; временный префикс `trails/images/tmp/`, TTL 24 часа.
-  EXIF не удаляется — это принятый риск.
+- Обычные файлы (GPX, PDF): `saveFile({ file, type, suffix })` (проверка MIME, VK Cloud, URL) —
+  не пишите свой S3-код; удаление — `Cloud.deleteFile/deleteFiles`. Лимит по умолчанию 7 МБ.
+  Новый хост изображений добавляйте в `next.config.mjs`.
+- Все изображения (обложки, логотипы, изображения блоков, аватар профиля) загружаются напрямую из
+  браузера в VK Cloud: `requestImageUpload` → presigned PUT → `confirmImageUpload` → upload-ticket
+  в форме → `ImageUploadService.promoteUpload` при сохранении сущности. Используйте
+  `useImageUpload` и `BlockUploadImage`/`BlockNewsTextAdd`/`BlockUploadLogoProfile`. Не передавайте
+  изображения через `FormData` и `saveFile`. Лимит — 15 МБ; общий временный префикс
+  `trails/images/tmp/`, TTL 24 часа. EXIF не удаляется — это принятый риск.
 - Публичный числовой id — `getNextSequenceValue('user' | 'news' | ...)`;
   `urlSlug` — `slugify(`${seq}-${title}`, { lower: true, strict: true })`.
 - Права на файлы/сущности не наследуйте из клиента — всё проверяйте на сервере.

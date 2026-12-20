@@ -2,6 +2,8 @@ import { revalidatePath } from 'next/cache';
 
 import { handlerDateForm } from '@/libs/utils/date';
 import { Cloud } from './cloud';
+import { fileNameFormUrl } from '@/constants/regex';
+import { ImageUploadService } from './ImageUpload';
 import { User } from '@/database/mongodb/Models/User';
 import { handlerErrorDB } from './mongodb/error';
 import { getCategoryAgeProfile } from '@/libs/utils/age-category';
@@ -184,7 +186,12 @@ export class UserService {
    * @param options.domainCloudName - Доменное имя облачного сервиса для формирования URL изображения.
    * @returns Объект с результатом операции или ошибкой.
    */
-  async putProfile(profileEdited: FormData): Promise<ServerResponse<null>> {
+  async putProfile(profileEdited: FormData, userIdDB: string): Promise<ServerResponse<null>> {
+    const cloud = new Cloud();
+    const promotedKeys: string[] = [];
+    const temporaryKeys: string[] = [];
+    let isSaved = false;
+
     try {
       const profile = {} as TFormProfile;
 
@@ -197,38 +204,36 @@ export class UserService {
         throw new Error('Нет id пользователя');
       }
 
-      // Сохранение изображения для профиля, если оно загружено.
-      let imageUrlForSave = ''; // URL до изображении, сохраненного в облаке.
-      if (!!profile.image) {
-        const file = profile.image;
-        if (!file.type.startsWith('image/')) {
-          throw new Error('Загружаемый файл не является изображением');
+      const userDB = await User.findOne(
+        { id: profile.id },
+        { image: true, _id: false }
+      ).lean<{ image?: string | null }>();
+
+      if (!userDB) {
+        throw new Error('Не найден пользователь для обновления профиля!');
+      }
+
+      let imageUrlForSave = '';
+      let oldImageUrl = '';
+
+      if (profile.imageTicket) {
+        const uploadService = new ImageUploadService();
+        const imageUpload = await uploadService.promoteUpload({
+          ticket: profile.imageTicket,
+          userId: userIdDB,
+          entity: 'profile',
+          mode: 'edit',
+          scopeId: String(profile.id),
+        });
+
+        if (!imageUpload.ok || !imageUpload.data) {
+          throw new Error(imageUpload.message);
         }
 
-        // Название файла без расширения
-        const fileNamePrefix = `user_${profile.id}_logo`;
-
-        // создание объекта для управления файлами в облаке
-        const cloud = new Cloud();
-
-        const extension = file.name.split('.').pop();
-        if (!extension) {
-          throw new Error('Нет расширения у загружаемого изображения');
-        }
-
-        // Удаление предыдущих файлов лого пользователя.
-        // !!! Если будет ошибка при сохранении файла, то предыдущий удалится, а новый не сохраниться.
-        await cloud.deleteFiles({ prefix: fileNamePrefix });
-
-        const suffix = Date.now();
-        // Название файла.
-        const fileNameFull = `${fileNamePrefix}-${suffix}.${extension}`;
-
-        const { data } = await cloud.postFile({ file, fileName: fileNameFull });
-        if (!data) {
-          throw new Error('Нет данных сохраненного изображения в Облаке');
-        }
-        imageUrlForSave = `https://${data.file.bucketName}.${data.file.endpointDomain}/${fileNameFull}`;
+        promotedKeys.push(imageUpload.data.finalKey);
+        temporaryKeys.push(imageUpload.data.tempKey);
+        imageUrlForSave = imageUpload.data.url;
+        oldImageUrl = userDB.image ?? '';
       }
 
       // Преобразование даты рождения в ISO формат.
@@ -247,22 +252,41 @@ export class UserService {
       };
 
       //если загружалась новая фотография
-      if (profile.image) {
+      if (profile.imageTicket) {
         query.image = imageUrlForSave;
       }
 
-      await User.findOneAndUpdate(
+      const updatedUser = await User.findOneAndUpdate(
         { id: profile.id },
         {
           $set: query,
         }
       );
 
+      if (!updatedUser) {
+        throw new Error('Не удалось сохранить данные профиля пользователя!');
+      }
+
+      isSaved = true;
+
+      if (oldImageUrl) {
+        await cloud.deleteFile({
+          prefix: oldImageUrl.replace(fileNameFormUrl, '$1'),
+        });
+      }
+      await Promise.all(temporaryKeys.map((prefix) => cloud.deleteFile({ prefix })));
+
       // Обновления ревалидация данных на указанных страницах.
       revalidatePath(`/profile/${profile.id}`);
       // revalidatePath('/admin/users'); // эта страница с 'force-dynamic'
       return { data: null, ok: true, message: 'Обновленные данные профиля сохранены!' };
     } catch (error) {
+      if (!isSaved) {
+        await Promise.all(
+          promotedKeys.map((prefix) => cloud.deleteFile({ prefix }))
+        );
+      }
+
       // this.errorLogger(error); // логирование
       return handlerErrorDB(error);
     }

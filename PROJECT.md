@@ -83,7 +83,7 @@ react-icons, emoji-picker-react.
 | `YANDEX_CLIENT_ID`, `YANDEX_CLIENT_SECRET` | `src/app/api/auth/[...nextauth]/auth-options.ts` | вход через Yandex ID |
 | `VK_CLIENT_ID`, `VK_CLIENT_SECRET` | там же | вход через VK ID |
 | `VK_AWS_CLOUD_ACCESS_ID`, `VK_AWS_CLOUD_SECRET_ID`, `VK_AWS_REGION`, `VK_AWS_ENDPOINT`, `VK_AWS_BUCKET_NAME`, `VK_AWS_ENDPOINT_DOMAIN` | `src/configs/environment.ts` | S3-совместимое хранилище VK Cloud |
-| `TRAIL_IMAGE_UPLOAD_SECRET` (необязательно) | `src/services/TrailImageUpload.ts` | секрет подписи upload-ticket изображений маршрута; fallback — `BETTER_AUTH_SECRET`/`NEXTAUTH_SECRET` |
+| `IMAGE_UPLOAD_SECRET` (необязательно; поддерживается прежний `TRAIL_IMAGE_UPLOAD_SECRET`) | `src/services/ImageUpload.ts` | секрет подписи upload-ticket изображений; fallback — `BETTER_AUTH_SECRET`/`NEXTAUTH_SECRET` |
 | `YOO_SHOP_ID`, `YOO_SECRET_KEY` | `src/configs/environment.ts` | YooKassa |
 | `MAIL_USER`, `MAIL_PASS`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SECURE` | `src/services/mail/nodemailer.ts` | SMTP (`MAIL_SECURE` — строка `true`/`false`) |
 | `API_KEY_OPENWEATHERMAP`, `PROXY` | `src/services/Weather.ts` | погода (API-ключ и прокси для запросов) |
@@ -225,15 +225,17 @@ Client Component ('use client', ~200 файлов)
 - `Cloud` (`src/services/cloud.ts`): `postFile` (ACL `public-read`, лимит по умолчанию 7 МБ),
   `deleteFile`, `deleteFiles` по префиксу. Конфиг — `CloudConfig`/`Environment`.
 - Типы файлов: image (jpg/jpeg/png/webp), GPX, PDF (`src/constants/files.ts`).
-- Изображения маршрута загружаются напрямую из браузера в VK Cloud: `requestTrailImageUpload`
-  выдаёт presigned PUT и подписанный upload-ticket для временного ключа
-  `trails/images/tmp/{uuid}.{ext}`; `confirmTrailImageUpload` проверяет размер и сигнатуру файла.
-  При сохранении маршрута `Trail` переносит файл в постоянный ключ `trail_image_{uuid}.{ext}`,
-  сохраняет URL в БД и только после этого удаляет старый файл и временный объект. В форме
-  передаются только upload-ticket и текст, без бинарных изображений. Лимит — 15 МБ; временный
-  префикс должен иметь lifecycle-правило удаления через 24 часа, бакет — CORS для PUT.
+- Все изображения (маршруты, новости, чемпионаты, организаторы, аватар профиля) загружаются напрямую
+  из браузера в VK Cloud: `requestImageUpload` проверяет права и выдаёт presigned PUT и подписанный
+  upload-ticket для временного ключа `trails/images/tmp/{uuid}.{ext}`; `confirmImageUpload` проверяет
+  размер и сигнатуру файла. При сохранении сущности `ImageUploadService.promoteUpload` переносит файл
+  в постоянный ключ (`trail_image_`, `news_image_`, `championship_image_`, `organizer_image_` или
+  `user_image_` с UUID), после записи в БД удаляет старый и временный объекты. В форме передаются
+  только upload-ticket и текст, без бинарных изображений. Лимит — 15 МБ; общий временный префикс
+  должен иметь lifecycle-правило удаления через 24 часа, бакет — CORS для PUT.
 - Next.js `next/image` по-прежнему сам готовит оптимизированные размеры из одного облачного URL.
-  EXIF из исходников не удаляется — принятый риск, фото публикуются официальными организаторами.
+  EXIF из исходников не удаляется — принятый риск, загружаемые изображения публикуются в исходном
+  виде.
 - Новые хосты изображений нужно добавлять в `next.config.mjs → images.remotePatterns`.
 
 ### 4.6 Платежи и платные сервисы

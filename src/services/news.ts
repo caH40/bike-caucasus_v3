@@ -17,6 +17,7 @@ import { getCurrentDocsOnPage } from '@/libs/utils/pagination';
 import { Comment as CommentModel } from '@/database/mongodb/Models/Comment';
 import { fileNameFormUrl } from '@/constants/regex';
 import { ModeratorActionLogService } from './ModerationActionLog';
+import { ImageUploadService } from './ImageUpload';
 
 // types
 import type { TNews } from '@/types/models.interface';
@@ -24,12 +25,35 @@ import type {
   DebugMeta,
   ServerResponse,
   TClientMeta,
-  TNewsCreateFromClient,
+  TBlockInputInfo,
   TSaveFile,
   TServiceEntity,
 } from '@/types/index.interface';
 import type { TAuthor, TNewsGetOneDto, TNewsInteractiveDto } from '@/types/dto.types';
 import { TDeleteNewsServiceFromMongo } from '@/types/mongo.types';
+
+type TNewsBlockForSave = {
+  text: string;
+  image?: string | null;
+  imageTitle: string;
+  position: number;
+  title?: string;
+  video?: string;
+};
+
+/**
+ * Оставляет в блоке новости только сохраняемые в БД поля.
+ */
+function getNewsBlockForSave(block: TBlockInputInfo, image: string | null): TNewsBlockForSave {
+  return {
+    text: block.text,
+    image,
+    imageTitle: block.imageTitle,
+    position: block.position,
+    title: block.title,
+    video: block.video,
+  };
+}
 
 /**
  * Сервис работы с новостями (News) в БД
@@ -55,6 +79,11 @@ export class News {
     formData: FormData;
     author: string;
   }): Promise<ServerResponse<null>> {
+    const cloudService = new Cloud();
+    const promotedKeys: string[] = [];
+    const temporaryKeys: string[] = [];
+    let isSaved = false;
+
     try {
       // Десериализация данных, полученных с клиента.
       const news = deserializeNewsCreate(formData);
@@ -65,12 +94,29 @@ export class News {
       const urlSlug = slugify(title, { lower: true, strict: true });
 
       const suffix = `news_${urlSlug}`;
-      // Сохранение изображения для Постера новости.
-      const poster = await this.saveFile({
-        file: news.poster as File,
-        type: 'image',
-        suffix: `${suffix}_image_title-`,
+      const uploadService = new ImageUploadService();
+      const usedTickets = new Set<string>();
+      const posterTicket = news.posterTicket;
+
+      if (!posterTicket) {
+        throw new Error('Не передан upload-ticket для изображения обложки новости.');
+      }
+
+      const posterUpload = await uploadService.promoteUpload({
+        ticket: posterTicket,
+        userId: author,
+        entity: 'news',
+        mode: 'create',
       });
+
+      if (!posterUpload.ok || !posterUpload.data) {
+        throw new Error(posterUpload.message);
+      }
+
+      usedTickets.add(posterTicket);
+      promotedKeys.push(posterUpload.data.finalKey);
+      temporaryKeys.push(posterUpload.data.tempKey);
+      const poster = posterUpload.data.url;
 
       let filePdf;
       if (news.filePdf) {
@@ -83,38 +129,56 @@ export class News {
       }
 
       // Сохранение изображений из текстовых блоков.
-      let index = -1;
+      const blocksForSave: TNewsBlockForSave[] = [];
+
       for (const block of news.blocks) {
-        index++;
-        // Если нет файла, то следующая итерация блоков.
-        if (!block.imageFile) {
-          continue;
+        let image: string | null = null;
+
+        if (block.imageTicket) {
+          if (usedTickets.has(block.imageTicket)) {
+            throw new Error('Один upload-ticket передан для нескольких изображений.');
+          }
+
+          const blockUpload = await uploadService.promoteUpload({
+            ticket: block.imageTicket,
+            userId: author,
+            entity: 'news',
+            mode: 'create',
+          });
+
+          if (!blockUpload.ok || !blockUpload.data) {
+            throw new Error(blockUpload.message);
+          }
+
+          usedTickets.add(block.imageTicket);
+          promotedKeys.push(blockUpload.data.finalKey);
+          temporaryKeys.push(blockUpload.data.tempKey);
+          image = blockUpload.data.url;
         }
 
-        const urlSaved = await this.saveFile({
-          file: block.imageFile,
-          type: 'image',
-          suffix: `${suffix}_image_block-`,
-        });
-
-        news.blocks[index].image = urlSaved;
+        blocksForSave.push(getNewsBlockForSave(block, image));
       }
 
       // Замена строки на массив хэштегов.
       const hashtags = getHashtags(news.hashtags);
 
       const response = await NewsModel.create({
-        ...news,
+        title: news.title,
+        subTitle: news.subTitle,
+        blocks: blocksForSave,
         hashtags,
         poster,
         author,
         filePdf,
         urlSlug,
+        important: news.important,
       });
 
       if (!response._id) {
         throw new Error('Новость не сохранилась в БД!');
       }
+
+      isSaved = true;
 
       // Логирование действия.
       await ModeratorActionLogService.create({
@@ -132,11 +196,19 @@ export class News {
         client: news.client,
       });
 
-      return { data: null, ok: true, message: 'Новость сохранена в БД!' };
     } catch (error) {
+      if (!isSaved) {
+        await Promise.all(
+          promotedKeys.map((prefix) => cloudService.deleteFile({ prefix }))
+        );
+      }
+
       this.errorLogger(error); // логирование
       return handlerErrorDB(error);
     }
+
+    await Promise.all(temporaryKeys.map((prefix) => cloudService.deleteFile({ prefix })));
+    return { data: null, ok: true, message: 'Новость сохранена в БД!' };
   }
 
   /**
@@ -149,20 +221,35 @@ export class News {
     formData: FormData;
     moderator: string;
   }): Promise<ServerResponse<null>> {
+    const cloudService = new Cloud();
+    const promotedKeys: string[] = [];
+    const temporaryKeys: string[] = [];
+    const obsoleteFileUrls: string[] = [];
+    let isSaved = false;
+
     try {
       // Десериализация данных, полученных с клиента.
       const news = deserializeNewsCreate(formData);
+      const urlSlug = news.urlSlug;
 
-      const newsDB = await NewsModel.findOne(
-        { urlSlug: news.urlSlug },
-        { createdAt: true, filePdf: true, _id: false }
-      ).lean<{ createdAt: Date; filePdf: string }>();
-
-      if (!newsDB) {
-        throw new Error(`Не найдена новость с urlSlug:${news.urlSlug} для редактирования!`);
+      if (!urlSlug) {
+        throw new Error('Не передан urlSlug новости для редактирования!');
       }
 
-      const suffixForFilesNews = `news_${news.urlSlug}`;
+      const newsDB = await NewsModel.findOne(
+        { urlSlug },
+        { poster: true, blocks: true, filePdf: true, _id: false }
+      ).lean<{
+        poster?: string | null;
+        blocks?: { image?: string | null; position: number }[];
+        filePdf?: string | null;
+      }>();
+
+      if (!newsDB) {
+        throw new Error(`Не найдена новость с urlSlug:${urlSlug} для редактирования!`);
+      }
+
+      const suffixForFilesNews = `news_${urlSlug}`;
 
       let filePdf;
       // Если существует filePdf, значит он изменялся в процессе редактирования.
@@ -173,91 +260,106 @@ export class News {
           type: 'pdf',
           suffix: `${suffixForFilesNews}_pdf-`,
         });
+
+        if (newsDB.filePdf) {
+          obsoleteFileUrls.push(newsDB.filePdf);
+        }
       }
 
-      // Запрет на удаление новости, если с даты создания прошло более millisecondsIn3Days
-      // if (Date.now() - new Date(newsDB?.createdAt).getTime() > millisecondsIn3Days) {
-      //   throw new Error(
-      //     'Нельзя редактировать новость, которая была создана больше 3 дней назад!'
-      //   );
-      // }
+      const uploadService = new ImageUploadService();
+      const usedTickets = new Set<string>();
+      let newPosterUrl = '';
 
-      const suffixForSave = 'news_image_title-';
-      // Обновление изображения для Постера новости, если оно загружено.
-      let poster = '';
-      if (news.poster) {
-        poster = await this.saveFile({
-          file: news.poster as File,
-          type: 'image',
-          suffix: suffixForSave,
+      if (news.posterTicket) {
+        const posterUpload = await uploadService.promoteUpload({
+          ticket: news.posterTicket,
+          userId: moderator,
+          entity: 'news',
+          mode: 'edit',
+          scopeId: urlSlug,
         });
-      }
 
-      // Экземпляр сервиса работы с Облаком
-      const cloudService = new Cloud();
+        if (!posterUpload.ok || !posterUpload.data) {
+          throw new Error(posterUpload.message);
+        }
 
-      // Удаление старого файла постера, если он был обновлён.
-      if (news.poster && news.posterOldUrl) {
-        await cloudService.deleteFile({
-          prefix: news.posterOldUrl.replace(fileNameFormUrl, '$1'),
-        });
-      }
+        usedTickets.add(news.posterTicket);
+        promotedKeys.push(posterUpload.data.finalKey);
+        temporaryKeys.push(posterUpload.data.tempKey);
+        newPosterUrl = posterUpload.data.url;
 
-      // Удаление старого файла pdf, если он был обновлён.
-      if (filePdf && newsDB.filePdf) {
-        await cloudService.deleteFile({
-          prefix: newsDB.filePdf.replace(fileNameFormUrl, '$1'),
-        });
+        if (newsDB.poster) {
+          obsoleteFileUrls.push(newsDB.poster);
+        }
       }
 
       // Сохранение изображений из текстовых блоков.
-      let index = -1;
+      const oldBlocks = newsDB.blocks ?? [];
+      const oldImagesByPosition = new Map(
+        oldBlocks.map((block) => [block.position, block.image ?? null])
+      );
+      const keptPositions = new Set<number>();
+      const blocksForSave: TNewsBlockForSave[] = [];
+
       for (const block of news.blocks) {
-        index++;
-        // Если нет файла image и imageDeleted:false, то присваиваем старый url этого изображения.
-        if (!block.imageFile && !block.imageDeleted) {
-          news.blocks[index].image = block.imageOldUrl;
-          continue;
-        }
+        let image: string | null = oldImagesByPosition.get(block.position) ?? null;
 
-        // Если нет файла image и imageDeleted:true, то удаляем старое изображение из Облака.
-        if (!block.image && block.imageDeleted && block.imageOldUrl) {
-          await cloudService.deleteFile({
-            prefix: block.imageOldUrl.replace(fileNameFormUrl, '$1'),
+        if (block.imageTicket) {
+          if (usedTickets.has(block.imageTicket)) {
+            throw new Error('Один upload-ticket передан для нескольких изображений.');
+          }
+
+          const blockUpload = await uploadService.promoteUpload({
+            ticket: block.imageTicket,
+            userId: moderator,
+            entity: 'news',
+            mode: 'edit',
+            scopeId: urlSlug,
           });
-          continue;
+
+          if (!blockUpload.ok || !blockUpload.data) {
+            throw new Error(blockUpload.message);
+          }
+
+          usedTickets.add(block.imageTicket);
+          promotedKeys.push(blockUpload.data.finalKey);
+          temporaryKeys.push(blockUpload.data.tempKey);
+
+          if (image) {
+            obsoleteFileUrls.push(image);
+          }
+
+          image = blockUpload.data.url;
+        } else if (block.imageDeleted && image) {
+          obsoleteFileUrls.push(image);
+          image = null;
         }
 
-        const urlSaved = await this.saveFile({
-          file: block.imageFile!, // !!!! попробовать разобраться!
-          type: 'image',
-          suffix: suffixForSave,
-        });
+        keptPositions.add(block.position);
+        blocksForSave.push(getNewsBlockForSave(block, image));
+      }
 
-        // Удаление старого файла изображения блока, если оно было обновлён.
-        if (block.imageOldUrl) {
-          await cloudService.deleteFile({
-            prefix: block.imageOldUrl.replace(fileNameFormUrl, '$1'),
-          });
+      for (const oldBlock of oldBlocks) {
+        if (!keptPositions.has(oldBlock.position) && oldBlock.image) {
+          obsoleteFileUrls.push(oldBlock.image);
         }
-
-        news.blocks[index].image = urlSaved;
       }
 
       // Замена строки на массив хэштегов.
       const hashtags = getHashtags(news.hashtags);
 
-      // Удаление filePdf из данных, пришедших с клиента.
-      const { filePdf: _, ...newsWithOutFilePfd } = news;  
+      const updateData: Record<string, unknown> = {
+        title: news.title,
+        subTitle: news.subTitle,
+        blocks: blocksForSave,
+        hashtags,
+        important: news.important,
+      };
 
-      const updateData: Omit<TNewsCreateFromClient, 'hashtags' | 'poster' | 'filePdf'> & {
-        poster: File | null | string;
-        hashtags: string[];
-        filePdf?: string;
-      } = { ...newsWithOutFilePfd, hashtags };
-      if (poster) {
-        updateData.poster = poster;
+      if (newPosterUrl) {
+        updateData.poster = newPosterUrl;
       }
+
       // Добавление нового url filePdf.
       if (filePdf) {
         updateData.filePdf = filePdf;
@@ -265,13 +367,15 @@ export class News {
 
       // slug не обновляется, остается старый для исключения проблем с индексацией.
       const response: TNews | null = await NewsModel.findOneAndUpdate(
-        { urlSlug: news.urlSlug },
+        { urlSlug },
         updateData
       );
 
       if (!response) {
-        throw new Error(`Не найдена обновляемая новость с urSlug: ${news.urlSlug}`);
+        throw new Error(`Не найдена обновляемая новость с urSlug: ${urlSlug}`);
       }
+
+      isSaved = true;
 
       // Логирование действия.
       await ModeratorActionLogService.create({
@@ -289,8 +393,21 @@ export class News {
         client: news.client,
       });
 
+      await Promise.all(
+        obsoleteFileUrls.map((url) =>
+          cloudService.deleteFile({ prefix: url.replace(fileNameFormUrl, '$1') })
+        )
+      );
+      await Promise.all(temporaryKeys.map((prefix) => cloudService.deleteFile({ prefix })));
+
       return { data: null, ok: true, message: 'Данные новости обновлены!' };
     } catch (error) {
+      if (!isSaved) {
+        await Promise.all(
+          promotedKeys.map((prefix) => cloudService.deleteFile({ prefix }))
+        );
+      }
+
       this.errorLogger(error); // логирование
       return handlerErrorDB(error);
     }

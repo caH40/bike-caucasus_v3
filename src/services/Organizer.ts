@@ -1,6 +1,6 @@
 import { errorLogger } from '@/errors/error';
 import { handlerErrorDB } from './mongodb/error';
-import { ServerResponse, TSaveFile, TServiceEntity } from '@/types/index.interface';
+import { ServerResponse, TServiceEntity } from '@/types/index.interface';
 import { Organizer as OrganizerModel } from '@/database/mongodb/Models/Organizer';
 import { dtoCOrganizer, dtoCOrganizers } from '@/dto/organizer';
 import { userPublicSelect } from '@/constants/populate';
@@ -8,13 +8,13 @@ import type { TAuthorFromUser, TOrganizer } from '@/types/models.interface';
 import type { TDtoOrganizer } from '@/types/dto.types';
 import { deserializeOrganizer } from '@/libs/utils/deserialization/organizer';
 
-import { saveFile } from './save-file';
 import { Cloud } from './cloud';
 import { getNextSequenceValue } from './sequence';
 import slugify from 'slugify';
 import { fileNameFormUrl } from '@/constants/regex';
 import { ObjectId } from 'mongoose';
 import { ModeratorActionLogService } from './ModerationActionLog';
+import { ImageUploadService } from './ImageUpload';
 
 /**
  * Класс сервиса работы с сущностью Организатор.
@@ -24,17 +24,9 @@ export class OrganizerService {
   private handlerErrorDB;
   private entity: TServiceEntity;
 
-  private saveFile: (params: TSaveFile) => Promise<string>;  
-  private suffixImagePoster: string;
-  private suffixImageLogo: string;
-
   constructor() {
     this.errorLogger = errorLogger;
     this.handlerErrorDB = handlerErrorDB;
-
-    this.saveFile = saveFile;
-    this.suffixImagePoster = 'organizer_image_poster-';
-    this.suffixImageLogo = 'organizer_image_logo-';
     this.entity = 'organizer';
   }
 
@@ -154,6 +146,11 @@ export class OrganizerService {
     serializedFormData: FormData;
     creator: string;
   }): Promise<ServerResponse<null>> {
+    const cloud = new Cloud();
+    const promotedKeys: string[] = [];
+    const temporaryKeys: string[] = [];
+    let isSaved = false;
+
     try {
       const deserializedFormData = deserializeOrganizer(serializedFormData);
 
@@ -165,19 +162,46 @@ export class OrganizerService {
         );
       }
 
-      // Сохранение изображения для Постера маршрута.
-      const posterUrl = await this.saveFile({
-        file: deserializedFormData.posterFile as File,
-        type: 'image',
-        suffix: this.suffixImagePoster,
+      const { posterTicket, logoTicket } = deserializedFormData;
+
+      if (!posterTicket || !logoTicket) {
+        throw new Error('Не переданы upload-ticket изображений организатора.');
+      }
+
+      if (posterTicket === logoTicket) {
+        throw new Error('Один upload-ticket передан для нескольких изображений.');
+      }
+
+      const uploadService = new ImageUploadService();
+      const posterUpload = await uploadService.promoteUpload({
+        ticket: posterTicket,
+        userId: creator,
+        entity: 'organizer',
+        mode: 'create',
       });
 
-      // Сохранение изображения для Постера маршрута.
-      const logoUrl = await this.saveFile({
-        file: deserializedFormData.logoFile as File,
-        type: 'image',
-        suffix: this.suffixImageLogo,
+      if (!posterUpload.ok || !posterUpload.data) {
+        throw new Error(posterUpload.message);
+      }
+
+      promotedKeys.push(posterUpload.data.finalKey);
+      temporaryKeys.push(posterUpload.data.tempKey);
+      const posterUrl = posterUpload.data.url;
+
+      const logoUpload = await uploadService.promoteUpload({
+        ticket: logoTicket,
+        userId: creator,
+        entity: 'organizer',
+        mode: 'create',
       });
+
+      if (!logoUpload.ok || !logoUpload.data) {
+        throw new Error(logoUpload.message);
+      }
+
+      promotedKeys.push(logoUpload.data.finalKey);
+      temporaryKeys.push(logoUpload.data.tempKey);
+      const logoUrl = logoUpload.data.url;
 
       // Создание slug из name для url страницы Организатора.
       const sequenceValue = await getNextSequenceValue('organizer');
@@ -185,7 +209,10 @@ export class OrganizerService {
       const urlSlug = slugify(stringRaw, { lower: true, strict: true });
 
       const response = await OrganizerModel.create({
-        ...deserializedFormData,
+        name: deserializedFormData.name,
+        description: deserializedFormData.description,
+        contactInfo: deserializedFormData.contactInfo,
+        address: deserializedFormData.address,
         posterUrl,
         logoUrl,
         creator,
@@ -195,6 +222,8 @@ export class OrganizerService {
       if (!response._id) {
         throw new Error('Организатор не сохранился в БД!');
       }
+
+      isSaved = true;
 
       // Логирование действия.
       await ModeratorActionLogService.create({
@@ -211,8 +240,16 @@ export class OrganizerService {
         entityIds: [response._id.toString()],
       });
 
+      await Promise.all(temporaryKeys.map((prefix) => cloud.deleteFile({ prefix })));
+
       return { data: null, ok: true, message: 'Организатор создан, данные сохранены в БД!' };
     } catch (error) {
+      if (!isSaved) {
+        await Promise.all(
+          promotedKeys.map((prefix) => cloud.deleteFile({ prefix }))
+        );
+      }
+
       this.errorLogger(error);
       return this.handlerErrorDB(error);
     }
@@ -228,44 +265,89 @@ export class OrganizerService {
     serializedFormData: FormData;
     moderator: string;
   }): Promise<ServerResponse<null>> {
+    const cloud = new Cloud();
+    const promotedKeys: string[] = [];
+    const temporaryKeys: string[] = [];
+    const obsoleteFileUrls: string[] = [];
+    let isSaved = false;
+
     try {
       const deserializedFormData = deserializeOrganizer(serializedFormData);
+      const organizerId = deserializedFormData.organizerId;
 
-      // Экземпляр сервиса работы с Облаком.
-      const cloudService = new Cloud();
-
-      let posterUrl: null | string = null;
-      // Если вернулся posterUrl, значит Постер был изменен и необходимо удалить старый из облака.
-      if (deserializedFormData.posterUrl) {
-        await cloudService.deleteFile({
-          prefix: deserializedFormData.posterUrl.replace(fileNameFormUrl, '$1'),
-        });
-
-        // Сохранение изображения для Постера маршрута.
-        posterUrl = await this.saveFile({
-          file: deserializedFormData.posterFile as File,
-          type: 'image',
-          suffix: this.suffixImagePoster,
-        });
+      if (!organizerId) {
+        throw new Error('Не передан _id организатора для редактирования.');
       }
 
-      let logoUrl: null | string = null;
-      // Если вернулся posterUrl, значит Постер был изменен и необходимо удалить старый из облака.
-      if (deserializedFormData.logoUrl) {
-        await cloudService.deleteFile({
-          prefix: deserializedFormData.logoUrl.replace(fileNameFormUrl, '$1'),
-        });
+      const organizerDB = await OrganizerModel.findOne(
+        { _id: organizerId, creator: moderator },
+        { posterUrl: true, logoUrl: true }
+      ).lean<{ posterUrl?: string | null; logoUrl?: string | null }>();
 
-        // Сохранение изображения Логотипа Организатора.
-        logoUrl = await this.saveFile({
-          file: deserializedFormData.logoFile as File,
-          type: 'image',
-          suffix: this.suffixImageLogo,
-        });
+      if (!organizerDB) {
+        throw new Error('Не найден редактируемый организатор или нет прав доступа!');
       }
 
-      // Создание запроса на изменение данных Организатора.
-      const updateData = { ...deserializedFormData };
+      const { posterTicket, logoTicket } = deserializedFormData;
+
+      if (posterTicket && posterTicket === logoTicket) {
+        throw new Error('Один upload-ticket передан для нескольких изображений.');
+      }
+
+      const uploadService = new ImageUploadService();
+      let posterUrl = '';
+      let logoUrl = '';
+
+      if (posterTicket) {
+        const posterUpload = await uploadService.promoteUpload({
+          ticket: posterTicket,
+          userId: moderator,
+          entity: 'organizer',
+          mode: 'edit',
+          scopeId: organizerId,
+        });
+
+        if (!posterUpload.ok || !posterUpload.data) {
+          throw new Error(posterUpload.message);
+        }
+
+        promotedKeys.push(posterUpload.data.finalKey);
+        temporaryKeys.push(posterUpload.data.tempKey);
+        posterUrl = posterUpload.data.url;
+
+        if (organizerDB.posterUrl) {
+          obsoleteFileUrls.push(organizerDB.posterUrl);
+        }
+      }
+
+      if (logoTicket) {
+        const logoUpload = await uploadService.promoteUpload({
+          ticket: logoTicket,
+          userId: moderator,
+          entity: 'organizer',
+          mode: 'edit',
+          scopeId: organizerId,
+        });
+
+        if (!logoUpload.ok || !logoUpload.data) {
+          throw new Error(logoUpload.message);
+        }
+
+        promotedKeys.push(logoUpload.data.finalKey);
+        temporaryKeys.push(logoUpload.data.tempKey);
+        logoUrl = logoUpload.data.url;
+
+        if (organizerDB.logoUrl) {
+          obsoleteFileUrls.push(organizerDB.logoUrl);
+        }
+      }
+
+      const updateData: Record<string, unknown> = {
+        name: deserializedFormData.name,
+        description: deserializedFormData.description,
+        contactInfo: deserializedFormData.contactInfo,
+        address: deserializedFormData.address,
+      };
 
       if (posterUrl) {
         updateData.posterUrl = posterUrl;
@@ -275,13 +357,15 @@ export class OrganizerService {
       }
 
       const response = await OrganizerModel.findOneAndUpdate(
-        { _id: deserializedFormData.organizerId },
+        { _id: organizerId, creator: moderator },
         updateData
       );
 
       if (!response._id) {
         throw new Error('Изменения данных Организатора не сохранились в БД!');
       }
+
+      isSaved = true;
 
       // Логирование действия.
       await ModeratorActionLogService.create({
@@ -299,12 +383,25 @@ export class OrganizerService {
         entityIds: [response._id.toString()],
       });
 
+      await Promise.all(
+        obsoleteFileUrls.map((url) =>
+          cloud.deleteFile({ prefix: url.replace(fileNameFormUrl, '$1') })
+        )
+      );
+      await Promise.all(temporaryKeys.map((prefix) => cloud.deleteFile({ prefix })));
+
       return {
         data: null,
         ok: true,
         message: 'Изменения данных Организатора сохранились в БД!',
       };
     } catch (error) {
+      if (!isSaved) {
+        await Promise.all(
+          promotedKeys.map((prefix) => cloud.deleteFile({ prefix }))
+        );
+      }
+
       this.errorLogger(error);
       return this.handlerErrorDB(error);
     }

@@ -9,6 +9,7 @@ import { getInitialBlocks } from './initial-block';
 import { useLoadingStore } from '@/store/loading';
 import { serializationNewsCreate } from '@/libs/utils/serialization/news';
 import { useLSNews, useLSNewsInit } from '@/hooks/local_storage/useLSNews';
+import { useImageUpload } from '@/hooks/useImageUpload';
 import BlockUploadImage from '../../BlockUploadImage/BlockUploadImage';
 import BlockNewsTextAdd from '../../BlockTextNewsAdd/BlockNewsTextAdd';
 import Button from '../../Button/Button';
@@ -25,7 +26,7 @@ import { useUserData } from '@/store/userdata';
 type Props = {
   postNews?: (formData: FormData) => Promise<ServerResponse<any>>;  
   putNewsOne?: (formData: FormData) => Promise<ServerResponse<any>>;  
-  newsForEdit?: TNewsGetOneDto & { posterOldUrl?: string | null };
+  newsForEdit?: TNewsGetOneDto;
 };
 
 /**
@@ -54,12 +55,12 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
   const [hashtags, setHashtags] = useState<string>(
     newsForEdit ? newsForEdit.hashtags.join(' ') : ''
   );
-  // Постер новости в формате File.
-  const [poster, setPoster] = useState<File | null>(null);
   // Постер новости существует при редактировании, url на изображение.
   const [posterUrl, setPosterUrl] = useState<string | null>(
     newsForEdit ? newsForEdit.poster : null
   );
+  // Подписанный upload-ticket нового постера, загруженного напрямую в облако.
+  const [posterTicket, setPosterTicket] = useState<string | null>(null);
   // Протокол или другой файл в формате pdf.
   const [filePdf, setFilePdf] = useState<File | null>(null);
   // Триггер очистки форм и Локального хранилища.
@@ -69,6 +70,12 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
 
   const isLoading = useLoadingStore((state) => state.isLoading);
   const setLoading = useLoadingStore((state) => state.setLoading);
+
+  const { uploadImage, isUploadingImages } = useImageUpload({
+    entity: 'news',
+    mode: newsForEdit ? 'edit' : 'create',
+    scopeId: newsForEdit?.urlSlug,
+  });
 
   // инициализация данных полей при монтировании из Локального хранилища.
   useLSNewsInit({
@@ -97,7 +104,12 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!(poster || posterUrl) || !title || !subTitle || !hashtags) {
+    if (isUploadingImages) {
+      toast.error('Дождитесь завершения загрузки изображений.');
+      return;
+    }
+
+    if (!(posterTicket || posterUrl) || !title || !subTitle || !hashtags) {
       toast.error('Не заполнены все обязательные поля!');
       return;
     }
@@ -120,9 +132,8 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
       subTitle: subTitleStripedHtmlTags,
       hashtags: hashtagsStripedHtmlTags,
       important,
-      poster,
+      posterTicket,
       urlSlug: newsForEdit?.urlSlug,
-      posterOldUrl: newsForEdit?.posterOldUrl,
       filePdf,
       client: {
         location,
@@ -148,7 +159,7 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
       setTitle('');
       setSubTitle('');
       setHashtags('');
-      setPoster(null);
+      setPosterTicket(null);
       setResetData(true);
       setPosterUrl(null);
       toast.success(response.message);
@@ -190,11 +201,11 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
         {/* Блок загрузки Титульного изображения */}
         <BlockUploadImage
           title={'Титульное изображение:*'}
-          poster={poster}
-          setPoster={setPoster}
-          resetData={resetData}
-          posterUrl={posterUrl}
-          setPosterUrl={setPosterUrl}
+          existingUrl={posterUrl}
+          ticket={posterTicket}
+          setTicket={setPosterTicket}
+          uploadImage={uploadImage}
+          isLoading={isLoading}
         />
 
         <BoxInputSimple
@@ -234,12 +245,17 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
             blocks={blocks}
             setBlocks={setBlocks}
             isLoading={isLoading}
+            onImageUpload={uploadImage}
           />
         </div>
       ))}
 
       <div className={styles.box__button}>
-        <Button name="Опубликовать" theme="green" loading={isLoading} />
+        <Button
+          name="Опубликовать"
+          theme="green"
+          loading={isLoading || isUploadingImages}
+        />
       </div>
     </form>
   );

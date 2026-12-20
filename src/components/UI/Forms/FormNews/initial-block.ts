@@ -10,7 +10,6 @@ export function getInitialBlocks(blocks?: TNewsBlockDto[]): TBlockInputInfo[] {
       {
         text: '',
         image: null,
-        imageFile: null,
         imageTitle: '',
         title: '',
         video: '',
@@ -23,8 +22,6 @@ export function getInitialBlocks(blocks?: TNewsBlockDto[]): TBlockInputInfo[] {
     const editedBlock: TBlockInputInfo = {
       text: content.replaceBRtoCRLF(block.text),
       image: block.image,
-      imageFile: null,
-      imageOldUrl: block.image,
       imageTitle: content.stripAllHtmlTags(block.imageTitle || ''),
       position: block.position,
       title: block.title,

@@ -1,0 +1,195 @@
+'use server';
+
+import { isValidObjectId } from 'mongoose';
+
+import { Organizer as OrganizerModel } from '@/database/mongodb/Models/Organizer';
+import { errorLogger } from '@/errors/error';
+import { getServerSession } from '@/lib/auth-session';
+import { ImageUploadService } from '@/services/ImageUpload';
+import { PermissionsService } from '@/services/Permissions';
+import { handlerErrorDB } from '@/services/mongodb/error';
+
+import type { TImageUploadEntity } from '@/constants/images';
+import type { ServerResponse } from '@/types/index.interface';
+import type {
+  TImageUploadGrant,
+  TImageUploadMode,
+  TImageUploaded,
+} from '@/types/image-upload';
+
+/**
+ * Проверяет права пользователя на загрузку изображения для сущности.
+ */
+async function getUploadUserId({
+  entity,
+  mode,
+  scopeId,
+}: {
+  entity: TImageUploadEntity;
+  mode: TImageUploadMode;
+  scopeId?: string;
+}): Promise<string> {
+  const session = await getServerSession();
+  const userId = session?.user.idDB;
+
+  if (!userId) {
+    throw new Error('Нет авторизации, нет idDB!');
+  }
+
+  const permissions = session.user.role?.permissions ?? [];
+  const hasPermission = (permission: string) =>
+    permissions.includes(permission) || permissions.includes('all');
+
+  if (mode !== 'create' && mode !== 'edit') {
+    throw new Error('Некорректный сценарий загрузки изображения.');
+  }
+
+  if (mode === 'edit' && !scopeId) {
+    throw new Error('Не передан идентификатор редактируемой сущности.');
+  }
+
+  switch (entity) {
+    case 'trail':
+      if (mode === 'create') {
+        if (!hasPermission('moderation.trails.create')) {
+          throw new Error('У вас нет прав для создания маршрута!');
+        }
+      } else {
+        const permission = await PermissionsService.checkPermission({
+          entity: 'trail',
+          urlSlug: scopeId!,
+          idUserDB: userId,
+          permission: 'moderation.trails.edit',
+        });
+
+        if (!permission.ok) {
+          throw new Error(permission.message);
+        }
+      }
+      break;
+
+    case 'news':
+      if (mode === 'create') {
+        if (!hasPermission('moderation.news.create')) {
+          throw new Error('У вас нет прав для создания новости!');
+        }
+      } else if (!hasPermission('moderation.news.edit')) {
+        throw new Error('У вас нет прав для редактирования новости!');
+      }
+      break;
+
+    case 'championship':
+      if (mode === 'create') {
+        if (!hasPermission('moderation.championship.create')) {
+          throw new Error('У вас нет прав для создания чемпионата!');
+        }
+      } else if (!hasPermission('moderation.championship.edit')) {
+        throw new Error('У вас нет прав для редактирования чемпионата!');
+      }
+      break;
+
+    case 'organizer':
+      if (mode === 'create') {
+        if (!hasPermission('moderation.organizer.create')) {
+          throw new Error('У вас нет прав для создания организатора!');
+        }
+      } else {
+        if (!hasPermission('moderation.organizer.edit')) {
+          throw new Error('У вас нет прав для редактирования организатора!');
+        }
+
+        if (!scopeId || !isValidObjectId(scopeId)) {
+          throw new Error('Некорректный идентификатор организатора.');
+        }
+
+        const organizer = await OrganizerModel.findOne(
+          { _id: scopeId, creator: userId },
+          { _id: true }
+        ).lean();
+
+        if (!organizer) {
+          throw new Error('У вас нет прав для редактирования данного организатора!');
+        }
+      }
+      break;
+
+    case 'profile':
+      if (mode !== 'edit') {
+        throw new Error('Изображение профиля можно только заменить.');
+      }
+
+      if (
+        !scopeId ||
+        session.user.id === undefined ||
+        session.user.id === null ||
+        String(session.user.id) !== scopeId
+      ) {
+        throw new Error('Нет прав для изменения изображения чужого профиля!');
+      }
+      break;
+
+    default:
+      throw new Error('Некорректный тип сущности для загрузки изображения.');
+  }
+
+  return userId;
+}
+
+/**
+ * Запрашивает разрешение на прямую загрузку изображения в облако.
+ */
+export async function requestImageUpload({
+  entity,
+  mode,
+  scopeId,
+  contentType,
+  size,
+}: {
+  entity: TImageUploadEntity;
+  mode: TImageUploadMode;
+  scopeId?: string;
+  contentType: string;
+  size: number;
+}): Promise<ServerResponse<TImageUploadGrant>> {
+  try {
+    const userId = await getUploadUserId({ entity, mode, scopeId });
+    const uploadService = new ImageUploadService();
+
+    return await uploadService.createUpload({
+      userId,
+      entity,
+      mode,
+      scopeId,
+      contentType,
+      size,
+    });
+  } catch (error) {
+    errorLogger(error);
+    return { ...handlerErrorDB(error), data: null };
+  }
+}
+
+/**
+ * Подтверждает, что изображение действительно загружено в облако.
+ */
+export async function confirmImageUpload({
+  ticket,
+}: {
+  ticket: string;
+}): Promise<ServerResponse<TImageUploaded>> {
+  try {
+    const session = await getServerSession();
+    const userId = session?.user.idDB;
+
+    if (!userId) {
+      throw new Error('Нет авторизации, нет idDB!');
+    }
+
+    const uploadService = new ImageUploadService();
+
+    return await uploadService.completeUpload({ ticket, userId });
+  } catch (error) {
+    errorLogger(error);
+    return { ...handlerErrorDB(error), data: null };
+  }
+}

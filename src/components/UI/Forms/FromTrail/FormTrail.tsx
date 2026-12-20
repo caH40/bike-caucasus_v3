@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { FormEvent, useRef, useState } from 'react';
+import { FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import cn from 'classnames';
 
@@ -14,7 +14,7 @@ import {
   bikeTypes as bikeTypesOptions,
   difficultyLevel as difficultyLevelOptions,
 } from '@/constants/trail';
-import TrailImageUpload from '../../BlockUploadImage/TrailImageUpload';
+import BlockUploadImage from '../../BlockUploadImage/BlockUploadImage';
 import BlockNewsTextAdd from '../../BlockTextNewsAdd/BlockNewsTextAdd';
 import Button from '../../Button/Button';
 import BoxInputSimple from '../../BoxInput/BoxInputSimple';
@@ -26,12 +26,12 @@ import type { ServerResponse, TBlockInputInfo } from '@/types/index.interface';
 import type { TTrailDto } from '@/types/dto.types';
 import styles from '../Form.module.css';
 import { useUserData } from '@/store/userdata';
-import { uploadTrailImageFile } from '@/libs/utils/trail-image-upload';
+import { useImageUpload } from '@/hooks/useImageUpload';
 
 type Props = {
   postTrail?: (formData: FormData) => Promise<ServerResponse<any>>;  
   putTrail?: (formData: FormData) => Promise<ServerResponse<any>>;  
-  trailForEdit?: TTrailDto & { posterOldUrl?: string | null };
+  trailForEdit?: TTrailDto;
 };
 
 /**
@@ -82,8 +82,6 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
   );
   // Подписанный upload-ticket нового постера, загруженного напрямую в облако.
   const [posterTicket, setPosterTicket] = useState<string | null>(null);
-  const [isUploadingImages, setIsUploadingImages] = useState(false);
-  const activeUploadsRef = useRef(0);
   // Триггер очистки форм и Локального хранилища.
   const [resetData, setResetData] = useState<boolean>(false);
 
@@ -92,22 +90,11 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
   const isLoading = useLoadingStore((state) => state.isLoading);
   const setLoading = useLoadingStore((state) => state.setLoading);
 
-  // Прямая загрузка изображения в облако с подсчётом активных запросов.
-  const uploadImage = async (file: File): Promise<string> => {
-    activeUploadsRef.current += 1;
-    setIsUploadingImages(true);
-
-    try {
-      return await uploadTrailImageFile({
-        file,
-        mode: trailForEdit ? 'edit' : 'create',
-        urlSlug: trailForEdit?.urlSlug,
-      });
-    } finally {
-      activeUploadsRef.current = Math.max(activeUploadsRef.current - 1, 0);
-      setIsUploadingImages(activeUploadsRef.current > 0);
-    }
-  };
+  const { uploadImage, isUploadingImages } = useImageUpload({
+    entity: 'trail',
+    mode: trailForEdit ? 'edit' : 'create',
+    scopeId: trailForEdit?.urlSlug,
+  });
 
   // инициализация данных полей при монтировании из Локального хранилища.
   useLSTrailInit({
@@ -460,7 +447,7 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
         />
 
         {/* Блок загрузки Главного изображения (обложки) */}
-        <TrailImageUpload
+        <BlockUploadImage
           title={'Главное изображение (обложка):*'}
           existingUrl={posterUrl}
           ticket={posterTicket}

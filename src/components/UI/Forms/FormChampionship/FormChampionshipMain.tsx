@@ -1,13 +1,15 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { type FormEvent, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 
 import cn from 'classnames';
 
 import { useLoadingStore } from '@/store/loading';
 import { useShowChampionshipForm } from '@/hooks/useShowChampionshipForm';
 import { useSubmitChampionshipMain } from './useSubmitChampionshipMain';
+import { useImageUpload } from '@/hooks/useImageUpload';
 import { content, TextValidationService } from '@/libs/utils/text';
 import { getDateTime } from '@/libs/utils/calendar';
 import { championshipTypes } from '@/constants/championship';
@@ -45,9 +47,12 @@ export default function FormChampionshipMain({
   // console.log(championshipForEdit);
 
   // Постер Чемпионата существует при редактировании, url на изображение.
-  const [posterUrl, setPosterUrl] = useState<string | null>(
-    championshipForEdit ? championshipForEdit.posterUrl : null
-  );
+  const posterUrl = championshipForEdit ? championshipForEdit.posterUrl : null;
+  const { uploadImage, isUploadingImages } = useImageUpload({
+    entity: 'championship',
+    mode: championshipForEdit ? 'edit' : 'create',
+    scopeId: championshipForEdit?.urlSlug,
+  });
 
   // Используем хук useForm из библиотеки react-hook-form для управления состоянием формы.
   const {
@@ -115,8 +120,18 @@ export default function FormChampionshipMain({
 
   const stageNumbers = createStageNumbers(parentChampionships, watch, championshipForEdit);
 
+  const onSubmitForm = (event: FormEvent<HTMLFormElement>) => {
+    if (isUploadingImages) {
+      event.preventDefault();
+      toast.error('Дождитесь завершения загрузки изображений.');
+      return;
+    }
+
+    return handleSubmit(onSubmit)(event);
+  };
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className={cn(styles.form)}>
+    <form onSubmit={onSubmitForm} className={cn(styles.form)}>
       <div className={styles.wrapper__block}>
         {/* Блок ввода Названия */}
         <div className={styles.box__input}>
@@ -321,7 +336,7 @@ export default function FormChampionshipMain({
 
         {/* Блок загрузки Главного изображения (обложки) */}
         <Controller
-          name="posterFile"
+          name="posterTicket"
           control={control}
           defaultValue={null}
           // Если происходит редактирование, то Постер уже есть, поэтому не обязательно выбирать Постер.
@@ -329,11 +344,14 @@ export default function FormChampionshipMain({
           render={({ field }) => (
             <BlockUploadImage
               title={t.labels.posterFile}
-              poster={field.value}
-              setPoster={field.onChange}
-              posterUrl={posterUrl}
-              setPosterUrl={setPosterUrl}
-              validationText={errors.posterFile?.message ? errors.posterFile.message : ''}
+              existingUrl={posterUrl}
+              ticket={field.value ?? null}
+              setTicket={field.onChange}
+              uploadImage={uploadImage}
+              isLoading={isLoading}
+              validationText={
+                errors.posterTicket?.message ? errors.posterTicket.message : ''
+              }
               tooltip={{ text: t.tooltips.poster, id: 'posterFile' }}
             />
           )}
@@ -415,7 +433,7 @@ export default function FormChampionshipMain({
         <Button
           name={championshipForEdit ? t.btn.save : t.btn.add}
           theme="green"
-          loading={isLoading}
+          loading={isLoading || isUploadingImages}
         />
       </div>
     </form>

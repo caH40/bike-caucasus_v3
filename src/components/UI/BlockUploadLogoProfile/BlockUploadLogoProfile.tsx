@@ -1,73 +1,114 @@
 import Image from 'next/image';
-import { Dispatch, SetStateAction, useState, ChangeEvent } from 'react';
+import {
+  type ChangeEvent,
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { toast } from 'sonner';
 
 import CheckboxRounded from '../CheckboxRounded/CheckboxRounded';
 import InputFile from '../InputFile/InputFile';
-import { convertBytesTo } from '@/libs/utils/handler-data';
 import { blurBase64 } from '@/libs/image';
+import { validateImageFile } from '@/libs/utils/image-upload';
 import type { TUserDto } from '@/types/dto.types';
 import styles from './BlockUploadLogoProfile.module.css';
 
 /**
  * Компонент для загрузки логотипа профиля.
- * @param setFile Функция для установки выбранного файла.
- * @param imageFromProvider Флаг, указывающий, является ли изображение загруженным провайдером.
- * @param setImageFromProvider Функция для установки значения флага imageFromProvider.
- * @param formData Данные профиля.
  */
 type Props = {
-  setFile: Dispatch<SetStateAction<File | null>>;
+  ticket: string | null;
+  setTicket: (ticket: string | null) => void;
+  uploadImage: (file: File) => Promise<string>;
   imageFromProvider: boolean;
   setImageFromProvider: Dispatch<SetStateAction<boolean>>;
   formData: TUserDto;
   loading?: boolean;
-  maxSizeFileInMBytes: number; // Максимальный разрешенный размер загружаемого файла.
 };
 
 export default function BlockUploadLogoProfile({
-  setFile,
+  ticket,
+  setTicket,
+  uploadImage,
   imageFromProvider,
   setImageFromProvider,
   formData,
   loading,
-
-  maxSizeFileInMBytes,
 }: Props) {
   const [urlFile, setUrlFile] = useState<string | undefined>(formData.image);
+  const [isUploading, setIsUploading] = useState(false);
+  const previewUrlsRef = useRef<Set<string>>(new Set());
+  const uploadIdRef = useRef(0);
+
+  useEffect(
+    () => () => {
+      uploadIdRef.current += 1;
+      previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      previewUrlsRef.current.clear();
+    },
+    []
+  );
 
   /**
    * Обработчик выбора изображения из файла.
-   * @param event Событие изменения ввода файла.
    */
-  const getPictures = (event: ChangeEvent<HTMLInputElement>) => {
-    setImageFromProvider(false);
+  const getPictures = async (event: ChangeEvent<HTMLInputElement>) => {
     const fileFromForm = event.target.files?.[0] || null;
+    event.target.value = '';
+
     if (!fileFromForm) {
       return;
     }
 
-    // проверка на максимальный разрешенный размер загружаемого файла
-    const sizeFileInMBytes = convertBytesTo(fileFromForm.size, 'mB');
-    if (sizeFileInMBytes > maxSizeFileInMBytes) {
-      event.target.value = '';
-      return toast.error(`Размер файла не должен превышать ${maxSizeFileInMBytes} МБайт`);
+    const validationError = validateImageFile(fileFromForm);
+    if (validationError) {
+      toast.error(validationError);
+      return;
     }
 
-    if (!fileFromForm.type.startsWith('image/')) {
-      event.target.value = '';
-      return toast.error('Выбранный файл не является изображением');
-    }
+    const previous = {
+      url: urlFile,
+      ticket,
+      imageFromProvider,
+    };
+    const previewUrl = URL.createObjectURL(fileFromForm);
+    const uploadId = ++uploadIdRef.current;
 
-    // если уже был url картинки, то убираем, что бы поместить новый url
-    if (urlFile) {
-      URL.revokeObjectURL(urlFile);
-    }
+    previewUrlsRef.current.add(previewUrl);
+    setUrlFile(previewUrl);
+    setImageFromProvider(false);
+    setIsUploading(true);
 
-    // создание временного url картинки в памяти для отображения в Image
-    const url = URL.createObjectURL(fileFromForm);
-    setUrlFile(url);
-    setFile(fileFromForm);
+    try {
+      const nextTicket = await uploadImage(fileFromForm);
+
+      if (uploadId !== uploadIdRef.current) {
+        return;
+      }
+
+      setTicket(nextTicket);
+      setIsUploading(false);
+
+      if (previous.url && previewUrlsRef.current.has(previous.url)) {
+        URL.revokeObjectURL(previous.url);
+        previewUrlsRef.current.delete(previous.url);
+      }
+    } catch (error) {
+      if (uploadId !== uploadIdRef.current) {
+        return;
+      }
+
+      URL.revokeObjectURL(previewUrl);
+      previewUrlsRef.current.delete(previewUrl);
+      setUrlFile(previous.url);
+      setTicket(previous.ticket);
+      setImageFromProvider(previous.imageFromProvider);
+      setIsUploading(false);
+      toast.error(error instanceof Error ? error.message : 'Не удалось загрузить изображение.');
+    }
   };
 
   return (
@@ -97,7 +138,8 @@ export default function BlockUploadLogoProfile({
           label="Загрузить"
           accept=".jpg, .jpeg, .png, .webp"
           getChange={getPictures}
-          loading={loading}
+          loading={loading || isUploading}
+          disabled={isUploading}
         />
       </div>
     </section>

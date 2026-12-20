@@ -48,6 +48,7 @@ import { TDeleteChampionshipFromMongo, TGetToursAndSeriesFromMongo } from '@/typ
 import { ModeratorActionLogService } from './ModerationActionLog';
 import { compareDates, getDateForCompare } from '@/libs/utils/date';
 import { SiteServiceSlotService } from './SiteServiceSlotService';
+import { ImageUploadService } from './ImageUpload';
 
 /**
  * Класс работы с сущностью Чемпионат.
@@ -56,7 +57,6 @@ export class ChampionshipService {
   private errorLogger;
   private handlerErrorDB;
   private saveFile: (params: TSaveFile) => Promise<string>;  
-  private suffixImagePoster: string;
   private getCurrentStatus: (props: {
     status: TChampionshipStatus;
     startDate: Date;
@@ -68,7 +68,6 @@ export class ChampionshipService {
     this.errorLogger = errorLogger;
     this.handlerErrorDB = handlerErrorDB;
     this.saveFile = saveFile;
-    this.suffixImagePoster = 'championship_image_poster-';
     this.getCurrentStatus = getCurrentStatus;
     this.entity = 'championship';
   }
@@ -197,9 +196,14 @@ export class ChampionshipService {
     serializedFormData: FormData;
     moderator: string;
   }): Promise<ServerResponse<null>> {
+    const cloud = new Cloud();
+    const promotedKeys: string[] = [];
+    const temporaryKeys: string[] = [];
+    let isSaved = false;
+
     try {
       const {
-        posterFile,
+        posterTicket,
         name,
         description,
         startDate,
@@ -243,12 +247,26 @@ export class ChampionshipService {
         );
       }
 
-      // Сохранение изображения для Постера Чемпионата.
-      const posterUrl = await this.saveFile({
-        file: posterFile as File,
-        type: 'image',
-        suffix: this.suffixImagePoster,
+      const uploadService = new ImageUploadService();
+
+      if (!posterTicket) {
+        throw new Error('Не передан upload-ticket для изображения обложки чемпионата.');
+      }
+
+      const posterUpload = await uploadService.promoteUpload({
+        ticket: posterTicket,
+        userId: moderator,
+        entity: 'championship',
+        mode: 'create',
       });
+
+      if (!posterUpload.ok || !posterUpload.data) {
+        throw new Error(posterUpload.message);
+      }
+
+      promotedKeys.push(posterUpload.data.finalKey);
+      temporaryKeys.push(posterUpload.data.tempKey);
+      const posterUrl = posterUpload.data.url;
 
       const urlSlug = await this.getUrlSlug({
         type,
@@ -282,6 +300,8 @@ export class ChampionshipService {
         createData
       );
 
+      isSaved = true;
+
       // Изменение слотов у пользователя на создание чемпионатов.
       // Обработка удачной покупки, зачисление слотов пользователю.
       // Слот списывается только при создании одиночного соревнования или этапа серии (тура).
@@ -311,8 +331,16 @@ export class ChampionshipService {
         client,
       });
 
+      await Promise.all(temporaryKeys.map((prefix) => cloud.deleteFile({ prefix })));
+
       return { data: null, ok: true, message: 'Чемпионат создан, данные сохранены в БД!' };
     } catch (error) {
+      if (!isSaved) {
+        await Promise.all(
+          promotedKeys.map((prefix) => cloud.deleteFile({ prefix }))
+        );
+      }
+
       this.errorLogger(error);
       return this.handlerErrorDB(error);
     }
@@ -328,10 +356,15 @@ export class ChampionshipService {
     serializedFormData: FormData;
     moderator: string;
   }): Promise<ServerResponse<null>> {
+    const cloud = new Cloud();
+    const promotedKeys: string[] = [];
+    const temporaryKeys: string[] = [];
+    let isSaved = false;
+
     try {
       const {
         championshipId,
-        posterFile,
+        posterTicket,
         name,
         description,
         startDate,
@@ -356,23 +389,27 @@ export class ChampionshipService {
         throw new Error(`Не найден Чемпионат ${name} для обновления данных!`);
       }
 
-      // Экземпляр сервиса работы с Облаком
-      const cloud = new Cloud();
-
-      // Если существует posterFile значит Постер был обновлён.
-      // Сохранение Постера.
       let posterUrl = '';
-      if (posterFile) {
-        posterUrl = await this.saveFile({
-          file: posterFile as File,
-          type: 'image',
-          suffix: this.suffixImagePoster,
+      let oldPosterUrl = '';
+
+      if (posterTicket) {
+        const uploadService = new ImageUploadService();
+        const posterUpload = await uploadService.promoteUpload({
+          ticket: posterTicket,
+          userId: moderator,
+          entity: 'championship',
+          mode: 'edit',
+          scopeId: championshipDB.urlSlug,
         });
 
-        // Удаление старого Постера Чемпионата из облака.
-        await cloud.deleteFile({
-          prefix: championshipDB.posterUrl.replace(fileNameFormUrl, '$1'),
-        });
+        if (!posterUpload.ok || !posterUpload.data) {
+          throw new Error(posterUpload.message);
+        }
+
+        promotedKeys.push(posterUpload.data.finalKey);
+        temporaryKeys.push(posterUpload.data.tempKey);
+        posterUrl = posterUpload.data.url;
+        oldPosterUrl = championshipDB.posterUrl;
       }
 
       // Внимание! Добавлять соответствующие обновляемые свойства Чемпионата в ручную.
@@ -397,6 +434,8 @@ export class ChampionshipService {
 
       await championshipDB.updateOne({ $set: { ...updateData } });
 
+      isSaved = true;
+
       // Логирование действия.
       await ModeratorActionLogService.create({
         moderator: moderator,
@@ -414,8 +453,21 @@ export class ChampionshipService {
         client,
       });
 
+      if (oldPosterUrl) {
+        await cloud.deleteFile({
+          prefix: oldPosterUrl.replace(fileNameFormUrl, '$1'),
+        });
+      }
+      await Promise.all(temporaryKeys.map((prefix) => cloud.deleteFile({ prefix })));
+
       return { data: null, ok: true, message: 'Данные Чемпионата обновлены в БД!' };
     } catch (error) {
+      if (!isSaved) {
+        await Promise.all(
+          promotedKeys.map((prefix) => cloud.deleteFile({ prefix }))
+        );
+      }
+
       this.errorLogger(error);
       return this.handlerErrorDB(error);
     }

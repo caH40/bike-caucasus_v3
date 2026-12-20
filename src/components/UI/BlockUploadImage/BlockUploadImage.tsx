@@ -1,88 +1,114 @@
-import { ChangeEvent, Dispatch, SetStateAction, useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import cn from 'classnames/bind';
+import { toast } from 'sonner';
 
+import { validateImageFile } from '@/libs/utils/image-upload';
 import InputFileIcon from '../InputFile/InputFileIcon';
-import { convertBytesTo } from '@/libs/utils/handler-data';
 import ButtonClose from '../ButtonClose/ButtonClose';
-import styles from './BlockUploadImage.module.css';
 import IconInfo from '@/components/Icons/IconInfo';
+import styles from './BlockUploadImage.module.css';
 
 const cx = cn.bind(styles);
+const noImage = '/images/icons/noimage.svg';
 
 type Props = {
   title: string;
+  existingUrl: string | null;
+  ticket: string | null;
+  setTicket: (ticket: string | null) => void;
+  uploadImage: (file: File) => Promise<string>;
   isLoading?: boolean;
-  poster: File | null;
-  setPoster: Dispatch<SetStateAction<File | null>>;
-  resetData?: boolean; // Триггер сброса изображения.
-  posterUrl: string | null; // Существует только при редактировании новости.
-  setPosterUrl: Dispatch<SetStateAction<string | null>>;
-  isSquare?: boolean; // true если квадратное изображение
-  validationText?: string; // Текст если есть ошибка валидации, иначе ''
+  isSquare?: boolean;
+  validationText?: string;
   tooltip?: { text: string; id: string };
 };
-const noImage = '/images/icons/noimage.svg';
 
 /**
- * Блок для загрузки Титульного изображения для новости
- * Устанавливает в setPoster данные типа File, показывает загруженное изображения для контроля
+ * Загрузка главного изображения напрямую в облако.
  */
 export default function BlockUploadImage({
   title,
-  poster,
-  setPoster,
+  existingUrl,
+  ticket,
+  setTicket,
+  uploadImage,
   isLoading,
-  resetData,
-  posterUrl,
-  setPosterUrl,
   isSquare,
   validationText,
   tooltip,
 }: Props) {
-  const [imageTitle, setImageTitle] = useState<string>(noImage);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const previewUrlRef = useRef<string | null>(null);
+  const uploadIdRef = useRef(0);
 
-  // Сброс отображаемого изображения после отправки формы.
-  useEffect(() => {
-    setImageTitle(noImage);
-  }, [resetData]);
+  useEffect(
+    () => () => {
+      uploadIdRef.current += 1;
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+      }
+    },
+    []
+  );
 
-  // обработка загрузки изображения
-  const getPictures = async (event: ChangeEvent<HTMLInputElement>) => {
+  const revokePreview = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+  };
+
+  const getImage = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] || null;
+    event.target.value = '';
 
     if (!file) {
       return;
     }
 
-    // проверка на максимальный разрешенный размер загружаемого файла
-    const maxSizeFileInMBytes = 7;
-    const sizeFileInMBytes = convertBytesTo(file.size, 'mB');
-    if (sizeFileInMBytes > maxSizeFileInMBytes) {
-      return toast.error(`Размер файла не должен превышать ${maxSizeFileInMBytes} МБайт`);
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      toast.error(validationError);
+      return;
     }
 
-    const reader = new FileReader();
+    revokePreview();
+    const nextPreviewUrl = URL.createObjectURL(file);
+    const uploadId = ++uploadIdRef.current;
+    previewUrlRef.current = nextPreviewUrl;
+    setPreviewUrl(nextPreviewUrl);
+    setTicket(null);
+    setIsUploading(true);
 
-    reader.onload = function (e) {
-      if (e.target && typeof e.target.result === 'string') {
-        const dataUrl = e.target.result;
+    try {
+      const nextTicket = await uploadImage(file);
 
-        // установка Data URL (base64) для отображения загруженного изображения
-        setImageTitle(dataUrl);
-
-        // установка изображения File в poster для дальнейшей работы с ним
-        setPosterUrl(null);
-        setPoster(file);
+      if (uploadId !== uploadIdRef.current) {
+        return;
       }
-    };
-    reader.readAsDataURL(file);
+
+      setTicket(nextTicket);
+      setIsUploading(false);
+    } catch (error) {
+      if (uploadId !== uploadIdRef.current) {
+        return;
+      }
+
+      revokePreview();
+      setPreviewUrl(null);
+      setTicket(null);
+      setIsUploading(false);
+      toast.error(error instanceof Error ? error.message : 'Не удалось загрузить изображение.');
+    }
   };
 
-  // удаление загруженного изображения
   const deleteImage = () => {
-    setImageTitle(noImage);
-    setPoster(null);
+    uploadIdRef.current += 1;
+    revokePreview();
+    setPreviewUrl(null);
+    setTicket(null);
+    setIsUploading(false);
   };
 
   return (
@@ -106,17 +132,17 @@ export default function BlockUploadImage({
           alt: 'Upload image',
         }}
         accept=".jpg, .jpeg, .png, .webp"
-        getChange={getPictures}
-        loading={isLoading}
-        disabled={imageTitle !== noImage}
+        getChange={getImage}
+        loading={isLoading || isUploading}
+        disabled={Boolean(previewUrl)}
       />
 
       <div className={cx('relative', { square: isSquare })}>
-        {/* в данном случае компонент Image не нужен */}
+        {/* В данном случае компонент Image не нужен. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={posterUrl || imageTitle} alt="title image" className={styles.img} />
+        <img src={previewUrl || existingUrl || noImage} alt="title image" className={styles.img} />
 
-        {poster && (
+        {(previewUrl || ticket) && (
           <>
             <ButtonClose getClick={deleteImage} />
             <div className={styles.top} />

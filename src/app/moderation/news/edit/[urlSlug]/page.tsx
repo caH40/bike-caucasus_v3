@@ -13,15 +13,8 @@ type Props = {
 export default async function NewsEditCurrentPage(props: Props) {
   const params = await props.params;
 
-  // !!!! Изменить логику удаления старого постера.
   const { urlSlug } = params;
-  const news: (TNewsGetOneDto & { posterOldUrl?: string }) | null | undefined =
-    await getNewsOne({ urlSlug });
-  if (news) {
-    // posterOldUrl старого постера, необходим для удаления файла из облака,
-    // если был изменен при редактировании новости.
-    news.posterOldUrl = news?.poster;
-  }
+  const news: TNewsGetOneDto | null | undefined = await getNewsOne({ urlSlug });
 
   return (
     <>

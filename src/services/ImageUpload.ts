@@ -10,50 +10,54 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 
 import { CloudConfig } from '@/configs/clouds';
 import {
-  normalizeTrailImageMime,
-  TRAIL_IMAGE_MAX_SIZE_BYTES,
-  TRAIL_IMAGE_MIME_TYPES,
-  TRAIL_IMAGE_TEMP_PREFIX,
-  TRAIL_IMAGE_TICKET_TTL_SECONDS,
-  TRAIL_IMAGE_UPLOAD_EXPIRES_SECONDS,
-} from '@/constants/trail-images';
-import type { TTrailImageMime } from '@/constants/trail-images';
+  IMAGE_FINAL_PREFIXES,
+  IMAGE_MAX_SIZE_BYTES,
+  IMAGE_MIME_TYPES,
+  IMAGE_TEMP_PREFIX,
+  IMAGE_TICKET_TTL_SECONDS,
+  IMAGE_UPLOAD_ENTITIES,
+  IMAGE_UPLOAD_EXPIRES_SECONDS,
+  normalizeImageMime,
+} from '@/constants/images';
+import type { TImageMime, TImageUploadEntity } from '@/constants/images';
 import { errorLogger } from '@/errors/error';
 import { handlerErrorDB } from '@/services/mongodb/error';
 import { ErrorCustom } from './Error';
 
 import type { ServerResponse } from '@/types/index.interface';
 import type {
-  TTrailImageUploaded,
-  TTrailImageUploadGrant,
-  TTrailImageUploadMode,
-  TTrailImagePromoted,
-} from '@/types/trail-image-upload';
+  TImagePromoted,
+  TImageUploadGrant,
+  TImageUploadMode,
+  TImageUploaded,
+} from '@/types/image-upload';
 
-type TTrailImageTicketPayload = {
-  version: 1;
-  kind: 'trail-image';
+type TImageUploadTicketPayload = {
+  version: 2;
+  kind: 'image-upload';
   userId: string;
-  mode: TTrailImageUploadMode;
-  urlSlug?: string;
+  entity: TImageUploadEntity;
+  mode: TImageUploadMode;
+  scopeId?: string;
   tempKey: string;
-  mime: TTrailImageMime;
+  mime: TImageMime;
   size: number;
   expiresAt: number;
 };
 
 type TCreateUploadParams = {
   userId: string;
-  mode: TTrailImageUploadMode;
-  urlSlug?: string;
+  entity: TImageUploadEntity;
+  mode: TImageUploadMode;
+  scopeId?: string;
   contentType: string;
   size: number;
 };
 
 /**
- * Прямая загрузка изображений маршрута в облако с временным хранением.
+ * Прямая загрузка изображений в облако с временным хранением.
  */
-export class TrailImageUploadService {
+export class ImageUploadService {
   private s3: S3Client;
   private bucketName: string;
   private urlPrefix: string;
@@ -80,10 +84,10 @@ export class TrailImageUploadService {
    */
   public async createUpload(
     params: TCreateUploadParams
-  ): Promise<ServerResponse<TTrailImageUploadGrant>> {
+  ): Promise<ServerResponse<TImageUploadGrant>> {
     try {
-      const { userId, mode, urlSlug, contentType, size } = params;
-      const mime = normalizeTrailImageMime(contentType);
+      const { userId, entity, mode, scopeId, contentType, size } = params;
+      const mime = normalizeImageMime(contentType);
 
       if (!mime) {
         throw new ErrorCustom('Поддерживаются только изображения JPG, PNG и WebP.', 400);
@@ -92,30 +96,35 @@ export class TrailImageUploadService {
       if (
         !Number.isInteger(size) ||
         size <= 0 ||
-        size > TRAIL_IMAGE_MAX_SIZE_BYTES
+        size > IMAGE_MAX_SIZE_BYTES
       ) {
         throw new ErrorCustom('Размер изображения не должен превышать 15 МБ.', 400);
+      }
+
+      if (!(IMAGE_UPLOAD_ENTITIES as readonly string[]).includes(entity)) {
+        throw new ErrorCustom('Некорректный тип сущности для загрузки изображения.', 400);
       }
 
       if (mode !== 'create' && mode !== 'edit') {
         throw new ErrorCustom('Некорректный сценарий загрузки изображения.', 400);
       }
 
-      if (mode === 'edit' && !urlSlug) {
-        throw new ErrorCustom('Не передан urlSlug маршрута.', 400);
+      if (mode === 'edit' && !scopeId) {
+        throw new ErrorCustom('Не передан идентификатор редактируемой сущности.', 400);
       }
 
       const uploadId = randomUUID();
-      const extension = TRAIL_IMAGE_MIME_TYPES[mime];
-      const tempKey = `${TRAIL_IMAGE_TEMP_PREFIX}${uploadId}.${extension}`;
+      const extension = IMAGE_MIME_TYPES[mime];
+      const tempKey = `${IMAGE_TEMP_PREFIX}${uploadId}.${extension}`;
       const now = Date.now();
-      const expiresAt = Math.floor(now / 1000) + TRAIL_IMAGE_TICKET_TTL_SECONDS;
-      const payload: TTrailImageTicketPayload = {
-        version: 1,
-        kind: 'trail-image',
+      const expiresAt = Math.floor(now / 1000) + IMAGE_TICKET_TTL_SECONDS;
+      const payload: TImageUploadTicketPayload = {
+        version: 2,
+        kind: 'image-upload',
         userId,
+        entity,
         mode,
-        urlSlug,
+        scopeId: mode === 'edit' ? scopeId : undefined,
         tempKey,
         mime,
         size,
@@ -131,7 +140,7 @@ export class TrailImageUploadService {
           ContentType: mime,
           ContentLength: size,
         }),
-        { expiresIn: TRAIL_IMAGE_UPLOAD_EXPIRES_SECONDS }
+        { expiresIn: IMAGE_UPLOAD_EXPIRES_SECONDS }
       );
 
       return {
@@ -139,10 +148,9 @@ export class TrailImageUploadService {
           ticket,
           uploadUrl,
           headers: { 'Content-Type': mime },
-          uploadExpiresAt:
-            now + TRAIL_IMAGE_UPLOAD_EXPIRES_SECONDS * 1000,
+          uploadExpiresAt: now + IMAGE_UPLOAD_EXPIRES_SECONDS * 1000,
           ticketExpiresAt: expiresAt * 1000,
-          maxSizeBytes: TRAIL_IMAGE_MAX_SIZE_BYTES,
+          maxSizeBytes: IMAGE_MAX_SIZE_BYTES,
         },
         ok: true,
         message: 'Разрешение на загрузку изображения получено.',
@@ -162,7 +170,7 @@ export class TrailImageUploadService {
   }: {
     ticket: string;
     userId: string;
-  }): Promise<ServerResponse<TTrailImageUploaded>> {
+  }): Promise<ServerResponse<TImageUploaded>> {
     try {
       const payload = this.readTicket(ticket, userId);
       await this.assertUploadedObject(payload);
@@ -180,32 +188,40 @@ export class TrailImageUploadService {
 
   /**
    * Переносит изображение из временного хранилища в постоянное.
-   * Временный объект удаляется вызывающим кодом после сохранения маршрута.
+   * Временный объект удаляется вызывающим кодом после сохранения сущности.
    */
   public async promoteUpload({
     ticket,
     userId,
+    entity,
     mode,
-    urlSlug,
+    scopeId,
   }: {
     ticket: string;
     userId: string;
-    mode: TTrailImageUploadMode;
-    urlSlug?: string;
-  }): Promise<ServerResponse<TTrailImagePromoted>> {
+    entity: TImageUploadEntity;
+    mode: TImageUploadMode;
+    scopeId?: string;
+  }): Promise<ServerResponse<TImagePromoted>> {
     try {
       const payload = this.readTicket(ticket, userId);
+
+      if (payload.entity !== entity) {
+        throw new ErrorCustom('Upload-ticket выдан для другой сущности.', 403);
+      }
 
       if (payload.mode !== mode) {
         throw new ErrorCustom('Upload-ticket выдан для другого сценария загрузки.', 403);
       }
 
-      if (mode === 'edit' && payload.urlSlug !== urlSlug) {
-        throw new ErrorCustom('Upload-ticket выдан для другого маршрута.', 403);
+      if (mode === 'edit' && payload.scopeId !== scopeId) {
+        throw new ErrorCustom('Upload-ticket выдан для другой редактируемой записи.', 403);
       }
 
       await this.assertUploadedObject(payload);
-      const finalKey = `trail_image_${randomUUID()}.${TRAIL_IMAGE_MIME_TYPES[payload.mime]}`;
+      const finalKey = `${IMAGE_FINAL_PREFIXES[payload.entity]}${randomUUID()}.${
+        IMAGE_MIME_TYPES[payload.mime]
+      }`;
 
       await this.s3.send(
         new CopyObjectCommand({
@@ -237,7 +253,7 @@ export class TrailImageUploadService {
   /**
    * Проверяет размер и сигнатуру файла во временном хранилище.
    */
-  private async assertUploadedObject(payload: TTrailImageTicketPayload): Promise<void> {
+  private async assertUploadedObject(payload: TImageUploadTicketPayload): Promise<void> {
     let contentLength: number | undefined;
 
     try {
@@ -284,10 +300,10 @@ export class TrailImageUploadService {
   /**
    * Создаёт HMAC-подпись для данных upload-ticket.
    */
-  private createTicket(payload: TTrailImageTicketPayload): string {
+  private createTicket(payload: TImageUploadTicketPayload): string {
     const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
     const signature = createHmac('sha256', this.getTicketSecret())
-      .update(`trail-image-upload.${encoded}`)
+      .update(`image-upload.${encoded}`)
       .digest('base64url');
 
     return `${encoded}.${signature}`;
@@ -296,7 +312,7 @@ export class TrailImageUploadService {
   /**
    * Проверяет подпись, срок действия и владельца upload-ticket.
    */
-  private readTicket(ticket: string, userId: string): TTrailImageTicketPayload {
+  private readTicket(ticket: string, userId: string): TImageUploadTicketPayload {
     const parts = ticket?.split('.');
 
     if (!parts || parts.length !== 2) {
@@ -305,7 +321,7 @@ export class TrailImageUploadService {
 
     const [encoded, signature] = parts;
     const expectedSignature = createHmac('sha256', this.getTicketSecret())
-      .update(`trail-image-upload.${encoded}`)
+      .update(`image-upload.${encoded}`)
       .digest('base64url');
     const signatureBuffer = Buffer.from(signature);
     const expectedBuffer = Buffer.from(expectedSignature);
@@ -337,7 +353,7 @@ export class TrailImageUploadService {
       throw new ErrorCustom('Срок действия загрузки истёк. Загрузите изображение снова.', 400);
     }
 
-    if (!payload.tempKey.startsWith(TRAIL_IMAGE_TEMP_PREFIX)) {
+    if (!payload.tempKey.startsWith(IMAGE_TEMP_PREFIX)) {
       throw new ErrorCustom('Некорректный путь загрузки изображения.', 400);
     }
 
@@ -347,22 +363,25 @@ export class TrailImageUploadService {
   /**
    * Проверяет структуру данных внутри подписанного upload-ticket.
    */
-  private isTicketPayload(value: unknown): value is TTrailImageTicketPayload {
+  private isTicketPayload(value: unknown): value is TImageUploadTicketPayload {
     if (!value || typeof value !== 'object') {
       return false;
     }
 
-    const payload = value as Partial<TTrailImageTicketPayload>;
+    const payload = value as Partial<TImageUploadTicketPayload>;
+    const entities = IMAGE_UPLOAD_ENTITIES as readonly string[];
 
     return (
-      payload.version === 1 &&
-      payload.kind === 'trail-image' &&
+      payload.version === 2 &&
+      payload.kind === 'image-upload' &&
       typeof payload.userId === 'string' &&
+      typeof payload.entity === 'string' &&
+      entities.includes(payload.entity) &&
       (payload.mode === 'create' || payload.mode === 'edit') &&
-      (payload.urlSlug === undefined || typeof payload.urlSlug === 'string') &&
+      (payload.scopeId === undefined || typeof payload.scopeId === 'string') &&
       typeof payload.tempKey === 'string' &&
       typeof payload.mime === 'string' &&
-      payload.mime in TRAIL_IMAGE_MIME_TYPES &&
+      payload.mime in IMAGE_MIME_TYPES &&
       typeof payload.size === 'number' &&
       Number.isInteger(payload.size) &&
       typeof payload.expiresAt === 'number'
@@ -374,6 +393,7 @@ export class TrailImageUploadService {
    */
   private getTicketSecret(): string {
     const secret =
+      process.env.IMAGE_UPLOAD_SECRET ||
       process.env.TRAIL_IMAGE_UPLOAD_SECRET ||
       process.env.BETTER_AUTH_SECRET ||
       process.env.NEXTAUTH_SECRET;
@@ -389,7 +409,7 @@ export class TrailImageUploadService {
 /**
  * Определяет формат изображения по первым байтам файла.
  */
-function detectImageMime(bytes: Uint8Array): TTrailImageMime | null {
+function detectImageMime(bytes: Uint8Array): TImageMime | null {
   const isJpeg =
     bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
   const isPng =

@@ -1,12 +1,14 @@
+import type { TImageUploadEntity } from '@/constants/images';
+
 /**
- * Сценарий, в котором запрашивается загрузка изображения маршрута.
+ * Сценарий, в котором запрашивается загрузка изображения.
  */
-export type TTrailImageUploadMode = 'create' | 'edit';
+export type TImageUploadMode = 'create' | 'edit';
 
 /**
  * Разрешение на прямую загрузку изображения в облако.
  */
-export type TTrailImageUploadGrant = {
+export type TImageUploadGrant = {
   ticket: string;
   uploadUrl: string;
   headers: Record<string, string>;
@@ -18,15 +20,24 @@ export type TTrailImageUploadGrant = {
 /**
  * Подтверждённая загрузка изображения.
  */
-export type TTrailImageUploaded = {
+export type TImageUploaded = {
   ticket: string;
 };
 
 /**
  * Результат переноса изображения из временного хранилища в постоянное.
  */
-export type TTrailImagePromoted = {
+export type TImagePromoted = {
   url: string;
   finalKey: string;
   tempKey: string;
+};
+
+/**
+ * Параметры запроса разрешения на загрузку.
+ */
+export type TImageUploadRequest = {
+  entity: TImageUploadEntity;
+  mode: TImageUploadMode;
+  scopeId?: string;
 };

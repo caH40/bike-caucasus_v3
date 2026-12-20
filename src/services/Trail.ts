@@ -30,7 +30,7 @@ import { fileNameFormUrl } from '@/constants/regex';
 import { ModeratorActionLogService } from './ModerationActionLog';
 import { getTrackStatsFromTrackData } from '@/libs/utils/track-data';
 import { parseGPXTrack } from '@/libs/utils/track-parse';
-import { TrailImageUploadService } from './TrailImageUpload';
+import { ImageUploadService } from './ImageUpload';
 
 type TTrailBlockForSave = {
   text: string;
@@ -356,7 +356,7 @@ export class Trail {
         suffix: suffixTrack,
       });
 
-      const uploadService = new TrailImageUploadService();
+      const uploadService = new ImageUploadService();
       const usedTickets = new Set<string>();
       const uploadPosterTicket = trail.posterTicket;
 
@@ -367,6 +367,7 @@ export class Trail {
       const posterUpload = await uploadService.promoteUpload({
         ticket: uploadPosterTicket,
         userId: author,
+        entity: 'trail',
         mode: 'create',
       });
 
@@ -393,6 +394,7 @@ export class Trail {
           const blockUpload = await uploadService.promoteUpload({
             ticket: block.imageTicket,
             userId: author,
+            entity: 'trail',
             mode: 'create',
           });
 
@@ -621,7 +623,7 @@ export class Trail {
         }
       }
 
-      const uploadService = new TrailImageUploadService();
+      const uploadService = new ImageUploadService();
       const usedTickets = new Set<string>();
       let newPosterUrl = '';
 
@@ -633,8 +635,9 @@ export class Trail {
         const posterUpload = await uploadService.promoteUpload({
           ticket: trail.posterTicket,
           userId: moderator,
+          entity: 'trail',
           mode: 'edit',
-          urlSlug: trail.urlSlug,
+          scopeId: trail.urlSlug,
         });
 
         if (!posterUpload.ok || !posterUpload.data) {
@@ -669,8 +672,9 @@ export class Trail {
           const blockUpload = await uploadService.promoteUpload({
             ticket: block.imageTicket,
             userId: moderator,
+            entity: 'trail',
             mode: 'edit',
-            urlSlug: trail.urlSlug,
+            scopeId: trail.urlSlug,
           });
 
           if (!blockUpload.ok || !blockUpload.data) {

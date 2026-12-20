@@ -198,7 +198,7 @@ export interface IRegistrationForm {
  */
 export type TFormProfile = {
   id: string;
-  image?: File | undefined;
+  imageTicket?: string | null;
   firstName: string;
   patronymic?: string;
   lastName: string;
@@ -228,8 +228,8 @@ export type TFormOrganizerCreate = Omit<
 > & {
   logoUrl?: string; // url Лого клуба. (Существует при редактировании Организатора)
   posterUrl?: string; // url Постер для страницы клуба. (Существует при редактировании Организатора)
-  logoFile: File | null; // Файл загружаемого Лого клуба.
-  posterFile: File | null; // Файл загружаемого Постера для страницы клуба.
+  posterTicket?: string | null; // Подписанный upload-ticket нового постера.
+  logoTicket?: string | null; // Подписанный upload-ticket нового логотипа.
 };
 
 /**
@@ -330,8 +330,6 @@ export type TNavLink = {
  * Данные блоков для ввода информации, при создании новости, маршрутов и т.д..
  */
 export type TBlockInputInfo = Omit<TNewsBlockInfo, '_id'> & {
-  imageFile: File | null; // Изображение в формате File/
-  imageOldUrl?: string | null; // Старый Url изображения в блоке, возвращаем для удаления изображения из облака.
   imageDeleted?: boolean; // true - изображение было удалено, новое не установленно.
   imageTicket?: string | null; // Подписанный upload-ticket нового изображения.
   imageUploading?: boolean; // true, пока изображение загружается напрямую в облако.
@@ -398,10 +396,8 @@ export type TTrailCreateFromClient = {
   komoot: string;
   hashtags: string;
   bikeType: string;
-  poster?: string | null; // URL изображения заголовка маршрута.
   posterTicket?: string | null; // Подписанный upload-ticket нового постера.
   urlSlug?: string; // urlSlug редактируемого маршрута, если его нет, значит маршрут создаётся.
-  posterOldUrl?: string | null; // posterOldUrl старого постера, необходим для удаления файла из облака, если был изменен при редактировании новости.
   blocks: TBlockInputInfo[]; // Блоки, содержащие текст и изображения.
   track: File | null; // Трэк маршрута в GPX.
   trackGPX?: string | undefined;
@@ -417,10 +413,9 @@ export type TNewsCreateFromClient = {
   title: string; // Заголовок новости.
   subTitle: string; // Подзаголовок новости.
   hashtags: string; // Хэштег новости.
-  poster: File | null; // Изображение заголовка новости.
+  posterTicket?: string | null; // Подписанный upload-ticket нового постера.
   urlSlug?: string; // urlSlug редактируемой новости, если его нет, значит новость создаётся.
   important: boolean; // important Важная новость?
-  posterOldUrl?: string | null; // posterOldUrl старого постера, необходим для удаления файла из облака, если был изменен при редактировании новости.
   filePdf?: File | null; // Протокол или другой файл в формате pdf.
   client?: {
     deviceInfo?: TDeviceInfo;
@@ -582,7 +577,7 @@ export type TFormChampionshipCreate = Omit<
   | 'racePointsTable'
 > & {
   posterUrl?: string; // url Постер для страницы Чемпионата. (Существует при редактировании Организатора)
-  posterFile: File | null; // Файл загружаемого Постера для страницы клуба.
+  posterTicket?: string | null; // Подписанный upload-ticket нового постера.
   startDate: string;
   endDate: string;
   parentChampionship: { _id: string; name: string };

@@ -1,30 +1,28 @@
 'use client';
 
+import { confirmImageUpload, requestImageUpload } from '@/actions/images';
 import {
-  confirmTrailImageUpload,
-  requestTrailImageUpload,
-} from '@/actions/trail-images';
-import {
-  normalizeTrailImageMime,
-  TRAIL_IMAGE_MAX_SIZE_BYTES,
-  TRAIL_IMAGE_UPLOAD_EXPIRES_SECONDS,
-  type TTrailImageMime,
-} from '@/constants/trail-images';
+  normalizeImageMime,
+  IMAGE_MAX_SIZE_BYTES,
+  IMAGE_UPLOAD_EXPIRES_SECONDS,
+  type TImageMime,
+  type TImageUploadEntity,
+} from '@/constants/images';
 
-import type { TTrailImageUploadMode } from '@/types/trail-image-upload';
+import type { TImageUploadMode } from '@/types/image-upload';
 
 /**
- * Определяет разрешённый MIME-тип изображения маршрута по типу или имени файла.
+ * Определяет разрешённый MIME-тип изображения по типу или имени файла.
  */
-export function getTrailImageMime(file: File): TTrailImageMime | null {
-  return normalizeTrailImageMime(file.type) ?? normalizeTrailImageMime(file.name);
+export function getImageMime(file: File): TImageMime | null {
+  return normalizeImageMime(file.type) ?? normalizeImageMime(file.name);
 }
 
 /**
  * Проверяет изображение перед прямой загрузкой в облако.
  */
-export function validateTrailImageFile(file: File): string | null {
-  if (!getTrailImageMime(file)) {
+export function validateImageFile(file: File): string | null {
+  if (!getImageMime(file)) {
     return 'Поддерживаются только изображения JPG, PNG и WebP.';
   }
 
@@ -32,7 +30,7 @@ export function validateTrailImageFile(file: File): string | null {
     return 'Файл изображения пуст.';
   }
 
-  if (file.size > TRAIL_IMAGE_MAX_SIZE_BYTES) {
+  if (file.size > IMAGE_MAX_SIZE_BYTES) {
     return 'Размер изображения не должен превышать 15 МБ.';
   }
 
@@ -40,30 +38,33 @@ export function validateTrailImageFile(file: File): string | null {
 }
 
 /**
- * Загружает изображение маршрута напрямую в облако и возвращает upload-ticket.
+ * Загружает изображение напрямую в облако и возвращает upload-ticket.
  */
-export async function uploadTrailImageFile({
+export async function uploadImageFile({
   file,
+  entity,
   mode,
-  urlSlug,
+  scopeId,
 }: {
   file: File;
-  mode: TTrailImageUploadMode;
-  urlSlug?: string;
+  entity: TImageUploadEntity;
+  mode: TImageUploadMode;
+  scopeId?: string;
 }): Promise<string> {
-  const validationError = validateTrailImageFile(file);
+  const validationError = validateImageFile(file);
   if (validationError) {
     throw new Error(validationError);
   }
 
-  const mime = getTrailImageMime(file);
+  const mime = getImageMime(file);
   if (!mime) {
     throw new Error('Не удалось определить формат изображения.');
   }
 
-  const grantResponse = await requestTrailImageUpload({
+  const grantResponse = await requestImageUpload({
+    entity,
     mode,
-    urlSlug,
+    scopeId,
     contentType: mime,
     size: file.size,
   });
@@ -73,12 +74,12 @@ export async function uploadTrailImageFile({
   }
 
   const { ticket, uploadUrl, headers } = grantResponse.data;
-
   const fileForUpload =
     file.type === mime ? file : new File([file], file.name, { type: mime });
+
   await uploadToCloud(uploadUrl, fileForUpload, headers);
 
-  const confirmation = await confirmTrailImageUpload({ ticket });
+  const confirmation = await confirmImageUpload({ ticket });
   if (!confirmation.ok || !confirmation.data) {
     throw new Error(confirmation.message);
   }
@@ -98,7 +99,7 @@ function uploadToCloud(
     const xhr = new XMLHttpRequest();
 
     xhr.open('PUT', uploadUrl);
-    xhr.timeout = TRAIL_IMAGE_UPLOAD_EXPIRES_SECONDS * 1000;
+    xhr.timeout = IMAGE_UPLOAD_EXPIRES_SECONDS * 1000;
     Object.entries(headers).forEach(([name, value]) => {
       // Content-Length браузер выставляет сам и запрещает менять его из JavaScript.
       if (name.toLowerCase() !== 'content-length') {

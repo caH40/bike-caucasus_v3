@@ -9,15 +9,13 @@ export function getInitialBlocks(
   blocks?: (Omit<TNewsBlockInfo, '_id'> & { _id: string })[]
 ): TBlockInputInfo[] {
   if (!blocks) {
-    return [{ text: '', imageFile: null, imageTitle: '', title: '', video: '', position: 1 }];
+    return [{ text: '', imageTitle: '', title: '', video: '', position: 1 }];
   }
 
   return blocks.map((block) => {
     const editedBlock: TBlockInputInfo = {
       text: content.replaceBRtoCRLF(block.text),
       image: block.image,
-      imageFile: null,
-      imageOldUrl: block.image,
       imageTitle: content.stripAllHtmlTags(block.imageTitle || ''),
       position: block.position,
       title: block.title || '',

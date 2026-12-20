@@ -4,6 +4,7 @@ import FormProfile from '@/components/UI/Forms/FormProfile/FormProfile';
 import { UserService } from '@/services/user';
 import type { ServerResponse } from '@/types/index.interface';
 import type { TUserDto } from '@/types/dto.types';
+import { handlerErrorDB } from '@/services/mongodb/error';
 import styles from './AccountProfilePage.module.css';
 
 /**
@@ -28,10 +29,25 @@ export default async function AccountProfilePage() {
    */
   const putProfile = async (dataFromClient: FormData): Promise<ServerResponse<any>> => {
     'use server';
-    const userService = new UserService();
-    const response = await userService.putProfile(dataFromClient);
+    try {
+      const currentSession = await getServerSession();
+      const userIdDB = currentSession?.user.idDB;
+      const id = currentSession?.user.id;
+      const profileId = dataFromClient.get('id');
 
-    return response;
+      if (!userIdDB || id === undefined) {
+        throw new Error('Нет авторизации для изменения профиля!');
+      }
+
+      if (typeof profileId !== 'string' || profileId !== String(id)) {
+        throw new Error('Нет прав для изменения чужого профиля!');
+      }
+
+      const userService = new UserService();
+      return await userService.putProfile(dataFromClient, userIdDB);
+    } catch (error) {
+      return handlerErrorDB(error);
+    }
   };
 
   return (
