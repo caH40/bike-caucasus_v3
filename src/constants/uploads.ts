@@ -1,13 +1,18 @@
-import { IMAGE_FINAL_PREFIXES, IMAGE_MAX_SIZE_BYTES } from '@/constants/images';
+import {
+  IMAGE_FINAL_PREFIXES,
+  IMAGE_MAX_SIZE_BYTES,
+  IMAGE_UPLOAD_ENTITIES,
+} from '@/constants/images';
 import type { TImageUploadEntity } from '@/constants/images';
 
 /**
  * Виды файлов, загружаемых напрямую в облако.
  */
-export const FILE_UPLOAD_KINDS = ['image', 'pdf'] as const;
+export const FILE_UPLOAD_KINDS = ['image', 'pdf', 'gpx'] as const;
 
 export type TFileUploadKind = (typeof FILE_UPLOAD_KINDS)[number];
-export type TFileUploadEntity = TImageUploadEntity;
+export const FILE_UPLOAD_ENTITIES = [...IMAGE_UPLOAD_ENTITIES, 'distance'] as const;
+export type TFileUploadEntity = (typeof FILE_UPLOAD_ENTITIES)[number];
 
 /**
  * Лимит размера PDF-файла.
@@ -15,6 +20,13 @@ export type TFileUploadEntity = TImageUploadEntity;
 export const PDF_MAX_SIZE_BYTES = 20 * 1024 * 1024;
 
 export const PDF_MIME_TYPE = 'application/pdf';
+
+/**
+ * Лимит размера GPX-файла.
+ */
+export const GPX_MAX_SIZE_BYTES = 25 * 1024 * 1024;
+
+export const GPX_MIME_TYPE = 'application/gpx+xml';
 
 /**
  * Префикс постоянного ключа для PDF-протоколов новостей.
@@ -29,6 +41,10 @@ export function getFileUploadLimit(kind: TFileUploadKind): number {
     return PDF_MAX_SIZE_BYTES;
   }
 
+  if (kind === 'gpx') {
+    return GPX_MAX_SIZE_BYTES;
+  }
+
   return IMAGE_MAX_SIZE_BYTES;
 }
 
@@ -41,11 +57,21 @@ export function getFileFinalPrefix(
   entity: TFileUploadEntity
 ): string | null {
   if (kind === 'image') {
-    return IMAGE_FINAL_PREFIXES[entity];
+    return entity in IMAGE_FINAL_PREFIXES
+      ? IMAGE_FINAL_PREFIXES[entity as TImageUploadEntity]
+      : null;
   }
 
   if (kind === 'pdf' && entity === 'news') {
     return NEWS_PDF_FINAL_PREFIX;
+  }
+
+  if (kind === 'gpx' && entity === 'trail') {
+    return 'trail_track_gpx_';
+  }
+
+  if (kind === 'gpx' && entity === 'distance') {
+    return 'distance_track_gpx_';
   }
 
   return null;

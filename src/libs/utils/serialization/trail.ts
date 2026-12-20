@@ -20,7 +20,7 @@ export function serializationTrailCreate({
   blocks,
   urlSlug,
   posterTicket,
-  track,
+  trackTicket,
   isEditing,
   client,
 }: TTrailCreateFromClient): FormData {
@@ -47,8 +47,8 @@ export function serializationTrailCreate({
     formData.set('urlSlug', urlSlug);
   }
 
-  if (track) {
-    formData.set('track', track);
+  if (trackTicket) {
+    formData.set('trackTicket', trackTicket);
   }
 
   if (client) {

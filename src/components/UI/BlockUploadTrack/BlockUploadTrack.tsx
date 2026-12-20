@@ -1,59 +1,84 @@
-import { ChangeEvent, MouseEvent, useEffect, useState } from 'react';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import Image from 'next/image';
 
 import InputFileIcon from '../InputFile/InputFileIcon';
 import BoxInputSimple from '../BoxInput/BoxInputSimple';
-import { convertBytesTo } from '@/libs/utils/handler-data';
-import { PropsBoxInputFile } from '@/types/index.interface';
+import { validateGpxFile } from '@/libs/utils/file-upload';
 import styles from './BlockUploadTrack.module.css';
 import IconInfo from '@/components/Icons/IconInfo';
 
+type Props = {
+  title?: string;
+  ticket: string | null;
+  setTicket: (ticket: string | null) => void;
+  uploadFile: (file: File) => Promise<string>;
+  isLoading?: boolean;
+  value: string;
+  isRequired?: boolean;
+  validationText?: string;
+  tooltip?: { text: string; id: string };
+};
+
 /**
- * Блок для загрузки GPX.
- * isEditing === true устанавливается информирование, что GPX изначально загружен.
+ * Блок для загрузки GPX напрямую в облако.
  */
 export default function BlockUploadTrack({
   title,
-  setTrack,
+  ticket,
+  setTicket,
+  uploadFile,
   isLoading,
-  resetData,
   value,
   isRequired,
   validationText,
-  needDelTrack, // Если выбор файла обязателен isRequired:true, то данные переменные не нужны.
-  setNeedDelTrack, // Если выбор файла обязателен isRequired:true, то данные переменные не нужны.
   tooltip,
-}: PropsBoxInputFile) {
-  const [trackName, setTrackName] = useState<string>(value);
+}: Props) {
+  const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const uploadIdRef = useRef(0);
 
-  // Сброс отображаемого изображения после отправки формы.
-  useEffect(() => {
-    setTrack(null);
-  }, [resetData, setTrack]);
+  useEffect(
+    () => () => {
+      uploadIdRef.current += 1;
+    },
+    []
+  );
 
-  // обработка загрузки изображения
+  // обработка загрузки файла
   const getFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] || null;
+    event.target.value = '';
 
     if (!file) {
       return;
     }
 
-    // проверка на максимальный разрешенный размер загружаемого файла
-    const maxSizeFileInMBytes = 7;
-    const sizeFileInMBytes = convertBytesTo(file.size, 'mB');
-    if (sizeFileInMBytes > maxSizeFileInMBytes) {
-      return toast.error(`Размер файла не должен превышать ${maxSizeFileInMBytes} МБайт`);
+    const validationError = validateGpxFile(file);
+    if (validationError) {
+      toast.error(validationError);
+      return;
     }
 
-    setTrack(file);
-    setTrackName(file.name);
-  };
-  const removeFile = (e: MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    if (setNeedDelTrack) {
-      setNeedDelTrack((prev) => !prev);
+    const uploadId = ++uploadIdRef.current;
+    setIsUploading(true);
+
+    try {
+      const nextTicket = await uploadFile(file);
+
+      if (uploadId !== uploadIdRef.current) {
+        return;
+      }
+
+      setTicket(nextTicket);
+      setSelectedFileName(file.name);
+      setIsUploading(false);
+    } catch (error) {
+      if (uploadId !== uploadIdRef.current) {
+        return;
+      }
+
+      setIsUploading(false);
+      toast.error(error instanceof Error ? error.message : 'Не удалось загрузить GPX-файл.');
     }
   };
 
@@ -79,31 +104,24 @@ export default function BlockUploadTrack({
           }}
           accept=".gpx"
           getChange={getFile}
-          loading={isLoading}
+          loading={isLoading || isUploading}
+          disabled={isUploading}
         />
-
-        {!isRequired && (
-          <button onClick={removeFile} className={styles.btn}>
-            <Image
-              width={26}
-              height={22}
-              src="/images/icons/delete-square.svg"
-              alt="Insert a link"
-              className={styles.icon__img}
-            />
-          </button>
-        )}
       </div>
 
       <BoxInputSimple
-        value={needDelTrack ? 'При обновлении трек будет удалён!' : trackName}
+        value={(ticket && selectedFileName) || value}
         disabled={true}
         id={'fileGPX'}
         name={'fileGPX'}
         autoComplete=""
         type="text"
-        handlerInput={setTrackName}
-        validationText={isRequired ? (trackName.length > 3 ? '' : 'Загрузите файл') : ''}
+        handlerInput={() => undefined}
+        validationText={
+          isRequired && ((ticket && selectedFileName) || value).length <= 3
+            ? 'Загрузите файл'
+            : ''
+        }
       />
     </section>
   );

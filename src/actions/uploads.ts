@@ -10,8 +10,7 @@ import { FileUploadService } from '@/services/FileUpload';
 import { PermissionsService } from '@/services/Permissions';
 import { handlerErrorDB } from '@/services/mongodb/error';
 
-import type { TImageUploadEntity } from '@/constants/images';
-import type { TFileUploadKind } from '@/constants/uploads';
+import type { TFileUploadEntity, TFileUploadKind } from '@/constants/uploads';
 import type { ServerResponse } from '@/types/index.interface';
 import type {
   TImageUploadGrant,
@@ -27,7 +26,7 @@ async function getUploadUserId({
   mode,
   scopeId,
 }: {
-  entity: TImageUploadEntity;
+  entity: TFileUploadEntity;
   mode: TImageUploadMode;
   scopeId?: string;
 }): Promise<string> {
@@ -90,6 +89,12 @@ async function getUploadUserId({
       }
       break;
 
+    case 'distance':
+      if (!hasPermission('moderation.distances')) {
+        throw new Error('У вас нет прав для работы с дистанциями!');
+      }
+      break;
+
     case 'organizer':
       if (mode === 'create') {
         if (!hasPermission('moderation.organizer.create')) {
@@ -149,7 +154,7 @@ export async function requestFileUpload({
   size,
 }: {
   uploadKind: TFileUploadKind;
-  entity: TImageUploadEntity;
+  entity: TFileUploadEntity;
   mode: TImageUploadMode;
   scopeId?: string;
   contentType: string;

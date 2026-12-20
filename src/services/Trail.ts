@@ -7,7 +7,6 @@ import { dtoTrail, dtoTrails } from '@/dto/trail';
 import { errorLogger } from '@/errors/error';
 import { handlerErrorDB } from './mongodb/error';
 import { deserializeTrailCreate } from '@/libs/utils/deserialization/trail';
-import { saveFile } from './save-file';
 import { getHashtags } from '@/libs/utils/text';
 import { getNextSequenceValue } from './sequence';
 import type {
@@ -15,7 +14,6 @@ import type {
   ServerResponse,
   TBlockInputInfo,
   TClientMeta,
-  TSaveFile,
   TServiceEntity,
 } from '@/types/index.interface';
 import type { TAuthorFromUser, TTrailDocument } from '@/types/models.interface';
@@ -30,7 +28,7 @@ import { fileNameFormUrl } from '@/constants/regex';
 import { ModeratorActionLogService } from './ModerationActionLog';
 import { getTrackStatsFromTrackData } from '@/libs/utils/track-data';
 import { parseGPXTrack } from '@/libs/utils/track-parse';
-import { ImageUploadService } from './ImageUpload';
+import { FileUploadService } from './FileUpload';
 
 type TTrailBlockForSave = {
   text: string;
@@ -61,13 +59,11 @@ function getTrailBlockForSave(block: TBlockInputInfo, image: string | null): TTr
 export class Trail {
   private errorLogger: (error: unknown, debugMeta?: DebugMeta) => Promise<void>;
   private handlerErrorDB: (error: unknown) => ServerResponse<null>;  
-  private saveFile: (params: TSaveFile) => Promise<string>;  
   private entity: TServiceEntity;
 
   constructor() {
     this.errorLogger = errorLogger;
     this.handlerErrorDB = handlerErrorDB;
-    this.saveFile = saveFile;
     this.entity = 'trail';
   }
 
@@ -348,15 +344,7 @@ export class Trail {
       // Десериализация данных, полученных с клиента.
       const trail = deserializeTrailCreate(formData);
 
-      const suffixTrack = 'trail_track_gpx-';
-      // Сохранение файла трэка.
-      const trackGPX = await this.saveFile({
-        file: trail.track as File,
-        type: 'GPX',
-        suffix: suffixTrack,
-      });
-
-      const uploadService = new ImageUploadService();
+      const uploadService = new FileUploadService();
       const usedTickets = new Set<string>();
       const uploadPosterTicket = trail.posterTicket;
 
@@ -367,6 +355,7 @@ export class Trail {
       const posterUpload = await uploadService.promoteUpload({
         ticket: uploadPosterTicket,
         userId: author,
+        uploadKind: 'image',
         entity: 'trail',
         mode: 'create',
       });
@@ -379,6 +368,33 @@ export class Trail {
       promotedKeys.push(posterUpload.data.finalKey);
       temporaryKeys.push(posterUpload.data.tempKey);
       const poster = posterUpload.data.url;
+
+      const trackTicket = trail.trackTicket;
+
+      if (!trackTicket) {
+        throw new Error('Не передан upload-ticket для GPX-трека маршрута.');
+      }
+
+      if (usedTickets.has(trackTicket)) {
+        throw new Error('Один upload-ticket передан для нескольких файлов.');
+      }
+
+      const trackUpload = await uploadService.promoteUpload({
+        ticket: trackTicket,
+        userId: author,
+        uploadKind: 'gpx',
+        entity: 'trail',
+        mode: 'create',
+      });
+
+      if (!trackUpload.ok || !trackUpload.data) {
+        throw new Error(trackUpload.message);
+      }
+
+      usedTickets.add(trackTicket);
+      promotedKeys.push(trackUpload.data.finalKey);
+      temporaryKeys.push(trackUpload.data.tempKey);
+      const trackGPX = trackUpload.data.url;
 
       // Сохранение изображений из текстовых блоков.
       const blocksForSave: TTrailBlockForSave[] = [];
@@ -394,6 +410,7 @@ export class Trail {
           const blockUpload = await uploadService.promoteUpload({
             ticket: block.imageTicket,
             userId: author,
+            uploadKind: 'image',
             entity: 'trail',
             mode: 'create',
           });
@@ -607,23 +624,7 @@ export class Trail {
         throw new Error(`Не найден Маршрут с urlSlug:${trail.urlSlug} для редактирования!`);
       }
 
-      const suffixTrack = 'trail_track_gpx-';
-      // Сохранение файла трэка.
-      let trackGPX = '';
-      // Если существует track, значит он изменялся в процессе редактирования.
-      if (trail.track) {
-        trackGPX = await this.saveFile({
-          file: trail.track as File,
-          type: 'GPX',
-          suffix: suffixTrack,
-        });
-
-        if (trailDB.trackGPX) {
-          obsoleteFileUrls.push(trailDB.trackGPX);
-        }
-      }
-
-      const uploadService = new ImageUploadService();
+      const uploadService = new FileUploadService();
       const usedTickets = new Set<string>();
       let newPosterUrl = '';
 
@@ -635,6 +636,7 @@ export class Trail {
         const posterUpload = await uploadService.promoteUpload({
           ticket: trail.posterTicket,
           userId: moderator,
+          uploadKind: 'image',
           entity: 'trail',
           mode: 'edit',
           scopeId: trail.urlSlug,
@@ -651,6 +653,36 @@ export class Trail {
 
         if (trailDB.poster) {
           obsoleteFileUrls.push(trailDB.poster);
+        }
+      }
+
+      let trackGPX = '';
+
+      if (trail.trackTicket) {
+        if (usedTickets.has(trail.trackTicket)) {
+          throw new Error('Один upload-ticket передан для нескольких файлов.');
+        }
+
+        const trackUpload = await uploadService.promoteUpload({
+          ticket: trail.trackTicket,
+          userId: moderator,
+          uploadKind: 'gpx',
+          entity: 'trail',
+          mode: 'edit',
+          scopeId: trail.urlSlug,
+        });
+
+        if (!trackUpload.ok || !trackUpload.data) {
+          throw new Error(trackUpload.message);
+        }
+
+        usedTickets.add(trail.trackTicket);
+        promotedKeys.push(trackUpload.data.finalKey);
+        temporaryKeys.push(trackUpload.data.tempKey);
+        trackGPX = trackUpload.data.url;
+
+        if (trailDB.trackGPX) {
+          obsoleteFileUrls.push(trailDB.trackGPX);
         }
       }
 
@@ -672,6 +704,7 @@ export class Trail {
           const blockUpload = await uploadService.promoteUpload({
             ticket: block.imageTicket,
             userId: moderator,
+            uploadKind: 'image',
             entity: 'trail',
             mode: 'edit',
             scopeId: trail.urlSlug,

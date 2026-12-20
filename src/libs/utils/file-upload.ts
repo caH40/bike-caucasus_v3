@@ -11,6 +11,9 @@ import {
 import {
   PDF_MIME_TYPE,
   PDF_MAX_SIZE_BYTES,
+  GPX_MIME_TYPE,
+  GPX_MAX_SIZE_BYTES,
+  type TFileUploadEntity,
   type TFileUploadKind,
 } from '@/constants/uploads';
 
@@ -62,10 +65,53 @@ export function validatePdfFile(file: File): string | null {
 }
 
 /**
+ * Определяет разрешённый GPX-файл по MIME-типу или расширению.
+ */
+export function getGpxMime(file: File): typeof GPX_MIME_TYPE | null {
+  const allowedMimeTypes = [
+    GPX_MIME_TYPE,
+    'application/octet-stream',
+    'application/xml',
+    'text/xml',
+  ];
+
+  return file.name.toLowerCase().endsWith('.gpx') || allowedMimeTypes.includes(file.type)
+    ? GPX_MIME_TYPE
+    : null;
+}
+
+/**
+ * Проверяет GPX перед прямой загрузкой в облако.
+ */
+export function validateGpxFile(file: File): string | null {
+  if (!getGpxMime(file)) {
+    return 'Поддерживаются только GPX-файлы.';
+  }
+
+  if (file.size <= 0) {
+    return 'Файл пуст.';
+  }
+
+  if (file.size > GPX_MAX_SIZE_BYTES) {
+    return 'Размер GPX-файла не должен превышать 25 МБ.';
+  }
+
+  return null;
+}
+
+/**
  * Проверяет файл перед прямой загрузкой в облако по виду файла.
  */
 export function validateUploadFile(file: File, uploadKind: TFileUploadKind): string | null {
-  return uploadKind === 'pdf' ? validatePdfFile(file) : validateImageFile(file);
+  if (uploadKind === 'pdf') {
+    return validatePdfFile(file);
+  }
+
+  if (uploadKind === 'gpx') {
+    return validateGpxFile(file);
+  }
+
+  return validateImageFile(file);
 }
 
 /**
@@ -80,7 +126,7 @@ export async function uploadFile({
 }: {
   file: File;
   uploadKind: TFileUploadKind;
-  entity: TImageUploadEntity;
+  entity: TFileUploadEntity;
   mode: TImageUploadMode;
   scopeId?: string;
 }): Promise<string> {
@@ -89,7 +135,12 @@ export async function uploadFile({
     throw new Error(validationError);
   }
 
-  const mime = uploadKind === 'pdf' ? PDF_MIME_TYPE : getImageMime(file);
+  const mime =
+    uploadKind === 'pdf'
+      ? PDF_MIME_TYPE
+      : uploadKind === 'gpx'
+        ? getGpxMime(file)
+        : getImageMime(file);
   if (!mime) {
     throw new Error('Не удалось определить формат файла.');
   }

@@ -3,17 +3,12 @@ import { Types } from 'mongoose';
 import { errorLogger } from '@/errors/error';
 import { handlerErrorDB } from './mongodb/error';
 
-import { saveFile } from './save-file';
 import { ChampionshipModel } from '@/database/mongodb/Models/Championship';
-import { parseGPX } from '@/libs/utils/parse-gpx';
-import { getCoordStart } from '@/libs/utils/track';
-import { Cloud } from './cloud';
-import { fileNameFormUrl } from '@/constants/regex';
 import { deserializeRaces } from '@/libs/utils/deserialization/championshipRaces';
 import { RaceModel } from '@/database/mongodb/Models/Race';
 
 // types
-import type { ServerResponse, TSaveFile, TServiceEntity } from '@/types/index.interface';
+import type { ServerResponse, TServiceEntity } from '@/types/index.interface';
 import type { TTrackGPXObj } from '@/types/models.interface';
 import { ModeratorActionLogService } from './ModerationActionLog';
 
@@ -25,16 +20,11 @@ export class ChampionshipRaces {
   private handlerErrorDB;
   private entity: TServiceEntity;
 
-  private saveFile: (params: TSaveFile) => Promise<string>;
-  private suffixTrackGpx: string;
-
   constructor() {
     this.errorLogger = errorLogger;
     this.handlerErrorDB = handlerErrorDB;
     this.entity = 'championshipRaces';
 
-    this.saveFile = saveFile;
-    this.suffixTrackGpx = 'championship_track_gpx-';
   }
 
   /**
@@ -123,31 +113,6 @@ export class ChampionshipRaces {
   }
 
   /**
-   * Обработка GPX трека
-   */
-  private async processTrackGPX(
-    file: File,
-    oldUrl?: string
-  ): Promise<{ trackGPX: TTrackGPXObj; oldUrl?: string }> {
-    const trackGPXUrl = await this.saveFile({
-      file,
-      type: 'GPX',
-      suffix: this.suffixTrackGpx,
-    });
-
-    const gpxParsed = await parseGPX(trackGPXUrl);
-    const coordStart = getCoordStart(gpxParsed.gpx.trk[0].trkseg[0].trkpt[0]);
-
-    return {
-      trackGPX: {
-        url: trackGPXUrl,
-        coordStart,
-      },
-      oldUrl,
-    };
-  }
-
-  /**
    * Обновление существующего заезда.
    */
   private async updateExistingRace(race: any, championshipId: string): Promise<void> {
@@ -200,20 +165,4 @@ export class ChampionshipRaces {
     }
   }
 
-  /**
-   * Удаление теков из облака, которые были заменены в заезде, или которые были в удалённом заезде.
-   */
-  private async deleteOldTracks(urlTracksForDel: string[]): Promise<void> {
-    try {
-      const cloud = new Cloud();
-      urlTracksForDel.forEach((url) => {
-        cloud.deleteFile({
-          prefix: url.replace(fileNameFormUrl, '$1'),
-        });
-      });
-    } catch (error) {
-      this.errorLogger(error);
-      this.handlerErrorDB(error);
-    }
-  }
 }

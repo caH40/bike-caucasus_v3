@@ -11,6 +11,7 @@ export const useSubmitDistance = ({
   postDistance,
   putDistance,
   isEditForm,
+  onSuccess,
 }: TUseSubmitDistanceParams) => {
   const router = useRouter();
   const setLoading = useLoadingStore((state) => state.setLoading);
@@ -50,6 +51,7 @@ export const useSubmitDistance = ({
     // Отображение статуса сохранения События в БД.
     if (response.ok) {
       toast.success(response.message);
+      onSuccess?.();
 
       // Обновление данных получаемых с сервера на данной странице.
       router.refresh();

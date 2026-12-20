@@ -30,8 +30,8 @@ export function serializationDistance({ dataFromForm, client, isEditForm }: Para
   if (dataFromForm.surfaceType) {
     formData.set('surfaceType', dataFromForm.surfaceType);
   }
-  if (dataFromForm.trackGPXFile) {
-    formData.set('trackGPXFile', dataFromForm.trackGPXFile);
+  if (dataFromForm.trackGPXTicket) {
+    formData.set('trackGPXTicket', dataFromForm.trackGPXTicket);
   }
 
   if (client) {

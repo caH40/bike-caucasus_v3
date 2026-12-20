@@ -220,20 +220,19 @@ Client Component ('use client', ~200 файлов)
 
 ### 4.5 Файлы и облако
 
-- `saveFile` (`src/services/save-file.ts`): проверка MIME (`checkFileType`), имя
-  `{suffix}{timestamp}.{ext}`, загрузка в VK Cloud, возврат публичного URL.
-- `Cloud` (`src/services/cloud.ts`): `postFile` (ACL `public-read`, лимит по умолчанию 7 МБ),
-  `deleteFile`, `deleteFiles` по префиксу. Конфиг — `CloudConfig`/`Environment`.
-- Типы файлов: image (jpg/jpeg/png/webp), GPX, PDF (`src/constants/files.ts`).
-- Все изображения (маршруты, новости, чемпионаты, организаторы, аватар профиля) и PDF новости
-  загружаются напрямую из браузера в VK Cloud: `requestFileUpload` проверяет права и выдаёт presigned
+- `Cloud` (`src/services/cloud.ts`): `deleteFile`, `deleteFiles` по префиксу. Конфиг —
+  `CloudConfig`/`Environment`.
+- Все изображения (маршруты, новости, чемпионаты, организаторы, аватар профиля), PDF новости и GPX
+  маршрутов/дистанций загружаются напрямую из браузера в VK Cloud: `requestFileUpload` проверяет
+  права и выдаёт presigned
   PUT и подписанный upload-ticket для временного ключа `trails/images/tmp/{uuid}.{ext}`;
   `confirmFileUpload` проверяет размер и формат файла. При сохранении сущности
   `FileUploadService.promoteUpload` переносит файл в постоянный ключ (`trail_image_`, `news_image_`,
-  `championship_image_`, `organizer_image_`, `user_image_` или `news_pdf_` с UUID), после записи в БД
+  `championship_image_`, `organizer_image_`, `user_image_`, `news_pdf_`, `trail_track_gpx_` или
+  `distance_track_gpx_` с UUID), после записи в БД
   удаляет старый и временный объекты. В форме передаются только upload-ticket и текст, без бинарных
-  файлов. Лимиты: изображения — 15 МБ, PDF — 20 МБ; общий временный префикс должен иметь
-  lifecycle-правило удаления через 24 часа, бакет — CORS для PUT.
+  файлов. Лимиты: изображения — 15 МБ, PDF — 20 МБ, GPX — 25 МБ; общий временный префикс должен
+  иметь lifecycle-правило удаления через 24 часа, бакет — CORS для PUT.
 - Next.js `next/image` по-прежнему сам готовит оптимизированные размеры из одного облачного URL.
   EXIF из исходников не удаляется — принятый риск, загружаемые изображения публикуются в исходном
   виде.
@@ -601,14 +600,12 @@ Next.js обновлён 16.4.6 → 16.5.2 (`eslint-config-next` — также 
 12. **P2. Устаревшая/чужая документация.** `src/documents/index.md` описывает Zwiftpower.ru и
     ссылается на несуществующие файлы; каталог исключён из ESLint.
 13. **P3. Мусор/опечатки в коде:** `components/UI/Forms/FromTrail/`,
-    `TableDistances/colunmns.tsx`, опечатка сообщения в `Cloud.postFile` («Ошибка при удалении…»
-    при успешной загрузке).
+    `TableDistances/colunmns.tsx`.
 14. **P3. `npm run dev` Windows-only** (`start http://localhost:3000 & next dev`); нет
     `typecheck`-скрипта; `tsconfig.target = ES6`.
 15. **P3. Нет `.env.example`.** Состав окружения приходится восстанавливать по коду.
-16. **P3. Лимиты загрузок:** экшены принимают до 50 МБ, `saveFile` — 7 МБ по умолчанию;
-    проверка размера выполняется уже после чтения файла в память (`arrayBuffer`). Стоит
-    проверять `file.size` до чтения.
+16. **P3. Лимиты загрузок:** прямые загрузки — изображения 15 МБ, PDF 20 МБ, GPX 25 МБ;
+    временные файлы очищаются после сохранения или по lifecycle через 1 день.
 17. **P3. Жёстко зашитые значения:** ID Метрики/рекламных блоков, email поддержки, номера
     вебкамер, список городов/регионов. При переносе/смене аккаунтов искать по коду.
 18. **P3. Несогласованные схемы:** в `Race` поле `championship` объявлено с `ref: 'User'`

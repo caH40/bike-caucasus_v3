@@ -4,8 +4,7 @@ import { useRef, useState } from 'react';
 
 import { uploadFile } from '@/libs/utils/file-upload';
 
-import type { TImageUploadEntity } from '@/constants/images';
-import type { TFileUploadKind } from '@/constants/uploads';
+import type { TFileUploadEntity, TFileUploadKind } from '@/constants/uploads';
 import type { TImageUploadMode } from '@/types/image-upload';
 
 /**
@@ -18,7 +17,7 @@ export function useFileUpload({
   scopeId,
 }: {
   uploadKind: TFileUploadKind;
-  entity: TImageUploadEntity;
+  entity: TFileUploadEntity;
   mode: TImageUploadMode;
   scopeId?: string;
 }) {

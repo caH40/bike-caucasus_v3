@@ -27,6 +27,7 @@ import type { TTrailDto } from '@/types/dto.types';
 import styles from '../Form.module.css';
 import { useUserData } from '@/store/userdata';
 import { useImageUpload } from '@/hooks/useImageUpload';
+import { useFileUpload } from '@/hooks/useFileUpload';
 
 type Props = {
   postTrail?: (formData: FormData) => Promise<ServerResponse<any>>;  
@@ -74,8 +75,8 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
   const [blocks, setBlocks] = useState<TBlockInputInfo[]>(() =>
     getInitialBlocks(trailForEdit?.blocks)
   );
-  // Трэк в формате gpx.
-  const [track, setTrack] = useState<File | null>(null);
+  // Подписанный upload-ticket нового GPX-трека.
+  const [trackTicket, setTrackTicket] = useState<string | null>(null);
   // Постер Маршрута существует при редактировании, url на изображение.
   const [posterUrl, setPosterUrl] = useState<string | null>(
     trailForEdit ? trailForEdit.poster : null
@@ -91,6 +92,12 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
   const setLoading = useLoadingStore((state) => state.setLoading);
 
   const { uploadImage, isUploadingImages } = useImageUpload({
+    entity: 'trail',
+    mode: trailForEdit ? 'edit' : 'create',
+    scopeId: trailForEdit?.urlSlug,
+  });
+  const { uploadFile: uploadTrackFile, isUploadingFiles: isUploadingTrack } = useFileUpload({
+    uploadKind: 'gpx',
     entity: 'trail',
     mode: trailForEdit ? 'edit' : 'create',
     scopeId: trailForEdit?.urlSlug,
@@ -139,7 +146,7 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (isUploadingImages) {
+    if (isUploadingImages || isUploadingTrack) {
       toast.error('Дождитесь завершения загрузки изображений.');
       return;
     }
@@ -162,7 +169,7 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
       !(title.length > 2 && title.length < 30) ||
       !(hashtags.length >= 3) ||
       !region ||
-      !(!!trailForEdit ? true : track) || // Если редактирование, но игнорирование проверки track.
+      !(!!trailForEdit ? true : trackTicket) || // Если редактирование, то игнорирование проверки track.
       !difficultyLevel ||
       !bikeType ||
       !(startLocation.length > 2 && startLocation.length < 20) ||
@@ -211,7 +218,7 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
       garminConnect: flatData.garminConnect,
       komoot: flatData.komoot,
       hashtags: flatData.hashtags,
-      track,
+      trackTicket,
       bikeType,
       posterTicket,
       isEditing: !!trailForEdit,
@@ -250,6 +257,7 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
       setResetData(true);
       setPosterTicket(null);
       setPosterUrl(null);
+      setTrackTicket(null);
       toast.success(response.message);
       router.push(`/trails`);
     } else {
@@ -440,9 +448,11 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
         {/* Блок загрузки Трэка маршрута в формате GPX */}
         <BlockUploadTrack
           title={'Загрузка трэка в формате GPX:*'}
-          setTrack={setTrack}
-          resetData={resetData}
+          ticket={trackTicket}
+          setTicket={setTrackTicket}
+          uploadFile={uploadTrackFile}
           value={trailForEdit?.trackGPX ? trailForEdit.trackGPX : 'нет'}
+          isLoading={isLoading}
           isRequired={true}
         />
 
@@ -476,7 +486,7 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
         <Button
           name="Опубликовать"
           theme="green"
-          loading={isLoading || isUploadingImages}
+          loading={isLoading || isUploadingImages || isUploadingTrack}
         />
       </div>
     </form>

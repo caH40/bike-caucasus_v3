@@ -13,19 +13,21 @@ import {
   IMAGE_MIME_TYPES,
   IMAGE_TEMP_PREFIX,
   IMAGE_TICKET_TTL_SECONDS,
-  IMAGE_UPLOAD_ENTITIES,
   IMAGE_UPLOAD_EXPIRES_SECONDS,
   normalizeImageMime,
 } from '@/constants/images';
-import type { TImageMime, TImageUploadEntity } from '@/constants/images';
+import type { TImageMime } from '@/constants/images';
 import {
   FILE_UPLOAD_KINDS,
+  FILE_UPLOAD_ENTITIES,
+  GPX_MIME_TYPE,
   getFileFinalPrefix,
   getFileUploadLimit,
   PDF_MIME_TYPE,
 } from '@/constants/uploads';
-import type { TFileUploadKind } from '@/constants/uploads';
+import type { TFileUploadEntity, TFileUploadKind } from '@/constants/uploads';
 import { errorLogger } from '@/errors/error';
+import { parseGPX } from '@/libs/utils/parse-gpx';
 import { handlerErrorDB } from '@/services/mongodb/error';
 import { ErrorCustom } from './Error';
 
@@ -37,14 +39,14 @@ import type {
   TImageUploaded,
 } from '@/types/image-upload';
 
-type TFileUploadMime = TImageMime | typeof PDF_MIME_TYPE;
+type TFileUploadMime = TImageMime | typeof PDF_MIME_TYPE | typeof GPX_MIME_TYPE;
 
 type TFileUploadTicketPayload = {
   version: 3;
   kind: 'file-upload';
   userId: string;
   uploadKind: TFileUploadKind;
-  entity: TImageUploadEntity;
+  entity: TFileUploadEntity;
   mode: TImageUploadMode;
   scopeId?: string;
   tempKey: string;
@@ -56,7 +58,7 @@ type TFileUploadTicketPayload = {
 export type TCreateFileUploadParams = {
   userId: string;
   uploadKind: TFileUploadKind;
-  entity: TImageUploadEntity;
+  entity: TFileUploadEntity;
   mode: TImageUploadMode;
   scopeId?: string;
   contentType: string;
@@ -67,7 +69,7 @@ export type TPromoteFileUploadParams = {
   ticket: string;
   userId: string;
   uploadKind: TFileUploadKind;
-  entity: TImageUploadEntity;
+  entity: TFileUploadEntity;
   mode: TImageUploadMode;
   scopeId?: string;
 };
@@ -110,13 +112,17 @@ export class FileUploadService {
           ? normalizeImageMime(contentType)
           : uploadKind === 'pdf' && contentType === PDF_MIME_TYPE
             ? PDF_MIME_TYPE
-            : null;
+            : uploadKind === 'gpx' && contentType === GPX_MIME_TYPE
+              ? GPX_MIME_TYPE
+              : null;
 
       if (!mime) {
         throw new ErrorCustom(
           uploadKind === 'pdf'
             ? 'Поддерживаются только PDF-файлы.'
-            : 'Поддерживаются только изображения JPG, PNG и WebP.',
+            : uploadKind === 'gpx'
+              ? 'Поддерживаются только GPX-файлы.'
+              : 'Поддерживаются только изображения JPG, PNG и WebP.',
           400
         );
       }
@@ -134,12 +140,12 @@ export class FileUploadService {
         );
       }
 
-      if (!(IMAGE_UPLOAD_ENTITIES as readonly string[]).includes(entity)) {
-        throw new ErrorCustom('Некорректный тип сущности для загрузки изображения.', 400);
+      if (!(FILE_UPLOAD_ENTITIES as readonly string[]).includes(entity)) {
+        throw new ErrorCustom('Некорректный тип сущности для загрузки файла.', 400);
       }
 
       if (mode !== 'create' && mode !== 'edit') {
-        throw new ErrorCustom('Некорректный сценарий загрузки изображения.', 400);
+        throw new ErrorCustom('Некорректный сценарий загрузки файла.', 400);
       }
 
       if (mode === 'edit' && !scopeId) {
@@ -151,7 +157,8 @@ export class FileUploadService {
       }
 
       const uploadId = randomUUID();
-      const extension = mime === PDF_MIME_TYPE ? 'pdf' : IMAGE_MIME_TYPES[mime];
+      const extension =
+        mime === PDF_MIME_TYPE ? 'pdf' : mime === GPX_MIME_TYPE ? 'gpx' : IMAGE_MIME_TYPES[mime];
       const tempKey = `${IMAGE_TEMP_PREFIX}${uploadId}.${extension}`;
       const now = Date.now();
       const expiresAt = Math.floor(now / 1000) + IMAGE_TICKET_TTL_SECONDS;
@@ -255,7 +262,7 @@ export class FileUploadService {
         throw new ErrorCustom('Upload-ticket выдан для другой редактируемой записи.', 403);
       }
 
-      await this.assertUploadedObject(payload);
+      await this.assertUploadedObject(payload, false);
       const finalPrefix = getFileFinalPrefix(payload.uploadKind, payload.entity);
 
       if (!finalPrefix) {
@@ -263,7 +270,11 @@ export class FileUploadService {
       }
 
       const extension =
-        payload.mime === PDF_MIME_TYPE ? 'pdf' : IMAGE_MIME_TYPES[payload.mime];
+        payload.mime === PDF_MIME_TYPE
+          ? 'pdf'
+          : payload.mime === GPX_MIME_TYPE
+            ? 'gpx'
+            : IMAGE_MIME_TYPES[payload.mime];
       const finalKey = `${finalPrefix}${randomUUID()}.${extension}`;
 
       await this.s3.send(
@@ -296,7 +307,10 @@ export class FileUploadService {
   /**
    * Проверяет размер и сигнатуру файла во временном хранилище.
    */
-  private async assertUploadedObject(payload: TFileUploadTicketPayload): Promise<void> {
+  private async assertUploadedObject(
+    payload: TFileUploadTicketPayload,
+    validateFull = true
+  ): Promise<void> {
     let contentLength: number | undefined;
 
     try {
@@ -319,6 +333,38 @@ export class FileUploadService {
 
     if (contentLength !== payload.size) {
       throw new ErrorCustom('Размер загруженного файла не совпадает с заявленным.', 400);
+    }
+
+    if (payload.uploadKind === 'gpx') {
+      const gpxResponse = await this.s3.send(
+        new GetObjectCommand({
+          Bucket: this.bucketName,
+          Key: payload.tempKey,
+          ...(validateFull ? {} : { Range: 'bytes=0-4095' }),
+        })
+      );
+
+      if (!validateFull) {
+        const gpxHeader = await gpxResponse.Body?.transformToByteArray();
+        if (!gpxHeader || !detectGpxHeader(gpxHeader)) {
+          throw new ErrorCustom('Загруженный файл не является GPX-треком.', 400);
+        }
+
+        return;
+      }
+
+      try {
+        const gpxText = await gpxResponse.Body?.transformToString();
+        const gpx = gpxText ? await parseGPX(gpxText) : null;
+
+        if (!gpx?.gpx?.trk?.[0]?.trkseg?.[0]?.trkpt?.length) {
+          throw new Error('Не найден трек GPX.');
+        }
+      } catch {
+        throw new ErrorCustom('Загруженный файл не является корректным GPX-треком.', 400);
+      }
+
+      return;
     }
 
     const isPdf = payload.uploadKind === 'pdf';
@@ -422,7 +468,7 @@ export class FileUploadService {
     }
 
     const payload = value as Partial<TFileUploadTicketPayload>;
-    const entities = IMAGE_UPLOAD_ENTITIES as readonly string[];
+    const entities = FILE_UPLOAD_ENTITIES as readonly string[];
     const kinds = FILE_UPLOAD_KINDS as readonly string[];
 
     return (
@@ -437,7 +483,9 @@ export class FileUploadService {
       (payload.scopeId === undefined || typeof payload.scopeId === 'string') &&
       typeof payload.tempKey === 'string' &&
       typeof payload.mime === 'string' &&
-      (payload.mime === PDF_MIME_TYPE || Object.hasOwn(IMAGE_MIME_TYPES, payload.mime)) &&
+      (payload.mime === PDF_MIME_TYPE ||
+        payload.mime === GPX_MIME_TYPE ||
+        Object.hasOwn(IMAGE_MIME_TYPES, payload.mime)) &&
       typeof payload.size === 'number' &&
       Number.isInteger(payload.size) &&
       typeof payload.expiresAt === 'number'
@@ -504,4 +552,11 @@ function detectImageMime(bytes: Uint8Array): TImageMime | null {
  */
 function detectPdfMime(bytes: Uint8Array): boolean {
   return Buffer.from(bytes).subarray(0, 1024).toString('latin1').includes('%PDF-');
+}
+
+/**
+ * Проверяет наличие корневого тега GPX в начале файла.
+ */
+function detectGpxHeader(bytes: Uint8Array): boolean {
+  return /<\s*gpx(?:\s|>)/i.test(Buffer.from(bytes).toString('utf8'));
 }

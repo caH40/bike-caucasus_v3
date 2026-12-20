@@ -1,6 +1,8 @@
 'use client';
 
 import { Controller, useForm } from 'react-hook-form';
+import { type FormEvent, useEffect } from 'react';
+import { toast } from 'sonner';
 
 import cn from 'classnames';
 
@@ -10,6 +12,7 @@ import BoxTextarea from '../../BoxTextarea/BoxTextarea';
 import { distanceSurfaceTypes } from '@/constants/championship';
 import { TextValidationService } from '@/libs/utils/text';
 import BlockUploadTrack from '../../BlockUploadTrack/BlockUploadTrack';
+import { useFileUpload } from '@/hooks/useFileUpload';
 import { useSubmitDistance } from './useSubmitDistance';
 import BoxSelectNew from '../../BoxSelect/BoxSelectNew';
 import Button from '../../Button/Button';
@@ -21,7 +24,6 @@ import type {
   TContainerDistanceFormsProps,
   TFormDistanceCreate,
 } from '@/types/index.interface';
-import { useEffect } from 'react';
 
 const textValidation = new TextValidationService();
 
@@ -35,6 +37,12 @@ export default function FormDistance({
 }: TContainerDistanceFormsProps) {
   const isEditForm = !!distance;
   const isLoading = useLoadingStore((state) => state.isLoading);
+  const { uploadFile: uploadTrackFile, isUploadingFiles: isUploadingTrack } = useFileUpload({
+    uploadKind: 'gpx',
+    entity: 'distance',
+    mode: isEditForm ? 'edit' : 'create',
+    scopeId: distance?.urlSlug,
+  });
 
   // Используем хук useForm из библиотеки react-hook-form для управления состоянием формы.
   const {
@@ -42,6 +50,7 @@ export default function FormDistance({
     handleSubmit, // Функция для обработки отправки формы.
     control, // Объект контроля для работы с динамическими полями (например, с массивами полей).
     reset, // Функция для сброса формы до значений по умолчанию.
+    setValue,
     formState: { errors }, // Объект состояния формы, содержащий ошибки валидации.
   } = useForm<TFormDistanceCreate>({
     mode: 'all', // Режим валидации: 'all' означает, что валидация будет происходить при каждом изменении любого из полей.
@@ -59,10 +68,25 @@ export default function FormDistance({
     postDistance,
     putDistance,
     isEditForm,
+    onSuccess: () => {
+      if (!isEditForm) {
+        setValue('trackGPXTicket', null);
+      }
+    },
   });
 
+  const onSubmitForm = (event: FormEvent<HTMLFormElement>) => {
+    if (isUploadingTrack) {
+      event.preventDefault();
+      toast.error('Дождитесь завершения загрузки GPX-файла.');
+      return;
+    }
+
+    return handleSubmit(onSubmit)(event);
+  };
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className={cn(styles.form)}>
+    <form onSubmit={onSubmitForm} className={cn(styles.form)}>
       <div className={styles.wrapper__block}>
         {/* Блок ввода Названия */}
         <BoxInput
@@ -114,19 +138,20 @@ export default function FormDistance({
         {/* Блок загрузки GPX трека*/}
         {!isEditForm && (
           <Controller
-            name={`trackGPXFile`}
+            name={`trackGPXTicket`}
             control={control}
             defaultValue={null}
             rules={{ required: t.trackGPXFile }}
             render={({ field }) => (
               <BlockUploadTrack
                 title={t.labels.trackGPXFile}
-                setTrack={field.onChange}
+                ticket={field.value ?? null}
+                setTicket={field.onChange}
+                uploadFile={uploadTrackFile}
                 isLoading={isLoading}
-                resetData={false}
                 isRequired={true}
                 value={t.not}
-                validationText={errors.trackGPXFile?.message || ''}
+                validationText={errors.trackGPXTicket?.message || ''}
                 tooltip={{ text: t.tooltips.track, id: 'track' }}
               />
             )}
@@ -138,7 +163,7 @@ export default function FormDistance({
           <Button
             name={isEditForm ? t.btn.save : t.btn.add}
             theme="green"
-            loading={isLoading}
+            loading={isLoading || isUploadingTrack}
           />
         </div>
       </div>

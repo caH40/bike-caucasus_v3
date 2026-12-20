@@ -4,14 +4,13 @@ import { DistanceModel } from '@/database/mongodb/Models/Distance';
 import { deserializeDistance } from '@/libs/utils/deserialization/distance';
 import { getCoordStart } from '@/libs/utils/track';
 import { parseGPX } from '@/libs/utils/parse-gpx';
-import { saveFile } from './save-file';
 import { getTrackStatsFromTrackData } from '@/libs/utils/track-data';
 import { parseGPXTrack } from '@/libs/utils/track-parse';
 import { distanceDto } from '@/dto/distance';
 import { ModeratorActionLogService } from './ModerationActionLog';
 
 // types
-import { TDistance, TTrackGPXObj } from '@/types/models.interface';
+import { TDistance } from '@/types/models.interface';
 import {
   DebugMeta,
   ServerResponse,
@@ -21,6 +20,8 @@ import {
 import { TDistanceDto } from '@/types/dto.types';
 import slugify from 'slugify';
 import { getNextSequenceValue } from './sequence';
+import { FileUploadService } from './FileUpload';
+import { Cloud } from './cloud';
 
 /**
  * Класс работы с дистанций для заездов чемпионата.
@@ -30,13 +31,10 @@ export class DistanceService {
   private handlerErrorDB;
   private entity: TServiceEntity;
 
-  private suffixTrackGpx: string;
-
   constructor() {
     this.errorLogger = errorLogger;
     this.handlerErrorDB = handlerErrorDB;
     this.entity = 'distance';
-    this.suffixTrackGpx = 'distance_track_gpx-';
   }
 
   /**
@@ -95,12 +93,38 @@ export class DistanceService {
     creatorId: string;
     serializedData: FormData;
   }): Promise<ServerResponse<null>> {
+    const cloud = new Cloud();
+    const promotedKeys: string[] = [];
+    const temporaryKeys: string[] = [];
+    let isSaved = false;
+
     try {
-      const { name, description, trackGPXFile, surfaceType, client } =
+      const { name, description, trackGPXTicket, surfaceType, client } =
         deserializeDistance(serializedData);
 
-      // Сохранение трека на облаке.
-      const { trackGPX } = await this.processTrackGPX(trackGPXFile);
+      if (!trackGPXTicket) {
+        throw new Error('Не передан upload-ticket для GPX-трека дистанции.');
+      }
+
+      const uploadService = new FileUploadService();
+      const trackUpload = await uploadService.promoteUpload({
+        ticket: trackGPXTicket,
+        userId: creatorId,
+        uploadKind: 'gpx',
+        entity: 'distance',
+        mode: 'create',
+      });
+
+      if (!trackUpload.ok || !trackUpload.data) {
+        throw new Error(trackUpload.message);
+      }
+
+      promotedKeys.push(trackUpload.data.finalKey);
+      temporaryKeys.push(trackUpload.data.tempKey);
+      const trackGPXUrl = trackUpload.data.url;
+      const gpxParsed = await parseGPX(trackGPXUrl);
+      const coordStart = getCoordStart(gpxParsed.gpx.trk[0].trkseg[0].trkpt[0]);
+      const trackGPX = { url: trackGPXUrl, coordStart };
 
       // GPX трек из облака.
       const trackData = await parseGPXTrack(trackGPX.url);
@@ -124,6 +148,8 @@ export class DistanceService {
         ...stats,
       });
 
+      isSaved = true;
+
       // Логирование действия.
       await ModeratorActionLogService.create({
         moderator: creatorId,
@@ -132,7 +158,7 @@ export class DistanceService {
           params: {
             name,
             description,
-            trackGPXFile,
+            trackGPXUrl,
             surfaceType,
           },
         },
@@ -142,12 +168,20 @@ export class DistanceService {
         client,
       });
 
+      await Promise.all(temporaryKeys.map((prefix) => cloud.deleteFile({ prefix })));
+
       return {
         data: null,
         ok: true,
         message: 'Данные дистанции успешно сохранены в БД',
       };
     } catch (error) {
+      if (!isSaved) {
+        await Promise.all(
+          promotedKeys.map((prefix) => cloud.deleteFile({ prefix }))
+        );
+      }
+
       this.errorLogger(error);
       return this.handlerErrorDB(error);
     }
@@ -214,28 +248,4 @@ export class DistanceService {
     }
   }
 
-  /**
-   * Обработка GPX трека.
-   */
-  private async processTrackGPX(
-    file: File,
-    oldUrl?: string
-  ): Promise<{ trackGPX: TTrackGPXObj; oldUrl?: string }> {
-    const trackGPXUrl = await saveFile({
-      file,
-      type: 'GPX',
-      suffix: this.suffixTrackGpx,
-    });
-
-    const gpxParsed = await parseGPX(trackGPXUrl);
-    const coordStart = getCoordStart(gpxParsed.gpx.trk[0].trkseg[0].trkpt[0]);
-
-    return {
-      trackGPX: {
-        url: trackGPXUrl,
-        coordStart,
-      },
-      oldUrl,
-    };
-  }
 }

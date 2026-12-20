@@ -10,7 +10,6 @@ import { Organizer as OrganizerModel } from '@/database/mongodb/Models/Organizer
 import { CategoriesModel } from '@/database/mongodb/Models/Categories';
 import { RaceModel } from '@/database/mongodb/Models/Race';
 
-import { saveFile } from './save-file';
 
 import { organizerSelect, parentChampionshipSelect } from '@/constants/populate';
 import { dtoChampionship, dtoToursAndSeries } from '@/dto/championship';
@@ -33,7 +32,6 @@ import type {
   TClientMeta,
   TGetChampUrlSlugParams,
   TGetParentChampionship,
-  TSaveFile,
   TServiceEntity,
   TStageDateDescription,
 } from '@/types/index.interface';
@@ -56,7 +54,6 @@ import { ImageUploadService } from './ImageUpload';
 export class ChampionshipService {
   private errorLogger;
   private handlerErrorDB;
-  private saveFile: (params: TSaveFile) => Promise<string>;  
   private getCurrentStatus: (props: {
     status: TChampionshipStatus;
     startDate: Date;
@@ -67,7 +64,6 @@ export class ChampionshipService {
   constructor() {
     this.errorLogger = errorLogger;
     this.handlerErrorDB = handlerErrorDB;
-    this.saveFile = saveFile;
     this.getCurrentStatus = getCurrentStatus;
     this.entity = 'championship';
   }

@@ -98,22 +98,6 @@ export type PropsBoxSelect = Omit<PropsBoxInput, 'type' | 'autoComplete'> & {
   options: { id: number; translation: string; name: string }[];
 };
 
-/**
- * Пропсы для Input загрузки файла трэка GPX.
- */
-export type PropsBoxInputFile = {
-  title?: string;
-  isLoading?: boolean;
-  setTrack: Dispatch<SetStateAction<File | null>>;
-  resetData: boolean; // Триггер сброса изображения.
-  value: string; // Режим редактирования Маршрута?
-  validationText?: string; // Текст если есть ошибка валидации, иначе ''
-  isRequired?: boolean; // Обязателен ли файл к загрузке.
-  needDelTrack?: boolean;
-  setNeedDelTrack?: Dispatch<SetStateAction<boolean>>;
-  tooltip?: { text: string; id: string };
-};
-
 export type PropsBoxSelectSimple = {
   state: string;
   setState: Dispatch<SetStateAction<string>>;
@@ -372,15 +356,6 @@ export type TLogsErrorParsed = Omit<TLogsErrorModel, 'createdAt' | 'updatedAt' |
 // };
 
 /**
- * Сохранение файла в облаке.
- */
-export type TSaveFile = {
-  file: File;
-  type: 'image' | 'GPX' | 'pdf';
-  suffix: string;
-};
-
-/**
  * Данные с клиента при создании/редактировании Маршрута.
  */
 export type TTrailCreateFromClient = {
@@ -399,8 +374,7 @@ export type TTrailCreateFromClient = {
   posterTicket?: string | null; // Подписанный upload-ticket нового постера.
   urlSlug?: string; // urlSlug редактируемого маршрута, если его нет, значит маршрут создаётся.
   blocks: TBlockInputInfo[]; // Блоки, содержащие текст и изображения.
-  track: File | null; // Трэк маршрута в GPX.
-  trackGPX?: string | undefined;
+  trackTicket?: string | null; // Подписанный upload-ticket нового GPX-трека.
   isEditing: boolean;
   client: TClientMeta;
 };
@@ -598,17 +572,6 @@ export type TCategoryAgeFromForm = {
   min: string; // Значение минимального возраста из формы (всегда приходит как строка).
   max: string; // Значение максимального возраста из формы (всегда приходит как строка).
   name: string; // Название категории (например, "М10-20").
-};
-
-export type TRaceForFormDeserialized = Omit<
-  TRace,
-  'trackGPX' | 'registeredRiders' | 'categories'
-> & {
-  trackGPXFile: File | null;
-  trackGPXUrl: string | null;
-  trackGPX?: TTrackGPXObj;
-  categoriesId: string; // _id пакета категорий в БД.
-  registeredRiders?: string[];
 };
 
 /**
@@ -1039,6 +1002,7 @@ export type TContainerDistanceFormsProps = {
 };
 export type TUseSubmitDistanceParams = Omit<TContainerDistanceFormsProps, 'distance'> & {
   isEditForm: boolean;
+  onSuccess?: () => void;
 };
 
 /**
@@ -1539,7 +1503,7 @@ export type TFormDistanceCreate = Pick<
   'name' | 'description' | 'isPublic' | 'surfaceType'
 > & {
   creator: string;
-  trackGPXFile: File | null; // Трэк маршрута в GPX.
+  trackGPXTicket?: string | null; // Подписанный upload-ticket GPX-трека.
   urlSlug?: string;
 };
 

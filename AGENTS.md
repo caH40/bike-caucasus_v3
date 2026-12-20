@@ -63,7 +63,7 @@ npm run migrate:auth        # перенос users -> Better Auth (нужен MO
 | UI-примитивы | `src/components/UI/*` | форма, инпуты, кнопки, модалки, меню, пагинация |
 | Таблицы | `src/components/Table/*` | TanStack Table: `<Name>Table` + `Containers/*` |
 | Иконки | `src/components/Icons/*` | свои SVG-иконки; импорт из `@/components/Icons` |
-| Файлы | `src/services/cloud.ts`, `src/services/save-file.ts` | VK Cloud S3 через AWS SDK |
+| Файлы | `src/services/cloud.ts`, `src/services/FileUpload.ts`, `src/actions/uploads.ts` | VK Cloud S3: прямая загрузка и очистка |
 | Платежи | `src/services/Payment.ts`, `YooKassaNotification.ts`, `SiteServiceSlotService.ts` | YooKassa + слоты |
 | Утилиты | `src/libs/utils/*`, `src/hooks/*`, `src/store/*` | сериализация форм, GPX, расчёты, zustand |
 | Документы | `src/documents/*` | доменная документация (вне lint) |
@@ -152,16 +152,14 @@ npm run migrate:auth        # перенос users -> Better Auth (нужен MO
 - Формы: `react-hook-form` или контролируемые инпуты; общий стиль — `UI/Forms`.
   Данные формы сериализуйте в `FormData` (`src/libs/utils/serialization/*`), на сервере —
   `deserialize*` (`libs/utils/deserialization/*`). Черновики — `hooks/local_storage/*`.
-- GPX (пока): `saveFile({ file, type, suffix })` (проверка MIME, VK Cloud, URL) —
-  не пишите свой S3-код; удаление — `Cloud.deleteFile/deleteFiles`. Лимит по умолчанию 7 МБ.
-  Новый хост изображений добавляйте в `next.config.mjs`.
-- Все изображения (обложки, логотипы, изображения блоков, аватар профиля) и PDF новости загружаются
-  напрямую из браузера в VK Cloud: `requestFileUpload` → presigned PUT → `confirmFileUpload` →
-  upload-ticket в форме → `FileUploadService.promoteUpload` при сохранении сущности. Используйте
-  `useFileUpload`/`useImageUpload` и `BlockUploadImage`/`BlockNewsTextAdd`/`BlockUploadLogoProfile`/
-  `BlockUploadFile`. Не передавайте файлы через `FormData` и `saveFile`. Лимиты: изображения — 15 МБ,
-  PDF — 20 МБ; общий временный префикс `trails/images/tmp/`, TTL 24 часа. EXIF не удаляется —
-  это принятый риск.
+- Все файлы (изображения, PDF новости, GPX маршрутов и дистанций) загружаются напрямую из браузера
+  в VK Cloud: `requestFileUpload` → presigned PUT → `confirmFileUpload` → upload-ticket в форме →
+  `FileUploadService.promoteUpload` при сохранении сущности. Используйте `useFileUpload`/
+  `useImageUpload`, `BlockUploadImage`/`BlockNewsTextAdd`/`BlockUploadLogoProfile`/`BlockUploadFile`/
+  `BlockUploadTrack`. Не передавайте бинарные файлы через `FormData`. Лимиты: изображения — 15 МБ,
+  PDF — 20 МБ, GPX — 25 МБ; общий временный префикс `trails/images/tmp/`, TTL 24 часа.
+  Удаление — `Cloud.deleteFile/deleteFiles`. EXIF не удаляется — это принятый риск. Новый хост
+  изображений добавляйте в `next.config.mjs`.
 - Публичный числовой id — `getNextSequenceValue('user' | 'news' | ...)`;
   `urlSlug` — `slugify(`${seq}-${title}`, { lower: true, strict: true })`.
 - Права на файлы/сущности не наследуйте из клиента — всё проверяйте на сервере.
@@ -268,8 +266,8 @@ npm run build      # нужен MONGODB; в отсутствие БД укажи
   `react-hooks/incompatible-library` — это не повод переписывать таблицы.
 - **Next 16:** не создавайте `middleware.ts`; используйте `proxy.ts`. Не забывайте `await`
   для `params`/`searchParams`.
-- **Server Actions: лимит 50 МБ** (`next.config.mjs`), но `saveFile` по умолчанию 7 МБ и
-  читает файл в память до проверки размера.
+- **Server Actions: лимит 50 МБ** (`next.config.mjs`) действует для текстовых `FormData`;
+  бинарные файлы загружаются в облако напрямую через presigned PUT.
 - **Модель `Race`:** поле `championship` в схеме объявлено с `ref: 'User'` (историческая
   ошибка) — не копируйте; при работе с populate проверяйте реальные ссылки.
 - **Публичные экшены с `idUserDB` в аргументах** используются для персонализации; для новых

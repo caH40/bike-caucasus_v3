@@ -6,9 +6,8 @@ import { TClientMeta, TFormDistanceCreate } from '@/types/index.interface';
  * @returns Сериализованные данные в формате FormData.
  */
 export function deserializeDistance(serializedFormData: FormData) {
-  const distance = {} as Omit<TFormDistanceCreate, 'trackGPXFile'> & {
+  const distance = {} as TFormDistanceCreate & {
     client: TClientMeta;
-    trackGPXFile: File;
   } & {
     [key: string]: any;
   };
@@ -52,7 +51,7 @@ export function deserializeDistance(serializedFormData: FormData) {
   }
 
   // Если данные из формы редактирования, то пропускается проверка.
-  if (!distance.isEditForm && !distance.trackGPXFile) {
+  if (!distance.isEditForm && !distance.trackGPXTicket) {
     throw new Error('Не получен GPX трек с клиента!');
   }
 

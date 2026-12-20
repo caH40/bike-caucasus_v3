@@ -1,16 +1,12 @@
-import { ResponseMetadata } from '@aws-sdk/types';
 import {
   DeleteObjectCommand,
   DeleteObjectCommandInput,
   ListObjectsCommand,
-  PutObjectCommand,
-  PutObjectCommandInput,
   S3Client,
   S3ClientConfig,
 } from '@aws-sdk/client-s3';
 
 import { CloudConfig } from '@/configs/clouds';
-import { convertBytesTo } from '@/libs/utils/handler-data';
 import { errorLogger } from '@/errors/error';
 import { ServerResponse } from '@/types/index.interface';
 
@@ -26,16 +22,11 @@ export class Cloud {
    
   private errorLogger: (error: unknown) => Promise<void>;
   private bucketName: string;
-  private endpointDomain: string;
 
-  maxSizeFileInMBytes: number;
-
-  constructor(cloudName: Clouds = 'vk', maxSizeFileInMBytes?: number) {
+  constructor(cloudName: Clouds = 'vk') {
     // Получение соответствующего конфигурацию для облака "cloudName".
     const cloudConfig = new CloudConfig();
     const config = cloudConfig.get(cloudName);
-    this.maxSizeFileInMBytes = maxSizeFileInMBytes || 7;
-
     if (!config) {
       throw new Error('Нет конфигурации для запрашиваемого облака');
     }
@@ -44,57 +35,6 @@ export class Cloud {
     this.s3 = new S3Client(this.config);
     this.errorLogger = errorLogger;
     this.bucketName = cloudConfig.bucketName;
-    this.endpointDomain = cloudConfig.endpointDomain;
-  }
-
-  /**
-   * Отправка файла на сохранение в облаке
-   * @param file сохраняемый файл в формате File
-   * @param fileName название файла с расширением, по умолчанию берется из входного параметра file
-   */
-  public async postFile({ file, fileName }: { file: File; fileName?: string }): Promise<
-    ServerResponse<{
-      responseCloud: ResponseMetadata;
-      file: { bucketName: string; endpointDomain: string };
-    }>
-  > {
-    if (!file) {
-      throw new Error('Не получен файл!');
-    }
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    // проверка на максимальный разрешенный размер загружаемого файла
-    const sizeFileInMBytes = convertBytesTo(file.size, 'mB');
-    if (sizeFileInMBytes > this.maxSizeFileInMBytes) {
-      throw new Error(`Размер файла не должен превышать ${this.maxSizeFileInMBytes} МБайт`);
-    }
-
-    //
-    const params: PutObjectCommandInput = {
-      Bucket: this.bucketName,
-      Body: buffer,
-      Key: fileName ?? file.name,
-      ContentType: file.type,
-      ACL: 'public-read', // Установка общедоступного доступа
-    };
-
-    const command = new PutObjectCommand(params);
-    const response = await this.s3.send(command);
-    return {
-      data: {
-        responseCloud: response.$metadata,
-        file: {
-          bucketName: this.bucketName,
-          endpointDomain: this.endpointDomain,
-        },
-      },
-      ok: true,
-      message: 'Ошибка при удалении файла из облака, смотри логи',
-    };
-
-    // при возникновении ошибки необходимо прервать выполнение функции,
-    // поэтому ошибка обрабатывается на верхнем уровне
   }
 
   /**
