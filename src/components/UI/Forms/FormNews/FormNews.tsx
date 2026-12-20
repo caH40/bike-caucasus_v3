@@ -10,6 +10,7 @@ import { useLoadingStore } from '@/store/loading';
 import { serializationNewsCreate } from '@/libs/utils/serialization/news';
 import { useLSNews, useLSNewsInit } from '@/hooks/local_storage/useLSNews';
 import { useImageUpload } from '@/hooks/useImageUpload';
+import { useFileUpload } from '@/hooks/useFileUpload';
 import BlockUploadImage from '../../BlockUploadImage/BlockUploadImage';
 import BlockNewsTextAdd from '../../BlockTextNewsAdd/BlockNewsTextAdd';
 import Button from '../../Button/Button';
@@ -61,8 +62,8 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
   );
   // Подписанный upload-ticket нового постера, загруженного напрямую в облако.
   const [posterTicket, setPosterTicket] = useState<string | null>(null);
-  // Протокол или другой файл в формате pdf.
-  const [filePdf, setFilePdf] = useState<File | null>(null);
+  // Подписанный upload-ticket нового PDF-файла.
+  const [filePdfTicket, setFilePdfTicket] = useState<string | null>(null);
   // Триггер очистки форм и Локального хранилища.
   const [resetData, setResetData] = useState<boolean>(false);
 
@@ -72,6 +73,12 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
   const setLoading = useLoadingStore((state) => state.setLoading);
 
   const { uploadImage, isUploadingImages } = useImageUpload({
+    entity: 'news',
+    mode: newsForEdit ? 'edit' : 'create',
+    scopeId: newsForEdit?.urlSlug,
+  });
+  const { uploadFile: uploadPdfFile, isUploadingFiles: isUploadingPdf } = useFileUpload({
+    uploadKind: 'pdf',
     entity: 'news',
     mode: newsForEdit ? 'edit' : 'create',
     scopeId: newsForEdit?.urlSlug,
@@ -104,7 +111,7 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (isUploadingImages) {
+    if (isUploadingImages || isUploadingPdf) {
       toast.error('Дождитесь завершения загрузки изображений.');
       return;
     }
@@ -134,7 +141,7 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
       important,
       posterTicket,
       urlSlug: newsForEdit?.urlSlug,
-      filePdf,
+      filePdfTicket,
       client: {
         location,
         deviceInfo,
@@ -160,6 +167,7 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
       setSubTitle('');
       setHashtags('');
       setPosterTicket(null);
+      setFilePdfTicket(null);
       setResetData(true);
       setPosterUrl(null);
       toast.success(response.message);
@@ -231,10 +239,11 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
       {/* Блок загрузки Трэка маршрута в формате GPX */}
       <BlockUploadFile
         title={'Загрузка PDF файла:'}
-        setFile={setFilePdf}
-        resetData={resetData}
+        setTicket={setFilePdfTicket}
+        uploadFile={uploadPdfFile}
         isEditing={!!newsForEdit}
         accept={'.pdf'}
+        isLoading={isLoading}
       />
 
       {/* Блок добавления текста и изображения новости */}
@@ -254,7 +263,7 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
         <Button
           name="Опубликовать"
           theme="green"
-          loading={isLoading || isUploadingImages}
+          loading={isLoading || isUploadingImages || isUploadingPdf}
         />
       </div>
     </form>

@@ -416,7 +416,7 @@ export type TNewsCreateFromClient = {
   posterTicket?: string | null; // Подписанный upload-ticket нового постера.
   urlSlug?: string; // urlSlug редактируемой новости, если его нет, значит новость создаётся.
   important: boolean; // important Важная новость?
-  filePdf?: File | null; // Протокол или другой файл в формате pdf.
+  filePdfTicket?: string | null; // Подписанный upload-ticket PDF-файла.
   client?: {
     deviceInfo?: TDeviceInfo;
     location?: TLocationInfo;

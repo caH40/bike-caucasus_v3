@@ -5,11 +5,13 @@ import { isValidObjectId } from 'mongoose';
 import { Organizer as OrganizerModel } from '@/database/mongodb/Models/Organizer';
 import { errorLogger } from '@/errors/error';
 import { getServerSession } from '@/lib/auth-session';
-import { ImageUploadService } from '@/services/ImageUpload';
+import { getFileFinalPrefix } from '@/constants/uploads';
+import { FileUploadService } from '@/services/FileUpload';
 import { PermissionsService } from '@/services/Permissions';
 import { handlerErrorDB } from '@/services/mongodb/error';
 
 import type { TImageUploadEntity } from '@/constants/images';
+import type { TFileUploadKind } from '@/constants/uploads';
 import type { ServerResponse } from '@/types/index.interface';
 import type {
   TImageUploadGrant,
@@ -18,7 +20,7 @@ import type {
 } from '@/types/image-upload';
 
 /**
- * Проверяет права пользователя на загрузку изображения для сущности.
+ * Проверяет права пользователя на загрузку файла для сущности.
  */
 async function getUploadUserId({
   entity,
@@ -41,7 +43,7 @@ async function getUploadUserId({
     permissions.includes(permission) || permissions.includes('all');
 
   if (mode !== 'create' && mode !== 'edit') {
-    throw new Error('Некорректный сценарий загрузки изображения.');
+    throw new Error('Некорректный сценарий загрузки файла.');
   }
 
   if (mode === 'edit' && !scopeId) {
@@ -129,22 +131,24 @@ async function getUploadUserId({
       break;
 
     default:
-      throw new Error('Некорректный тип сущности для загрузки изображения.');
+      throw new Error('Некорректный тип сущности для загрузки файла.');
   }
 
   return userId;
 }
 
 /**
- * Запрашивает разрешение на прямую загрузку изображения в облако.
+ * Запрашивает разрешение на прямую загрузку файла в облако.
  */
-export async function requestImageUpload({
+export async function requestFileUpload({
+  uploadKind,
   entity,
   mode,
   scopeId,
   contentType,
   size,
 }: {
+  uploadKind: TFileUploadKind;
   entity: TImageUploadEntity;
   mode: TImageUploadMode;
   scopeId?: string;
@@ -152,11 +156,16 @@ export async function requestImageUpload({
   size: number;
 }): Promise<ServerResponse<TImageUploadGrant>> {
   try {
+    if (!getFileFinalPrefix(uploadKind, entity)) {
+      throw new Error('Загрузка этого вида файла для сущности не поддерживается.');
+    }
+
     const userId = await getUploadUserId({ entity, mode, scopeId });
-    const uploadService = new ImageUploadService();
+    const uploadService = new FileUploadService();
 
     return await uploadService.createUpload({
       userId,
+      uploadKind,
       entity,
       mode,
       scopeId,
@@ -170,9 +179,9 @@ export async function requestImageUpload({
 }
 
 /**
- * Подтверждает, что изображение действительно загружено в облако.
+ * Подтверждает, что файл действительно загружен в облако.
  */
-export async function confirmImageUpload({
+export async function confirmFileUpload({
   ticket,
 }: {
   ticket: string;
@@ -185,7 +194,7 @@ export async function confirmImageUpload({
       throw new Error('Нет авторизации, нет idDB!');
     }
 
-    const uploadService = new ImageUploadService();
+    const uploadService = new FileUploadService();
 
     return await uploadService.completeUpload({ ticket, userId });
   } catch (error) {

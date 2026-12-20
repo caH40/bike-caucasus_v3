@@ -11,13 +11,12 @@ import { News as NewsModel } from '@/Models/News';
 import { serviceGetInteractiveToDto, dtoNewsGetOne } from '@/dto/news';
 import { errorLogger } from '@/errors/error';
 import { millisecondsIn3Days } from '@/constants/date';
-import { saveFile } from './save-file';
 import { ErrorCustom } from './Error';
 import { getCurrentDocsOnPage } from '@/libs/utils/pagination';
 import { Comment as CommentModel } from '@/database/mongodb/Models/Comment';
 import { fileNameFormUrl } from '@/constants/regex';
 import { ModeratorActionLogService } from './ModerationActionLog';
-import { ImageUploadService } from './ImageUpload';
+import { FileUploadService } from './FileUpload';
 
 // types
 import type { TNews } from '@/types/models.interface';
@@ -26,7 +25,6 @@ import type {
   ServerResponse,
   TClientMeta,
   TBlockInputInfo,
-  TSaveFile,
   TServiceEntity,
 } from '@/types/index.interface';
 import type { TAuthor, TNewsGetOneDto, TNewsInteractiveDto } from '@/types/dto.types';
@@ -60,12 +58,10 @@ function getNewsBlockForSave(block: TBlockInputInfo, image: string | null): TNew
  */
 export class News {
   private errorLogger: (error: unknown, debugMeta?: DebugMeta) => Promise<void>;
-  private saveFile: (params: TSaveFile) => Promise<string>;  
   private entity: TServiceEntity;
 
   constructor() {
     this.errorLogger = errorLogger;
-    this.saveFile = saveFile;
     this.entity = 'news';
   }
 
@@ -93,8 +89,7 @@ export class News {
       const title = `${sequenceValue}-${news.title}`;
       const urlSlug = slugify(title, { lower: true, strict: true });
 
-      const suffix = `news_${urlSlug}`;
-      const uploadService = new ImageUploadService();
+      const uploadService = new FileUploadService();
       const usedTickets = new Set<string>();
       const posterTicket = news.posterTicket;
 
@@ -105,6 +100,7 @@ export class News {
       const posterUpload = await uploadService.promoteUpload({
         ticket: posterTicket,
         userId: author,
+        uploadKind: 'image',
         entity: 'news',
         mode: 'create',
       });
@@ -119,13 +115,27 @@ export class News {
       const poster = posterUpload.data.url;
 
       let filePdf;
-      if (news.filePdf) {
-        // Сохранение pdf для Постера новости.
-        filePdf = await this.saveFile({
-          file: news.filePdf as File,
-          type: 'pdf',
-          suffix: `${suffix}_pdf-`,
+      if (news.filePdfTicket) {
+        if (usedTickets.has(news.filePdfTicket)) {
+          throw new Error('Один upload-ticket передан для нескольких файлов.');
+        }
+
+        const pdfUpload = await uploadService.promoteUpload({
+          ticket: news.filePdfTicket,
+          userId: author,
+          uploadKind: 'pdf',
+          entity: 'news',
+          mode: 'create',
         });
+
+        if (!pdfUpload.ok || !pdfUpload.data) {
+          throw new Error(pdfUpload.message);
+        }
+
+        usedTickets.add(news.filePdfTicket);
+        promotedKeys.push(pdfUpload.data.finalKey);
+        temporaryKeys.push(pdfUpload.data.tempKey);
+        filePdf = pdfUpload.data.url;
       }
 
       // Сохранение изображений из текстовых блоков.
@@ -142,6 +152,7 @@ export class News {
           const blockUpload = await uploadService.promoteUpload({
             ticket: block.imageTicket,
             userId: author,
+            uploadKind: 'image',
             entity: 'news',
             mode: 'create',
           });
@@ -249,31 +260,16 @@ export class News {
         throw new Error(`Не найдена новость с urlSlug:${urlSlug} для редактирования!`);
       }
 
-      const suffixForFilesNews = `news_${urlSlug}`;
-
-      let filePdf;
-      // Если существует filePdf, значит он изменялся в процессе редактирования.
-      if (news.filePdf) {
-        // Сохранение pdf для новости.
-        filePdf = await this.saveFile({
-          file: news.filePdf as File,
-          type: 'pdf',
-          suffix: `${suffixForFilesNews}_pdf-`,
-        });
-
-        if (newsDB.filePdf) {
-          obsoleteFileUrls.push(newsDB.filePdf);
-        }
-      }
-
-      const uploadService = new ImageUploadService();
+      const uploadService = new FileUploadService();
       const usedTickets = new Set<string>();
+      let filePdf;
       let newPosterUrl = '';
 
       if (news.posterTicket) {
         const posterUpload = await uploadService.promoteUpload({
           ticket: news.posterTicket,
           userId: moderator,
+          uploadKind: 'image',
           entity: 'news',
           mode: 'edit',
           scopeId: urlSlug,
@@ -290,6 +286,35 @@ export class News {
 
         if (newsDB.poster) {
           obsoleteFileUrls.push(newsDB.poster);
+        }
+      }
+
+      // Если существует upload-ticket, значит PDF был заменён при редактировании.
+      if (news.filePdfTicket) {
+        if (usedTickets.has(news.filePdfTicket)) {
+          throw new Error('Один upload-ticket передан для нескольких файлов.');
+        }
+
+        const pdfUpload = await uploadService.promoteUpload({
+          ticket: news.filePdfTicket,
+          userId: moderator,
+          uploadKind: 'pdf',
+          entity: 'news',
+          mode: 'edit',
+          scopeId: urlSlug,
+        });
+
+        if (!pdfUpload.ok || !pdfUpload.data) {
+          throw new Error(pdfUpload.message);
+        }
+
+        usedTickets.add(news.filePdfTicket);
+        promotedKeys.push(pdfUpload.data.finalKey);
+        temporaryKeys.push(pdfUpload.data.tempKey);
+        filePdf = pdfUpload.data.url;
+
+        if (newsDB.filePdf) {
+          obsoleteFileUrls.push(newsDB.filePdf);
         }
       }
 
@@ -312,6 +337,7 @@ export class News {
           const blockUpload = await uploadService.promoteUpload({
             ticket: block.imageTicket,
             userId: moderator,
+            uploadKind: 'image',
             entity: 'news',
             mode: 'edit',
             scopeId: urlSlug,

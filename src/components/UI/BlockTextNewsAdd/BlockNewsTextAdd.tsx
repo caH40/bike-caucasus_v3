@@ -17,7 +17,7 @@ import styles from './BlockNewsTextAdd.module.css';
 import ModalSimple from '../Modal/ModalInput';
 import Button from '../Button/Button';
 import BoxInputSimple from '../BoxInput/BoxInputSimple';
-import { validateImageFile } from '@/libs/utils/image-upload';
+import { validateImageFile } from '@/libs/utils/file-upload';
 import type { TBlockInputInfo } from '@/types/index.interface';
 
 type Props = {

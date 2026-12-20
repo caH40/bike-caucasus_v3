@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import CheckboxRounded from '../CheckboxRounded/CheckboxRounded';
 import InputFile from '../InputFile/InputFile';
 import { blurBase64 } from '@/libs/image';
-import { validateImageFile } from '@/libs/utils/image-upload';
+import { validateImageFile } from '@/libs/utils/file-upload';
 import type { TUserDto } from '@/types/dto.types';
 import styles from './BlockUploadLogoProfile.module.css';
 

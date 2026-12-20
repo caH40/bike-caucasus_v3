@@ -1,14 +1,12 @@
 'use client';
 
-import { useRef, useState } from 'react';
-
-import { uploadImageFile } from '@/libs/utils/image-upload';
+import { useFileUpload } from '@/hooks/useFileUpload';
 
 import type { TImageUploadEntity } from '@/constants/images';
 import type { TImageUploadMode } from '@/types/image-upload';
 
 /**
- * Общая логика прямой загрузки изображений для форм модерации.
+ * Обёртка общей загрузки файлов для изображений.
  */
 export function useImageUpload({
   entity,
@@ -19,20 +17,15 @@ export function useImageUpload({
   mode: TImageUploadMode;
   scopeId?: string;
 }) {
-  const [isUploadingImages, setIsUploadingImages] = useState(false);
-  const activeUploadsRef = useRef(0);
+  const { uploadFile, isUploadingFiles } = useFileUpload({
+    uploadKind: 'image',
+    entity,
+    mode,
+    scopeId,
+  });
 
-  const uploadImage = async (file: File): Promise<string> => {
-    activeUploadsRef.current += 1;
-    setIsUploadingImages(true);
-
-    try {
-      return await uploadImageFile({ file, entity, mode, scopeId });
-    } finally {
-      activeUploadsRef.current = Math.max(activeUploadsRef.current - 1, 0);
-      setIsUploadingImages(activeUploadsRef.current > 0);
-    }
+  return {
+    uploadImage: uploadFile,
+    isUploadingImages: isUploadingFiles,
   };
-
-  return { uploadImage, isUploadingImages };
 }

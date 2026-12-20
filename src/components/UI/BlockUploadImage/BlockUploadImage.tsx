@@ -2,7 +2,7 @@ import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import cn from 'classnames/bind';
 import { toast } from 'sonner';
 
-import { validateImageFile } from '@/libs/utils/image-upload';
+import { validateImageFile } from '@/libs/utils/file-upload';
 import InputFileIcon from '../InputFile/InputFileIcon';
 import ButtonClose from '../ButtonClose/ButtonClose';
 import IconInfo from '@/components/Icons/IconInfo';

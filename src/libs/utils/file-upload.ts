@@ -1,6 +1,6 @@
 'use client';
 
-import { confirmImageUpload, requestImageUpload } from '@/actions/images';
+import { confirmFileUpload, requestFileUpload } from '@/actions/uploads';
 import {
   normalizeImageMime,
   IMAGE_MAX_SIZE_BYTES,
@@ -8,6 +8,11 @@ import {
   type TImageMime,
   type TImageUploadEntity,
 } from '@/constants/images';
+import {
+  PDF_MIME_TYPE,
+  PDF_MAX_SIZE_BYTES,
+  type TFileUploadKind,
+} from '@/constants/uploads';
 
 import type { TImageUploadMode } from '@/types/image-upload';
 
@@ -38,30 +43,59 @@ export function validateImageFile(file: File): string | null {
 }
 
 /**
- * Загружает изображение напрямую в облако и возвращает upload-ticket.
+ * Проверяет PDF перед прямой загрузкой в облако.
  */
-export async function uploadImageFile({
+export function validatePdfFile(file: File): string | null {
+  if (file.type !== PDF_MIME_TYPE && !file.name.toLowerCase().endsWith('.pdf')) {
+    return 'Поддерживаются только PDF-файлы.';
+  }
+
+  if (file.size <= 0) {
+    return 'Файл пуст.';
+  }
+
+  if (file.size > PDF_MAX_SIZE_BYTES) {
+    return 'Размер PDF-файла не должен превышать 20 МБ.';
+  }
+
+  return null;
+}
+
+/**
+ * Проверяет файл перед прямой загрузкой в облако по виду файла.
+ */
+export function validateUploadFile(file: File, uploadKind: TFileUploadKind): string | null {
+  return uploadKind === 'pdf' ? validatePdfFile(file) : validateImageFile(file);
+}
+
+/**
+ * Загружает файл напрямую в облако и возвращает upload-ticket.
+ */
+export async function uploadFile({
   file,
+  uploadKind,
   entity,
   mode,
   scopeId,
 }: {
   file: File;
+  uploadKind: TFileUploadKind;
   entity: TImageUploadEntity;
   mode: TImageUploadMode;
   scopeId?: string;
 }): Promise<string> {
-  const validationError = validateImageFile(file);
+  const validationError = validateUploadFile(file, uploadKind);
   if (validationError) {
     throw new Error(validationError);
   }
 
-  const mime = getImageMime(file);
+  const mime = uploadKind === 'pdf' ? PDF_MIME_TYPE : getImageMime(file);
   if (!mime) {
-    throw new Error('Не удалось определить формат изображения.');
+    throw new Error('Не удалось определить формат файла.');
   }
 
-  const grantResponse = await requestImageUpload({
+  const grantResponse = await requestFileUpload({
+    uploadKind,
     entity,
     mode,
     scopeId,
@@ -79,12 +113,29 @@ export async function uploadImageFile({
 
   await uploadToCloud(uploadUrl, fileForUpload, headers);
 
-  const confirmation = await confirmImageUpload({ ticket });
+  const confirmation = await confirmFileUpload({ ticket });
   if (!confirmation.ok || !confirmation.data) {
     throw new Error(confirmation.message);
   }
 
   return confirmation.data.ticket;
+}
+
+/**
+ * Загружает изображение напрямую в облако и возвращает upload-ticket.
+ */
+export async function uploadImageFile({
+  file,
+  entity,
+  mode,
+  scopeId,
+}: {
+  file: File;
+  entity: TImageUploadEntity;
+  mode: TImageUploadMode;
+  scopeId?: string;
+}): Promise<string> {
+  return uploadFile({ file, uploadKind: 'image', entity, mode, scopeId });
 }
 
 /**
@@ -112,10 +163,10 @@ function uploadToCloud(
         return;
       }
 
-      reject(new Error(`Не удалось загрузить изображение в облако (HTTP ${xhr.status}).`));
+      reject(new Error(`Не удалось загрузить файл в облако (HTTP ${xhr.status}).`));
     };
-    xhr.onerror = () => reject(new Error('Сетевая ошибка при загрузке изображения в облако.'));
-    xhr.ontimeout = () => reject(new Error('Превышено время загрузки изображения в облако.'));
+    xhr.onerror = () => reject(new Error('Сетевая ошибка при загрузке файла в облако.'));
+    xhr.ontimeout = () => reject(new Error('Превышено время загрузки файла в облако.'));
 
     xhr.send(file);
   });

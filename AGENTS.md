@@ -152,15 +152,16 @@ npm run migrate:auth        # перенос users -> Better Auth (нужен MO
 - Формы: `react-hook-form` или контролируемые инпуты; общий стиль — `UI/Forms`.
   Данные формы сериализуйте в `FormData` (`src/libs/utils/serialization/*`), на сервере —
   `deserialize*` (`libs/utils/deserialization/*`). Черновики — `hooks/local_storage/*`.
-- Обычные файлы (GPX, PDF): `saveFile({ file, type, suffix })` (проверка MIME, VK Cloud, URL) —
+- GPX (пока): `saveFile({ file, type, suffix })` (проверка MIME, VK Cloud, URL) —
   не пишите свой S3-код; удаление — `Cloud.deleteFile/deleteFiles`. Лимит по умолчанию 7 МБ.
   Новый хост изображений добавляйте в `next.config.mjs`.
-- Все изображения (обложки, логотипы, изображения блоков, аватар профиля) загружаются напрямую из
-  браузера в VK Cloud: `requestImageUpload` → presigned PUT → `confirmImageUpload` → upload-ticket
-  в форме → `ImageUploadService.promoteUpload` при сохранении сущности. Используйте
-  `useImageUpload` и `BlockUploadImage`/`BlockNewsTextAdd`/`BlockUploadLogoProfile`. Не передавайте
-  изображения через `FormData` и `saveFile`. Лимит — 15 МБ; общий временный префикс
-  `trails/images/tmp/`, TTL 24 часа. EXIF не удаляется — это принятый риск.
+- Все изображения (обложки, логотипы, изображения блоков, аватар профиля) и PDF новости загружаются
+  напрямую из браузера в VK Cloud: `requestFileUpload` → presigned PUT → `confirmFileUpload` →
+  upload-ticket в форме → `FileUploadService.promoteUpload` при сохранении сущности. Используйте
+  `useFileUpload`/`useImageUpload` и `BlockUploadImage`/`BlockNewsTextAdd`/`BlockUploadLogoProfile`/
+  `BlockUploadFile`. Не передавайте файлы через `FormData` и `saveFile`. Лимиты: изображения — 15 МБ,
+  PDF — 20 МБ; общий временный префикс `trails/images/tmp/`, TTL 24 часа. EXIF не удаляется —
+  это принятый риск.
 - Публичный числовой id — `getNextSequenceValue('user' | 'news' | ...)`;
   `urlSlug` — `slugify(`${seq}-${title}`, { lower: true, strict: true })`.
 - Права на файлы/сущности не наследуйте из клиента — всё проверяйте на сервере.

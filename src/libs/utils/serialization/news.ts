@@ -12,7 +12,7 @@ export function serializationNewsCreate({
   important,
   posterTicket,
   urlSlug,
-  filePdf,
+  filePdfTicket,
   client,
 }: TNewsCreateFromClient): FormData {
   const formData = new FormData();
@@ -26,8 +26,8 @@ export function serializationNewsCreate({
   if (urlSlug) {
     formData.set('urlSlug', urlSlug);
   }
-  if (filePdf) {
-    formData.set('filePdf', filePdf);
+  if (filePdfTicket) {
+    formData.set('filePdfTicket', filePdfTicket);
   }
   if (client) {
     formData.set('client', JSON.stringify(client));
