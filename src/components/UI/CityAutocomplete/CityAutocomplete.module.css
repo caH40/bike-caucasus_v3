@@ -1,0 +1,114 @@
+.wrapper {
+  width: 100%;
+}
+
+.label {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 5px;
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--main-color-muted);
+}
+
+.validate {
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--error);
+  letter-spacing: 0;
+}
+
+.relative {
+  position: relative;
+}
+
+.input {
+  width: 100%;
+  height: 34px;
+  padding: 0.6rem 1rem;
+  font-family: inherit;
+  color: inherit;
+  background-color: var(--white-12);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.input:focus {
+  box-shadow: 0 0 5px 4px var(--btn-bg-hover);
+  outline: none;
+}
+
+.input:disabled {
+  background-color: var(--loading);
+  color: var(--gray);
+  cursor: default;
+}
+
+.hasError {
+  border-color: var(--error);
+}
+
+.dropdown {
+  position: fixed;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--green-dark);
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0.55rem 0.7rem;
+  color: var(--main-color);
+  border-radius: 0.35rem;
+  cursor: pointer;
+}
+
+.option:hover,
+.optionActive {
+  background-color: var(--white-12);
+}
+
+.optionTitle {
+  font-size: 0.95rem;
+}
+
+.optionSubtitle {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--main-color-muted);
+}
+
+.status {
+  padding: 0.65rem 0.7rem;
+  font-size: 0.9rem;
+  color: var(--main-color-muted);
+}
+
+.error {
+  color: var(--error);
+}
+
+.selected {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--main-color-muted);
+}

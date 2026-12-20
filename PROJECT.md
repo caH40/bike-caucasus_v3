@@ -81,6 +81,9 @@ react-icons, emoji-picker-react.
 | `NEXT_PUBLIC_SERVER_FRONT` | `meta/*`, `sitemap.ts`, `robots.ts`, письма, ссылки | канонический URL сайта (fallback — `https://bike-caucasus.ru`) |
 | `BETTER_AUTH_URL` (fallback `NEXTAUTH_URL`), `BETTER_AUTH_SECRET` (fallback `NEXTAUTH_SECRET`) | `src/lib/auth.ts` | базовый URL и секрет подписи сессий Better Auth |
 | `YANDEX_CLIENT_ID`, `YANDEX_CLIENT_SECRET` | `src/app/api/auth/[...nextauth]/auth-options.ts` | вход через Yandex ID |
+| `YANDEX_SUGGEST_API_KEY` | `src/services/City.ts` | подсказки населённых пунктов (Yandex Geosuggest API) |
+| `YANDEX_GEOCODER_API_KEY` | `src/services/City.ts` | координаты и административные данные выбранного города (Yandex Geocoder API) |
+| `YANDEX_API_REFERER` (необязательно) | `src/services/City.ts` | разрешённый домен для HTTP Referer при серверных запросах к Yandex; fallback — `NEXT_PUBLIC_SERVER_FRONT` |
 | `VK_CLIENT_ID`, `VK_CLIENT_SECRET` | там же | вход через VK ID |
 | `VK_AWS_CLOUD_ACCESS_ID`, `VK_AWS_CLOUD_SECRET_ID`, `VK_AWS_REGION`, `VK_AWS_ENDPOINT`, `VK_AWS_BUCKET_NAME`, `VK_AWS_ENDPOINT_DOMAIN` | `src/configs/environment.ts` | S3-совместимое хранилище VK Cloud |
 | `FILE_UPLOAD_SECRET` (необязательно; поддерживаются прежние `IMAGE_UPLOAD_SECRET`/`TRAIL_IMAGE_UPLOAD_SECRET`) | `src/services/FileUpload.ts` | секрет подписи upload-ticket файлов; fallback — `BETTER_AUTH_SECRET`/`NEXTAUTH_SECRET` |
@@ -185,6 +188,9 @@ Client Component ('use client', ~200 файлов)
   Кастомные `/api/auth/registration`, `/api/auth/confirm-email/[id]`, `/api/auth/reset-password`,
   `/api/auth/check-request-password`, `/api/auth/create-new-password` сохранены и работают через
   `auth.api.*` + legacy-коллекции `UserConfirm`/`PasswordReset` для писем до миграции.
+- **Города:** `/api/geo/cities?query=...` — подсказки Yandex Geosuggest, `/api/geo/cities?uri=...`
+  — координаты и регион выбранного населённого пункта через Yandex Geocoder. Маршрут требует
+  авторизацию; ключи API используются только на сервере, ответы кэшируются в памяти процесса.
 - **Миграция пользователей:** `npm run migrate:auth` (`scripts/migrate-better-auth.ts`) — переносит
   `users` в Better Auth (email, bcrypt-хеши, провайдеры), проставляет `users.authUserId`.
   Идемпотентный скрипт.
@@ -305,7 +311,7 @@ public/images/    иконки/OG-картинки
 
 | Модель | Назначение | Ключевые связи/поля |
 | --- | --- | --- |
-| `User` | аккаунт | `id` (числовой), `credentials`, `provider`, `email`, `role` → Role, `person`, `team`, `social`, `imageFromProvider` |
+| `User` | аккаунт | `id` (числовой), `credentials`, `provider`, `email`, `role` → Role, `person`, `team`, `social`, `imageFromProvider`; `city` — отображаемое название, `cityData` — выбранный через Yandex населённый пункт (регион, координаты, URI) |
 | `Role` | роль | `name`, `permissions[]` |
 | `Permission` | справочник разрешений | `name`, `description` |
 | `Counter` | генерация публичных числовых id | `name`, `sequenceValue` |

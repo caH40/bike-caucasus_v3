@@ -22,7 +22,7 @@ export function dtoGetUser(user: Omit<IUserModel, 'role'> & { role: TRoleModel }
  */
 export function dtoGetUserPublic(user: TUserDto, ageCategory: string | null): TUserDtoPublic {
    
-  const { email, phone, ...userDto } = {
+  const { email, phone, cityData: _cityData, ...userDto } = {
     ...user,
     provider: user.provider?.name
       ? {

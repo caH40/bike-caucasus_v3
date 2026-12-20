@@ -4,6 +4,7 @@ import { handlerDateForm } from '@/libs/utils/date';
 import { Cloud } from './cloud';
 import { fileNameFormUrl } from '@/constants/regex';
 import { ImageUploadService } from './ImageUpload';
+import { parseCityData } from './City';
 import { User } from '@/database/mongodb/Models/User';
 import { handlerErrorDB } from './mongodb/error';
 import { getCategoryAgeProfile } from '@/libs/utils/age-category';
@@ -199,6 +200,8 @@ export class UserService {
         profile[key] = value;
       }
 
+      const cityData = parseCityData(profile.cityData);
+
       // Выброс ошибки, если отсутствует идентификатор пользователя в профиле.
       if (!profile.id) {
         throw new Error('Нет id пользователя');
@@ -247,7 +250,8 @@ export class UserService {
         'person.birthday': birthday,
         'person.gender': profile.gender,
         'person.bio': profile.bio,
-        city: profile.city,
+        city: cityData?.locality ?? profile.city,
+        cityData: cityData ?? null,
         imageFromProvider: profile.imageFromProvider === 'true',
       };
 

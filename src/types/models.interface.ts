@@ -1,4 +1,5 @@
 import mongoose, { Document, ObjectId, Types } from 'mongoose';
+import type { TCityData } from './city';
 import {
   DebugMeta,
   TAwardedProtocols,
@@ -40,6 +41,7 @@ export type IUserModel = {
   imageFromProvider: boolean;
   person: TPerson;
   city?: string;
+  cityData?: TCityData | null;
   phone?: string;
   team?: {
     id: number; // id номер, присваиваемый автоматически при регистрации

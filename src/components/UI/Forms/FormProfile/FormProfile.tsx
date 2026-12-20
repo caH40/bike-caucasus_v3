@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { SubmitHandler, useForm } from 'react-hook-form';
+import { Controller, SubmitHandler, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { useAppSession } from '@/hooks/useAppSession';
 
@@ -9,7 +9,6 @@ import BoxInput from '../../BoxInput/BoxInput';
 import Wrapper from '../../../Wrapper/Wrapper';
 import {
   validateBirthday,
-  validateCity,
   validateFirstName,
   validateLastName,
   validatePatronymic,
@@ -26,6 +25,8 @@ import { useImageUpload } from '@/hooks/useImageUpload';
 import styles from '../Form.module.css';
 import BoxSelectNew from '../../BoxSelect/BoxSelectNew';
 import { genderOptions } from '@/constants/other';
+import CityAutocomplete from '../../CityAutocomplete/CityAutocomplete';
+import type { TCityData } from '@/types/city';
 
 type Props = {
   formData: TUserDto;
@@ -45,6 +46,11 @@ export default function FormProfile({ formData, putProfile, idUser }: Props) {
   const [imageFromProvider, setImageFromProvider] = useState<boolean>(
     !!formData.imageFromProvider
   );
+  const [cityData, setCityData] = useState<TCityData | null>(formData.cityData ?? null);
+  const [savedCity, setSavedCity] = useState({
+    city: formData.city ?? '',
+    cityData: formData.cityData ?? null,
+  });
   const [imageTicket, setImageTicket] = useState<string | null>(null);
   const { uploadImage, isUploadingImages } = useImageUpload({
     entity: 'profile',
@@ -56,6 +62,9 @@ export default function FormProfile({ formData, putProfile, idUser }: Props) {
   const {
     register,
     handleSubmit,
+    control,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<TFormProfile>({ mode: 'all' });
 
@@ -75,14 +84,25 @@ export default function FormProfile({ formData, putProfile, idUser }: Props) {
     dataToForm.set('id', String(idUser));
     for (const key in dataForm) {
       if (dataForm.hasOwnProperty(key)) {
+        if (key === 'cityData') {
+          continue;
+        }
         dataToForm.set(key, dataForm[key]);
       }
+    }
+    const selectedCity = (dataForm.cityData ?? null) as TCityData | null;
+    if (selectedCity) {
+      dataToForm.set('cityData', JSON.stringify(selectedCity));
     }
 
     const res = await putProfile(dataToForm);
     handlerResponse(res);
     if (res.ok) {
       setImageTicket(null);
+      setSavedCity({
+        city: dataForm.city ?? '',
+        cityData: selectedCity,
+      });
     }
     refetch();
 
@@ -153,15 +173,53 @@ export default function FormProfile({ formData, putProfile, idUser }: Props) {
           register={validateBirthday(register)}
           validationText={errors.birthday && 'Введите корректную дату'}
         />
-        <BoxInput
-          label="Город:"
-          id="city-FormProfile"
-          autoComplete="offered"
-          type="text"
-          defaultValue={formData.city}
-          loading={loading}
-          register={validateCity(register)}
-          validationText={errors.city ? errors.city.message : ''}
+        <Controller
+          name="city"
+          control={control}
+          defaultValue={formData.city ?? ''}
+          rules={{
+            required: 'Выберите город из списка',
+            validate: (value) => {
+              if (!value?.trim()) {
+                return 'Выберите город из списка';
+              }
+
+              if (getValues('cityData')) {
+                return true;
+              }
+
+              if (value === savedCity.city && !savedCity.cityData) {
+                return true;
+              }
+
+              return 'Выберите город из списка';
+            },
+          }}
+          render={({ field, fieldState }) => (
+            <CityAutocomplete
+              id="city-FormProfile"
+              label="Город:"
+              value={field.value ?? ''}
+              cityData={cityData}
+              onChange={(value, nextCityData) => {
+                setValue('cityData', nextCityData, {
+                  shouldDirty: true,
+                  shouldValidate: false,
+                });
+                field.onChange(value);
+                setCityData(nextCityData);
+              }}
+              onBlur={field.onBlur}
+              loading={loading}
+              validationText={fieldState.error?.message ?? ''}
+            />
+          )}
+        />
+        <Controller
+          name="cityData"
+          control={control}
+          defaultValue={formData.cityData ?? undefined}
+          render={() => <></>}
         />
         <BoxTextarea
           label="О себе:"
