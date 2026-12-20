@@ -1,7 +1,7 @@
 import { TTrailDto } from '@/types/dto.types';
 
 import styles from './TrailTotal.module.css';
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 import { difficultyLevel, regions } from '@/constants/trail';
 
 type Props = {

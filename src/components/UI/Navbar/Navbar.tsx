@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 import { usePathname } from 'next/navigation';
 import classNames from 'classnames/bind';
 

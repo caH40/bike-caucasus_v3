@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import Image from 'next/image';
 import { getServerSession } from '@/lib/auth-session';
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 
 import Author from '@/components/Author/Author';
 import BlockShare from '@/components/BlockShare/BlockShare';

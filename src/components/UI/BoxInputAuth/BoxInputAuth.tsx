@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 import type { PropsBoxInputAuth } from '../../../types/index.interface';
 
 import styles from './BoxInputAuth.module.css';

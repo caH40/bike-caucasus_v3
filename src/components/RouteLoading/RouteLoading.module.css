@@ -1,0 +1,26 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background-color: rgba(0, 0, 0, 0.28);
+  color: var(--main-color);
+  pointer-events: none;
+  opacity: 0;
+  animation: route-loading-fade-in 0.15s ease-out 0.1s forwards;
+}
+
+.message {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+@keyframes route-loading-fade-in {
+  to {
+    opacity: 1;
+  }
+}

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 
 import { getTimerLocal } from '@/libs/utils/date-local';
 import TitleAndLine from '../TitleAndLine/TitleAndLine';

@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment } from 'react';
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 import cn from 'classnames/bind';
 
 import { handlerPosition } from '@/libs/utils/buttons';

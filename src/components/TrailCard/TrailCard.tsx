@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 import Image from 'next/image';
 import cn from 'classnames/bind';
 

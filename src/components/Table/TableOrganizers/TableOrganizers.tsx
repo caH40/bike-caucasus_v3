@@ -10,7 +10,7 @@ import {
 import { useEffect, useMemo } from 'react';
 import cn from 'classnames/bind';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 
 import Pagination from '@/components/UI/Pagination/Pagination';
 import { TDtoOrganizer } from '@/types/dto.types';

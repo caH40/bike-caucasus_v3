@@ -2,7 +2,7 @@ import Image from 'next/image';
 import cn from 'classnames/bind';
 
 import styles from './Button.module.css';
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 
 const cx = cn.bind(styles);
 

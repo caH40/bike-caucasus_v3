@@ -19,7 +19,7 @@ import BlockModeration from '@/components/UI/BlockModeration/BlockModeration';
 import type { TDtoChampionship } from '@/types/dto.types';
 import styles from '../TableCommon.module.css';
 import { championshipStatus, championshipTypes } from '@/constants/championship';
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 
 const cx = cn.bind(styles);
 

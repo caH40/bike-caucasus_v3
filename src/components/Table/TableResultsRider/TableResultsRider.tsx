@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-table';
 import { useEffect, useMemo } from 'react';
 import cn from 'classnames/bind';
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 
 import { getDateTime } from '@/libs/utils/calendar';
 import { TRiderRaceResultDto } from '@/types/dto.types';

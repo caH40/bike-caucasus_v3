@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 import Image from 'next/image';
 
 import PermissionCheck from '@/hoc/permission-check';

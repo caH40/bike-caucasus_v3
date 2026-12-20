@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 import { useAppSession as useSession } from '@/hooks/useAppSession';
 
 import { TMenuPopup } from '@/types/index.interface';

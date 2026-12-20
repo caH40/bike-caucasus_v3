@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import cn from 'classnames/bind';
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 
 import { blurBase64 } from '@/libs/image';
 import styles from './Td.module.css';

@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 import cn from 'classnames/bind';
 
 import { blurBase64 } from '@/libs/image';

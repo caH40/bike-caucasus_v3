@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 
 import InteractiveBlock from '../UI/InteractiveBlock/InteractiveBlock';
 import { getTimerLocal } from '@/libs/utils/date-local';

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 
 import AuthBlock from '@/components/UI/AuthBlock/AuthBlock';
 import styles from './access-denied.module.css';

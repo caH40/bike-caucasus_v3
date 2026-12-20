@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 
 export function getDefaultValue(
   value: string | null | number,

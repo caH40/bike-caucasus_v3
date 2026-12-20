@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/RouteLoading/NavigationLink';
 
 import styles from './BoxButtonAuth.module.css';
 
