@@ -23,7 +23,10 @@ export function deserializationResultRaceRider(
     ) {
       resultRaceRider[key] = +value;
       continue;
-    } else if (key === 'disqualification' && typeof value === 'string') {
+    } else if (
+      (key === 'disqualification' || key === 'cityData') &&
+      typeof value === 'string'
+    ) {
       resultRaceRider[key] = JSON.parse(value);
       continue;
     }

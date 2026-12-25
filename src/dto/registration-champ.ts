@@ -52,6 +52,7 @@ export function dtoRegisteredRider(
       yearBirthday,
       team: riderRegistered.teamVariable,
       city: riderRegistered.rider.city,
+      cityData: riderRegistered.rider.cityData ?? null,
       image,
     },
     category,

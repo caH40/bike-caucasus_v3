@@ -324,8 +324,7 @@ export type OrganizerContactInfo = {
 // Тип для адреса.
 export type OrganizerAddress = {
   city: string;
-  state?: string;
-  country?: string;
+  cityData?: TCityData | null;
 };
 // Тип для оплаты за создание чемпионата.
 type ChampionshipCreationFee = {
@@ -503,6 +502,7 @@ export type TProfileRiderInProtocol = {
   patronymic?: string; // Фамилия райдера.
   team?: string; // Команда райдера, если известно.
   city: string; // Город райдера, если известно.
+  cityData?: TCityData | null; // Структурированные данные выбранного города.
   yearBirthday: number; // Год рождения.
   gender: 'male' | 'female';
 };

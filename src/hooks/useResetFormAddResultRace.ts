@@ -32,6 +32,7 @@ export function useResetFormAddResultRace({ setValue, activeIdBtn }: Params) {
         firstName: '',
         patronymic: '',
         city: '',
+        cityData: null,
         gender: 'male',
         id: 0,
         team: '',

@@ -47,6 +47,7 @@ export default function BlockSearchRider({ setValue }: Props) {
       setValue('rider._id', rider._id);
       setValue('rider.gender', rider.gender);
       setValue('rider.city', rider.city, { shouldValidate: true });
+      setValue('rider.cityData', rider.cityData ?? null);
       setValue('rider.yearBirthday', rider.yearBirthday, { shouldValidate: true });
     }
   };

@@ -1,14 +1,19 @@
-import { FieldErrors, UseFormRegister } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
+import type { Control, FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
 
 import { TFormResultRace, TOptions } from '@/types/index.interface';
+import type { TCityData } from '@/types/city';
 import { genderOptions } from '@/constants/other';
 import BoxInput from '../../../BoxInput/BoxInput';
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import BoxSelectNew from '@/components/UI/BoxSelect/BoxSelectNew';
+import CityAutocomplete from '@/components/UI/CityAutocomplete/CityAutocomplete';
 import styles from './BlockInputsRegisteredRider.module.css';
 
 type Props = {
   register: UseFormRegister<TFormResultRace>;
+  control: Control<TFormResultRace>;
+  setValue: UseFormSetValue<TFormResultRace>;
   errors: FieldErrors<TFormResultRace>;
   startNumberRegisteredInRace: number;
   startNumberOptions: TOptions[];
@@ -20,11 +25,17 @@ type Props = {
  */
 export default function BlockInputsRegisteredRider({
   register,
+  control,
+  setValue,
   errors,
   startNumberRegisteredInRace,
   startNumberOptions,
   forCreate,
 }: Props) {
+  const cityData = (useWatch({ control, name: 'rider.cityData' }) ?? null) as
+    | TCityData
+    | null;
+
   return (
     <div className={styles.wrapper}>
       <TitleAndLine hSize={3} title="Данные участника" />
@@ -128,23 +139,41 @@ export default function BlockInputsRegisteredRider({
           />
         </div>
         <div className={styles.wrapper__hor}>
-          <BoxInput
-            label="Город:*"
-            id="city-BlockInputsRegisteredRider"
-            autoComplete="offered"
-            type="text"
-            defaultValue={''}
-            // loading={loading}
-            register={register('rider.city', {
+          <Controller
+            name="rider.city"
+            control={control}
+            rules={{
               required: 'заполните',
               minLength: { value: 2, message: '> 1' },
               maxLength: { value: 30, message: '< 30' },
-            })}
-            validationText={errors.rider?.city?.message}
-            hasError={!!errors.rider?.city?.message}
-            hideCheckmark={true}
-          />
+            }}
+            render={({ field, fieldState }) => (
+              <CityAutocomplete
+                id="city-BlockInputsRegisteredRider"
+                label="Город:*"
+                value={field.value ?? ''}
+                cityData={cityData}
+                onChange={(value, nextCityData) => {
+                  if (nextCityData) {
+                    setValue('rider.cityData', nextCityData, {
+                      shouldDirty: true,
+                      shouldValidate: false,
+                    });
+                  } else if (!value.trim()) {
+                    setValue('rider.cityData', null, {
+                      shouldDirty: true,
+                      shouldValidate: false,
+                    });
+                  }
 
+                  field.onChange(value);
+                }}
+                onBlur={field.onBlur}
+                validationText={fieldState.error?.message ?? ''}
+              />
+            )}
+          />
+          <Controller name="rider.cityData" control={control} render={() => <></>} />
           <BoxInput
             label="Команда:"
             id="team-BlockInputsRegisteredRider"

@@ -15,6 +15,7 @@ import { fileNameFormUrl } from '@/constants/regex';
 import { ObjectId } from 'mongoose';
 import { ModeratorActionLogService } from './ModerationActionLog';
 import { ImageUploadService } from './ImageUpload';
+import { parseCityData } from './City';
 
 /**
  * Класс сервиса работы с сущностью Организатор.
@@ -153,6 +154,10 @@ export class OrganizerService {
 
     try {
       const deserializedFormData = deserializeOrganizer(serializedFormData);
+      const address = {
+        city: deserializedFormData.address.city,
+        cityData: parseCityData(deserializedFormData.address.cityData) ?? null,
+      };
 
       // Проверка на дубликат имени Организатора.
       const isUniqueName = await OrganizerModel.findOne({ name: deserializedFormData.name });
@@ -212,7 +217,7 @@ export class OrganizerService {
         name: deserializedFormData.name,
         description: deserializedFormData.description,
         contactInfo: deserializedFormData.contactInfo,
-        address: deserializedFormData.address,
+        address,
         posterUrl,
         logoUrl,
         creator,
@@ -273,6 +278,10 @@ export class OrganizerService {
 
     try {
       const deserializedFormData = deserializeOrganizer(serializedFormData);
+      const address = {
+        city: deserializedFormData.address.city,
+        cityData: parseCityData(deserializedFormData.address.cityData) ?? null,
+      };
       const organizerId = deserializedFormData.organizerId;
 
       if (!organizerId) {
@@ -346,7 +355,7 @@ export class OrganizerService {
         name: deserializedFormData.name,
         description: deserializedFormData.description,
         contactInfo: deserializedFormData.contactInfo,
-        address: deserializedFormData.address,
+        address,
       };
 
       if (posterUrl) {

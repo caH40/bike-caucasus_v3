@@ -254,7 +254,8 @@ export async function generateMetadataOrganizer({ params }: TParamsProps): Promi
   }
 
   const title = `${organizer.name} - организатор Чемпионатов по любительскому велоспорту из города ${organizer.address.city}`;
-  const description = `Организатор ${organizer.name} проводит соревнования, гонки-тренировки, чемпионаты по любительскому велоспорту в регионе ${organizer.address.state} и на Кавказе`;
+  const region = organizer.address.cityData?.region;
+  const description = `Организатор ${organizer.name} проводит соревнования, гонки-тренировки, чемпионаты по любительскому велоспорту${region ? ` в регионе ${region}` : ''} и на Кавказе`;
 
   return {
     title,

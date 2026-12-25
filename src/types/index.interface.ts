@@ -34,6 +34,7 @@ import {
   TResultRace,  TTrackGPXObj,
 } from './models.interface';
 import type { TTrailLocationData } from './trail-location';
+import type { TCityData } from './city';
 import {
   Dispatch,
   InputHTMLAttributes,
@@ -723,6 +724,7 @@ export type TFormResultRace = {
     fractionalYears: number;
     gender: TGender;
     city?: string;
+    cityData?: TCityData | null;
     team?: string;
   };
   disqualification?: TDisqualificationClient;
@@ -755,6 +757,7 @@ export type TDisqualificationClient = {
  */
 export type TDataFromFormResultRace = {
   city?: string;
+  cityData?: TCityData | null;
   firstName: string;
   gender: TGender;
   id?: number; // id пользователя на сайте (1000 и т.д.).
@@ -804,6 +807,7 @@ export type TProfileSimpleFromDB = {
     gender: TGender;
   };
   city?: string;
+  cityData?: TCityData | null;
 };
 
 /**
@@ -849,6 +853,7 @@ export interface TFormModerateUser {
   lastName?: string;
   patronymic?: string;
   city?: string;
+  cityData?: TCityData | null;
   gender: TGender;
   roleId: string;
 }
@@ -866,6 +871,7 @@ export interface TUserModeratedData {
     gender: TGender;
   };
   city?: string;
+  cityData?: string | null;
 }
 
 /**

@@ -58,6 +58,7 @@ export function dtoGetUsersSimplePublic(users: TProfileSimpleFromDB[]): TProfile
       yearBirthday,
       id: user.id,
       city: user.city,
+      cityData: user.cityData ?? null,
     };
   });
 }

@@ -1,6 +1,7 @@
 import mongoose, { Schema, model, models } from 'mongoose';
 
 import { TOrganizerDocument } from '@/types/models.interface';
+import { CityDataSchema } from './Schema/CityData';
 
 // Схема для контактной информации
 const contactInfoSchema = new Schema(
@@ -21,8 +22,7 @@ const contactInfoSchema = new Schema(
 const addressSchema = new Schema(
   {
     city: { type: String, required: true, trim: true },
-    state: { type: String, default: null, trim: true },
-    country: { type: String, default: null, trim: true },
+    cityData: { type: CityDataSchema, default: null },
   },
   { _id: false }
 );

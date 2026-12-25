@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Controller, SubmitHandler, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import cn from 'classnames';
@@ -16,6 +17,8 @@ import { serializationOrganizer } from '@/libs/utils/serialization/organizer';
 import { content, TextValidationService } from '@/libs/utils/text';
 import type { ServerResponse, TFormOrganizerCreate } from '@/types/index.interface';
 import type { TDtoOrganizer } from '@/types/dto.types';
+import CityAutocomplete from '../../CityAutocomplete/CityAutocomplete';
+import type { TCityData } from '@/types/city';
 import styles from '../Form.module.css';
 
 type Props = {
@@ -41,6 +44,9 @@ export default function FormOrganizer({
 }: Props) {
   const isLoading = useLoadingStore((state) => state.isLoading);
   const setLoading = useLoadingStore((state) => state.setLoading);
+  const [cityData, setCityData] = useState<TCityData | null>(
+    organizerForEdit?.address.cityData ?? null
+  );
 
   // Постер Организатора существует при редактировании, url на изображение.
   const posterUrl = organizerForEdit ? organizerForEdit.posterUrl : null;
@@ -52,6 +58,7 @@ export default function FormOrganizer({
     handleSubmit,
     control,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<TFormOrganizerCreate>({ mode: 'all' });
 
@@ -102,6 +109,7 @@ export default function FormOrganizer({
     // Отображение статуса сохранения События в БД.
     if (response.ok) {
       reset();
+      setCityData(organizerForEdit?.address.cityData ?? null);
       toast.success(response.message);
     } else {
       toast.error(response.message);
@@ -315,59 +323,53 @@ export default function FormOrganizer({
 
       <TitleAndLine title="Адрес" hSize={2} hideLine={true} />
 
-      {/* Блок ввода Города */}
-      <BoxInput
-        label="Город:*"
-        id="addressCity"
-        autoComplete="off"
-        type="text"
-        defaultValue={organizerForEdit ? organizerForEdit.address.city : ''}
-        loading={isLoading}
-        register={register('address.city', {
+      {/* Блок выбора Города */}
+      <Controller
+        name="address.city"
+        control={control}
+        defaultValue={organizerForEdit?.address.city ?? ''}
+        rules={{
           required: 'Это обязательное поле для заполнения',
           minLength: { value: 2, message: 'Минимум 2х символа' },
           maxLength: {
             value: 20,
             message: 'Максимум 20 символов',
           },
-        })}
-        validationText={errors.address?.city ? errors.address?.city.message : ''}
-      />
+        }}
+        render={({ field, fieldState }) => (
+          <CityAutocomplete
+            id="addressCity"
+            label="Город:*"
+            value={field.value ?? ''}
+            cityData={cityData}
+            onChange={(value, nextCityData) => {
+              if (nextCityData) {
+                setValue('address.cityData', nextCityData, {
+                  shouldDirty: true,
+                  shouldValidate: false,
+                });
+                setCityData(nextCityData);
+              } else if (!value.trim()) {
+                setValue('address.cityData', null, {
+                  shouldDirty: true,
+                  shouldValidate: false,
+                });
+                setCityData(null);
+              }
 
-      {/* Блок ввода Страны */}
-      <BoxInput
-        label="Страна:"
-        id="addressCountry"
-        autoComplete="off"
-        type="text"
-        defaultValue={organizerForEdit ? organizerForEdit.address.country : ''}
-        loading={isLoading}
-        register={register('address.country', {
-          minLength: { value: 3, message: 'Минимум 3х символа' },
-          maxLength: {
-            value: 20,
-            message: 'Максимум 20 символов',
-          },
-        })}
-        validationText={errors.address?.country ? errors.address?.country.message : ''}
+              field.onChange(value);
+            }}
+            onBlur={field.onBlur}
+            loading={isLoading}
+            validationText={fieldState.error?.message ?? ''}
+          />
+        )}
       />
-
-      {/* Блок ввода Области/края */}
-      <BoxInput
-        label="Область/край:"
-        id="addressState"
-        autoComplete="off"
-        type="text"
-        defaultValue={organizerForEdit ? organizerForEdit.address.state : ''}
-        loading={isLoading}
-        register={register('address.state', {
-          minLength: { value: 3, message: 'Минимум 3х символа' },
-          maxLength: {
-            value: 30,
-            message: 'Максимум 30 символов',
-          },
-        })}
-        validationText={errors.address?.state ? errors.address?.state.message : ''}
+      <Controller
+        name="address.cityData"
+        control={control}
+        defaultValue={organizerForEdit?.address.cityData ?? null}
+        render={() => <></>}
       />
 
       {/* Кнопка отправки формы. */}

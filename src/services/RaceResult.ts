@@ -38,6 +38,7 @@ import {
   TServiceEntity,
 } from '@/types/index.interface';
 import { ModeratorActionLogService } from './ModerationActionLog';
+import { parseCityData } from './City';
 
 /**
  * Сервис работы с результатами заезда Чемпионата.
@@ -138,6 +139,7 @@ export class RaceResultService {
   }): Promise<ServerResponse<null>> {
     try {
       const dataDeserialized = deserializationResultRaceRider(dataFromFormSerialized);
+      const cityData = parseCityData(dataDeserialized.cityData);
 
       // Проверка входных данных.
       this.validateRaceResultData(dataDeserialized);
@@ -180,6 +182,7 @@ export class RaceResultService {
           ...(dataDeserialized.patronymic && { patronymic: dataDeserialized.patronymic }),
           ...(dataDeserialized.team && { team: dataDeserialized.team }),
           city: dataDeserialized.city,
+          cityData: cityData ?? null,
           yearBirthday: dataDeserialized.yearBirthday,
           gender: dataDeserialized.gender,
         },
@@ -237,6 +240,7 @@ export class RaceResultService {
     try {
       // Данные после десериализации.
       const dataDeserialized = deserializationResultRaceRider(result);
+      const cityData = parseCityData(dataDeserialized.cityData);
 
       // Получение обновляемого результата.
       const resultDB: TResultRaceDocument | null = await ResultRaceModel.findOne({
@@ -268,6 +272,7 @@ export class RaceResultService {
           patronymic: dataDeserialized.patronymic || null,
           team: dataDeserialized.team || null,
           city: dataDeserialized.city,
+          cityData: cityData ?? null,
           yearBirthday: dataDeserialized.yearBirthday,
           gender: dataDeserialized.gender,
         },

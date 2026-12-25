@@ -50,6 +50,7 @@ export default function FormResultEdit({
 
   const {
     register,
+    control,
     watch,
     handleSubmit,
     setValue,
@@ -64,6 +65,7 @@ export default function FormResultEdit({
         patronymic: result.profile.patronymic,
         team: result.profile.team,
         city: result.profile.city,
+        cityData: result.profile.cityData ?? null,
         yearBirthday: result.profile.yearBirthday,
         gender: result.profile.gender,
       },
@@ -135,6 +137,8 @@ export default function FormResultEdit({
       {/* блок полей ввода данных райдера */}
       <BlockInputsRegisteredRider
         register={register}
+        control={control}
+        setValue={setValue}
         errors={errors}
         startNumberRegisteredInRace={+startNumberRegisteredInRace}
         startNumberOptions={startNumbersOptions}

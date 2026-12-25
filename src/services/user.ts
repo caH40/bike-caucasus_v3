@@ -155,6 +155,7 @@ export class UserService {
     try {
       // Подключение к базе данных
 
+      const cityData = parseCityData(user.cityData);
       const query = {
         role: user.roleId,
         ...(user.person.firstName && { 'person.firstName': user.person.firstName }),
@@ -162,6 +163,7 @@ export class UserService {
         ...(user.person.patronymic && { 'person.patronymic': user.person.patronymic }),
         ...(user.person.gender && { 'person.gender': user.person.gender }),
         ...(user.city && { city: user.city }),
+        ...(user.cityData !== undefined && { cityData: cityData ?? null }),
       };
 
       const userDB = await User.findOneAndUpdate({ id: user.id }, { ...query });
@@ -367,6 +369,7 @@ export class UserService {
           'person.birthday': true,
           'person.gender': true,
           city: true,
+          cityData: true,
         }
       ).lean<TProfileSimpleFromDB[]>();
 

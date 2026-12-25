@@ -35,6 +35,7 @@ import {
   TStageInGC,
   TTrail,
 } from './models.interface';
+import type { TCityData } from './city';
 import {
   TGetAllModeratorActionLogsFromMongo,
   TGetToursAndSeriesFromMongo,
@@ -242,6 +243,7 @@ export type TRaceRegistrationRiderDto = {
   yearBirthday: number; // Год рождения райдера.
   team?: string; // Команда райдера.
   city?: string; // Город райдера.
+  cityData?: TCityData | null; // Структурированные данные выбранного города.
   image?: string; // Лого райдера.
 };
 
@@ -304,6 +306,7 @@ export type TProfileSimpleDto = {
   yearBirthday: number;
   gender: 'male' | 'female';
   city?: string;
+  cityData?: TCityData | null;
 };
 
 /**

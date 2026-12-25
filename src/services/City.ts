@@ -228,18 +228,22 @@ export function parseCityData(raw: unknown): TCityData | undefined {
     return undefined;
   }
 
-  if (typeof raw !== 'string' || raw.length > 8000) {
-    throw new ErrorCustom('Некорректные данные города', 400);
+  if (typeof raw === 'string') {
+    if (raw.length > 8000) {
+      throw new ErrorCustom('Некорректные данные города', 400);
+    }
+
+    try {
+      return normalizeCityData(JSON.parse(raw));
+    } catch (error) {
+      if (error instanceof ErrorCustom) {
+        throw error;
+      }
+      throw new ErrorCustom('Некорректные данные города', 400);
+    }
   }
 
-  try {
-    return normalizeCityData(JSON.parse(raw));
-  } catch (error) {
-    if (error instanceof ErrorCustom) {
-      throw error;
-    }
-    throw new ErrorCustom('Некорректные данные города', 400);
-  }
+  return normalizeCityData(raw);
 }
 
 function normalizeGeoPoint(value: unknown): TGeoPoint {

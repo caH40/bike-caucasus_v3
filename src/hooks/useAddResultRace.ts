@@ -97,6 +97,7 @@ function setValueFields({ setValue, selectedRider, categorySkillLevelNames }: TS
   setValue('rider.gender', selectedRider.rider.gender);
   setValue('rider.yearBirthday', selectedRider.rider.yearBirthday);
   setValue('rider.city', selectedRider.rider.city);
+  setValue('rider.cityData', selectedRider.rider.cityData ?? null);
   setValue('rider.team', selectedRider.rider.team);
   setValue('rider.id', selectedRider.rider.id);
   setValue('rider._id', selectedRider.rider._id);

@@ -7,7 +7,7 @@ export function serializationResultRaceRider<T extends Record<string, unknown>>(
   const formData = new FormData();
 
   for (const [key, value] of Object.entries(dataFromForm)) {
-    if (key === 'disqualification' && value) {
+    if ((key === 'disqualification' || key === 'cityData') && value) {
       formData.set(key, JSON.stringify(value));
 
       continue;

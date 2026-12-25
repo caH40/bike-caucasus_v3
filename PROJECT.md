@@ -188,7 +188,9 @@ Client Component ('use client', ~200 файлов)
   Кастомные `/api/auth/registration`, `/api/auth/confirm-email/[id]`, `/api/auth/reset-password`,
   `/api/auth/check-request-password`, `/api/auth/create-new-password` сохранены и работают через
   `auth.api.*` + legacy-коллекции `UserConfirm`/`PasswordReset` для писем до миграции.
-- **Города:** `/api/geo/cities?query=...` — подсказки Yandex Geosuggest, `/api/geo/cities?uri=...`
+- **Города:** выбор через `CityAutocomplete` используется в профиле, трёх местах маршрута,
+  адресе организатора, форме пользователя в админке и данных райдера в протоколе;
+  структурированные данные сохраняются в `cityData`. `/api/geo/cities?query=...` — подсказки Yandex Geosuggest, `/api/geo/cities?uri=...`
   — координаты и регион выбранного населённого пункта, `/api/geo/cities?lat=...&lon=...` —
   определение населённого пункта по точке карты через Yandex Geocoder. Маршрут требует
   авторизацию; ключи API используются только на сервере, ответы кэшируются в памяти процесса.
@@ -320,12 +322,12 @@ public/images/    иконки/OG-картинки
 | `Race` | заезд | `championship` → Championship, `categories` → Categories, `trackDistance` → Distance, `registeredRiders[]` → User |
 | `Categories` | пакет категорий | `age.male/female[]`, `skillLevel.male/female[]`, `championship` |
 | `RaceRegistration` | регистрация в заезд | `championship`, `race`, `rider` → User, `team`, `startNumber`, `status`, `payment` |
-| `ResultRace` | финишный протокол заезда | `championship`, `race`, `rider`, `profile` (снапшот), `positions`, `gapsInCategories`, `points`, `disqualification`, `categoryAge`, `categorySkillLevel` |
+| `ResultRace` | финишный протокол заезда | `championship`, `race`, `rider`, `profile` (снапшот, включая `cityData`), `positions`, `gapsInCategories`, `points`, `disqualification`, `categoryAge`, `categorySkillLevel` |
 | `Distance` | дистанция/трасса | `trackGPX`, `distanceInMeter`, `ascentInMeter`, `elevationProfile`, `stats`, `urlSlug` |
 | `DistanceResult` | результат на дистанции | `trackDistance` → Distance, `championship`, `raceResult` → ResultRace, `rider`, `positions`, `gaps`, `laps`, `isBestForRank` |
 | `GeneralClassification` | генеральная классификация | `championship`, `rider`, `stages[]` (GCStage), `totalFinishPoints`, `totalTimeInMilliseconds`, `positions`, `gapsInCategories` |
 | `RacePointsTable` | очковая таблица | `organizer`, `rules[{place,points}]`, `fallbackPoints` |
-| `Organizer` | организатор | `creator` → User, `moderators[]`, `urlSlug`, `logoUrl`, `contactInfo`, `address` |
+| `Organizer` | организатор | `creator` → User, `moderators[]`, `urlSlug`, `logoUrl`, `contactInfo`, `address` (`city`, `cityData`) |
 | `Team` | команда | `capitan` → User |
 | `CalendarEvent` | событие календаря | `date`, `urlSlug` (новость-анонс), `bikeType`, `author` |
 | `News` | новость | `blocks[]`, `poster`, `comments[]`, `likedBy[]`, `viewsCount`, `filePdf` |

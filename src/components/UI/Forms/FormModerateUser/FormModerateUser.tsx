@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Controller, SubmitHandler, useForm } from 'react-hook-form';
 import cn from 'classnames';
 import { toast } from 'sonner';
@@ -11,8 +12,10 @@ import { useLoadingStore } from '@/store/loading';
 import { createOptionsRoles } from './utils';
 import { TFormModerateUser } from '@/types/index.interface';
 import { TRoleDto, TUserDto, TUserDtoPublic } from '@/types/dto.types';
+import type { TCityData } from '@/types/city';
 import BoxInput from '../../BoxInput/BoxInput';
 import BoxSelectNew from '../../BoxSelect/BoxSelectNew';
+import CityAutocomplete from '../../CityAutocomplete/CityAutocomplete';
 import { genderOptions } from '@/constants/other';
 import styles from './FormModerateUser.module.css';
 import { putUserModeratedData } from '@/actions/user';
@@ -30,11 +33,13 @@ export function FormModerateUser({ profile, roles }: Params) {
   const setLoading = useLoadingStore((state) => state.setLoading);
 
   const router = useRouter();
+  const existingCityData = 'cityData' in profile ? profile.cityData ?? null : null;
 
   const {
     register,
     control,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<TFormModerateUser>({
     mode: 'all',
@@ -46,8 +51,10 @@ export function FormModerateUser({ profile, roles }: Params) {
       patronymic: profile.person.patronymic,
       roleId: profile.role._id,
       city: profile.city,
+      cityData: existingCityData,
     },
   });
+  const [cityData, setCityData] = useState<TCityData | null>(existingCityData);
 
   // Обработка формы после нажатия кнопки "Отправить".
   const onSubmit: SubmitHandler<Omit<TFormModerateUser, '_id'>> = async (dataForm) => {
@@ -65,6 +72,7 @@ export function FormModerateUser({ profile, roles }: Params) {
           ...(dataForm.gender && { gender: dataForm.gender }),
         },
         ...(dataForm.city && { city: dataForm.city }),
+        cityData: dataForm.cityData ? JSON.stringify(dataForm.cityData) : null,
       };
 
       const response = await putUserModeratedData({ user });
@@ -166,19 +174,46 @@ export function FormModerateUser({ profile, roles }: Params) {
           />
         </div>
         <div className={styles.wrapper__hor}>
-          <BoxInput
-            label="Город:*"
-            id="city-BlockInputsRegisteredRider"
-            autoComplete="offered"
-            type="text"
-            // loading={loading}
-            register={register('city', {
+          <Controller
+            name="city"
+            control={control}
+            render={({ field, fieldState }) => (
+              <CityAutocomplete
+                id="city-FormModerateUser"
+                label="Город:*"
+                value={field.value ?? ''}
+                cityData={cityData}
+                onChange={(value, nextCityData) => {
+                  if (nextCityData) {
+                    setValue('cityData', nextCityData, {
+                      shouldDirty: true,
+                      shouldValidate: false,
+                    });
+                    setCityData(nextCityData);
+                  } else if (!value.trim()) {
+                    setValue('cityData', null, {
+                      shouldDirty: true,
+                      shouldValidate: false,
+                    });
+                    setCityData(null);
+                  }
+
+                  field.onChange(value);
+                }}
+                onBlur={field.onBlur}
+                loading={isLoading}
+                validationText={fieldState.error?.message ?? ''}
+              />
+            )}
+            rules={{
               minLength: { value: 2, message: '> 1' },
               maxLength: { value: 30, message: '< 30' },
-            })}
-            validationText={errors.city?.message}
-            hasError={!!errors.city?.message}
-            hideCheckmark={true}
+            }}
+          />
+          <Controller
+            name="cityData"
+            control={control}
+            render={() => <></>}
           />
         </div>
 

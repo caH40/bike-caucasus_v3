@@ -71,6 +71,7 @@ export default function FormResultAdd({
       newStartNumber: 0,
       rider: {
         lastName: '',
+        cityData: null,
       },
       disqualification: { type: undefined, comment: '' },
     },
@@ -143,6 +144,8 @@ export default function FormResultAdd({
       {/* блок полей ввода данных райдера */}
       <BlockInputsRegisteredRider
         register={register}
+        control={control}
+        setValue={setValue}
         errors={errors}
         startNumberRegisteredInRace={startNumberRegisteredInRace}
         startNumberOptions={startNumbersOptions}
