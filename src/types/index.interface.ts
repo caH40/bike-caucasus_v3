@@ -1437,7 +1437,8 @@ export type TServiceEntity =
   | 'comment'
   | 'racePointsTable'
   | 'generalClassification'
-  | 'distance';
+  | 'distance'
+  | 'user';
 
 /**
  * Данные девайса пользователя.

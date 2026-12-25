@@ -1,0 +1,72 @@
+.dangerSection h1 {
+  color: var(--error);
+}
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.text {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--main-color-muted);
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  width: 100%;
+}
+
+.dependencies {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-height: 420px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.dependency {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background-color: var(--white-12);
+}
+
+.dependencyEmpty {
+  opacity: 0.55;
+}
+
+.dependencyHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.action {
+  font-size: 0.85rem;
+  color: var(--main-color-muted);
+}
+
+.error {
+  margin: 0;
+  color: var(--error);
+}
+
+.blockers {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--error);
+}

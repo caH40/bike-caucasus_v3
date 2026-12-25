@@ -19,6 +19,7 @@ const ModeratorActionLogSchema = new Schema<TModeratorActionLogDocument>({
       'racePointsTable',
       'generalClassification',
       'distance',
+      'user',
     ],
     required: true,
   }, // Название сущности, над которой было выполнено действие.

@@ -80,6 +80,9 @@ const userSchema = new Schema<IUserModel>(
     team: { type: TeamSchema, default: null },
     role: { type: Schema.Types.ObjectId, ref: 'Role', required: true },
     social: { type: SocialSchema, default: {} },
+    isDeleted: { type: Boolean, default: false },
+    deletedAt: { type: Date, default: null },
+    deletedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
 
     createdAt: { type: Date, default: Date.now },
     updatedAt: { type: Date, default: Date.now },

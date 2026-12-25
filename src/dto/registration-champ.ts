@@ -23,36 +23,46 @@ export function dtoRegisteredRider(
   riderRegistered: TRegisteredRiderFromDB,
   categories: TCategories
 ): TRaceRegistrationDto {
-  const age = getAgeDetails(new Date(riderRegistered.rider.person.birthday));
+  const rider = riderRegistered.rider;
+  const isDeleted = Boolean(rider.isDeleted);
+  const age = isDeleted
+    ? { fullYears: 0, fractionalYears: 0 }
+    : getAgeDetails(new Date(rider.person.birthday));
 
-  const image = riderRegistered.rider.imageFromProvider
-    ? riderRegistered.rider.provider?.image
-    : riderRegistered.rider.image;
+  const image = isDeleted
+    ? undefined
+    : rider.imageFromProvider
+      ? rider.provider?.image
+      : rider.image;
 
-  const gender = riderRegistered.rider.person.gender;
-  const yearBirthday = getDateTime(riderRegistered.rider.person.birthday).year;
+  const gender = rider.person.gender;
+  const yearBirthday = isDeleted
+    ? 0
+    : getDateTime(rider.person.birthday).year;
 
   // Определение категории в регистрации.
-  const category: string = riderRegistered.categorySkillLevel
-    ? riderRegistered.categorySkillLevel
-    : createStringCategoryAge({ gender, yearBirthday, categoriesAge: categories.age[gender] });
+  const category: string = isDeleted
+    ? 'Удалённый участник'
+    : riderRegistered.categorySkillLevel
+      ? riderRegistered.categorySkillLevel
+      : createStringCategoryAge({ gender, yearBirthday, categoriesAge: categories.age[gender] });
 
   return {
     _id: riderRegistered._id.toString(),
     championship: riderRegistered.championship.toString(),
     raceId: riderRegistered.race.toString(),
     rider: {
-      _id: riderRegistered.rider._id.toString(),
-      id: riderRegistered.rider.id,
-      firstName: riderRegistered.rider.person.firstName,
-      lastName: riderRegistered.rider.person.lastName,
-      patronymic: riderRegistered.rider.person.patronymic,
+      _id: rider._id.toString(),
+      id: rider.id,
+      firstName: isDeleted ? 'пользователь' : rider.person.firstName,
+      lastName: isDeleted ? 'Удалённый' : rider.person.lastName,
+      patronymic: isDeleted ? undefined : rider.person.patronymic,
       gender,
       ...age,
       yearBirthday,
-      team: riderRegistered.teamVariable,
-      city: riderRegistered.rider.city,
-      cityData: riderRegistered.rider.cityData ?? null,
+      team: isDeleted ? undefined : riderRegistered.teamVariable,
+      city: isDeleted ? undefined : rider.city,
+      cityData: isDeleted ? null : rider.cityData ?? null,
       image,
     },
     category,

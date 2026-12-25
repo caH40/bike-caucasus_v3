@@ -58,7 +58,7 @@ export class UserService {
         );
       }
 
-      const query = id ? { id } : { _id: idDB };
+      const query = id ? { id, isDeleted: { $ne: true } } : { _id: idDB, isDeleted: { $ne: true } };
       const userDB = await User.findOne(query, {
         'provider.id': false,
         'credentials.password': false,
@@ -112,7 +112,7 @@ export class UserService {
 
       // Получение всех пользователей из базы данных и преобразование результата в простой объект JavaScript
       const usersDB = await User.find(
-        {},
+        { isDeleted: { $ne: true } },
         {
           'provider.id': false,
           'provider._id': false,
@@ -166,7 +166,10 @@ export class UserService {
         ...(user.cityData !== undefined && { cityData: cityData ?? null }),
       };
 
-      const userDB = await User.findOneAndUpdate({ id: user.id }, { ...query });
+      const userDB = await User.findOneAndUpdate(
+        { id: user.id, isDeleted: { $ne: true } },
+        { ...query }
+      );
 
       if (!userDB) {
         throw new Error(`Не найден пользователь для изменения данных с id:${user.id}`);
@@ -360,6 +363,7 @@ export class UserService {
       const usersDB = await User.find(
         {
           'person.lastName': { $regex: lastNameSearch, $options: 'i' },
+          isDeleted: { $ne: true },
         },
         {
           id: true,

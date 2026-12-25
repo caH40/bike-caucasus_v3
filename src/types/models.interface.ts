@@ -51,6 +51,9 @@ export type IUserModel = {
   role: ObjectId;
   social: TSocial;
   preferences: TUserPreferences;
+  isDeleted?: boolean;
+  deletedAt?: Date | null;
+  deletedBy?: ObjectId | null;
   createdAt: Date;
   updatedAt: Date;
 };

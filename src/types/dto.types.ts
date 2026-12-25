@@ -109,7 +109,10 @@ export type TUserDto = Omit<IUserModel, '_id' | 'role' | 'credentials'> & {
 /**
  * Профиль пользователя, получаемый с сервера на клиент (Публичный).
  */
-export type TUserDtoPublic = Omit<TUserDto, 'provider' | 'email' | 'person' | 'cityData'> & {
+export type TUserDtoPublic = Omit<
+  TUserDto,
+  'provider' | 'email' | 'person' | 'cityData' | 'isDeleted' | 'deletedAt' | 'deletedBy'
+> & {
   provider: {
     name: string;
     image?: string;

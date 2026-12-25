@@ -63,6 +63,7 @@ async function provisionAppUser(user: {
   emailVerified?: boolean;
 }): Promise<{ created: boolean }> {
   const existing = await User.findOne({
+    isDeleted: { $ne: true },
     $or: [{ authUserId: user.id }, { email: user.email.toLowerCase() }],
   });
 
@@ -111,6 +112,7 @@ async function findAppUser(authUserId: string, email: string): Promise<{
   email: string;
 } | null> {
   const userDB = await User.findOne({
+    isDeleted: { $ne: true },
     $or: [{ authUserId }, { email: email.toLowerCase() }],
   })
     .populate({ path: 'role', select: ['name', 'description', 'permissions'] })

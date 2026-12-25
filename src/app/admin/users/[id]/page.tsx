@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { getRoles } from '@/actions/permissions';
 import { getProfile } from '@/actions/user';
 import { FormModerateUser } from '@/components/UI/Forms/FormModerateUser/FormModerateUser';
+import DeleteUserAccount from '@/components/DeleteUserAccount/DeleteUserAccount';
 import { blurBase64 } from '@/libs/image';
 
 import styles from '../UsersAdminPage.module.css';
@@ -60,6 +61,9 @@ export default async function UserModeration(props: Props) {
         blurDataURL={blurBase64}
       />
       <FormModerateUser profile={profile.data} roles={roles.data} />
+      <div className={styles.deleteAccount}>
+        <DeleteUserAccount userId={profile.data.id} userName={fullName} />
+      </div>
     </div>
   );
 }
