@@ -6,3 +6,11 @@ export type TAuthAccountLink = {
   providerId: string;
   createdAt: string;
 };
+
+/**
+ * Способы входа аккаунта и логин для входа по паролю.
+ */
+export type TAuthAccountsData = {
+  accounts: TAuthAccountLink[];
+  username: string | null;
+};

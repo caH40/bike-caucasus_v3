@@ -19,6 +19,7 @@ import styles from './AccountAuthMethods.module.css';
 
 type Props = {
   accounts: TAuthAccountLink[];
+  username: string | null;
   email: string;
   initialError?: string;
 };
@@ -28,7 +29,12 @@ type TLinkableProvider = 'vk' | 'yandex';
 /**
  * Управление способами входа, привязанными к текущему аккаунту.
  */
-export default function AccountAuthMethods({ accounts, email, initialError }: Props) {
+export default function AccountAuthMethods({
+  accounts,
+  username,
+  email,
+  initialError,
+}: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState(
@@ -173,6 +179,17 @@ export default function AccountAuthMethods({ accounts, email, initialError }: Pr
                   <span>{method.name}</span>
                 </div>
                 <p className={styles.description}>{method.description}</p>
+                {method.providerId === 'credential' && (
+                  <p className={styles.username}>
+                    {username ? (
+                      <>
+                        Логин для входа: <strong>{username}</strong>
+                      </>
+                    ) : (
+                      'Логин для входа пока не задан.'
+                    )}
+                  </p>
+                )}
                 <span className={account ? styles.linked : styles.unlinked}>
                   {account ? 'Привязан' : 'Не привязан'}
                 </span>
@@ -229,7 +246,9 @@ export default function AccountAuthMethods({ accounts, email, initialError }: Pr
         <form className={styles.passwordForm} onSubmit={handleSetPassword}>
           <h3 className={styles.subtitle}>Задать пароль</h3>
           <p className={styles.note}>
-            После установки пароля вы сможете входить по логину и паролю.
+            {username
+              ? `После установки пароля вы сможете входить по логину ${username} и паролю.`
+              : 'После установки пароля вы сможете входить по логину и паролю.'}
           </p>
           <BoxInputSimple
             id="newAuthPassword"

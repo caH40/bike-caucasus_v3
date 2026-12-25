@@ -42,7 +42,8 @@ export default async function AccountDetailsPage({ searchParams }: Props) {
       {profile?.data && <FormAccount putAccount={putAccount} profile={profile.data} />}
       {profile?.data && accounts.ok && (
         <AccountAuthMethods
-          accounts={accounts.data ?? []}
+          accounts={accounts.data?.accounts ?? []}
+          username={accounts.data?.username ?? null}
           email={profile.data.email}
           initialError={error}
         />

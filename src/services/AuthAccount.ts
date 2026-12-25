@@ -1,7 +1,13 @@
-import { getAuth } from '@/lib/auth';
+import { getAuth, getAuthDatabase } from '@/lib/auth';
 import { getAuthAccountErrorMessage } from '@/constants/auth-accounts';
+import { errorLogger } from '@/errors/error';
+import {
+  getAuthUserFilter,
+  getAvailableOAuthUsername,
+  syncAppUserUsername,
+} from '@/libs/utils/auth/username';
 import type { ServerResponse } from '@/types/index.interface';
-import type { TAuthAccountLink } from '@/types/auth-accounts';
+import type { TAuthAccountsData } from '@/types/auth-accounts';
 import { logAuthError, parseAuthApiError } from './auth-error-logger';
 
 /**
@@ -11,22 +17,33 @@ export class AuthAccountService {
   /**
    * Возвращает привязанные способы входа без токенов и идентификаторов провайдеров.
    */
-  async getAccounts(headers: Headers): Promise<ServerResponse<TAuthAccountLink[]>> {
+  async getAccounts(headers: Headers): Promise<ServerResponse<TAuthAccountsData>> {
     try {
       const auth = await getAuth();
+      let username: string | null = null;
+
+      try {
+        username = await this.ensureUsername(auth, headers);
+      } catch (error) {
+        await errorLogger(error);
+      }
+
       const accounts = await auth.api.listUserAccounts({ headers });
 
       return {
-        data: accounts.map((account) => ({
-          id: account.id,
-          providerId: account.providerId,
-          createdAt: new Date(account.createdAt).toISOString(),
-        })),
+        data: {
+          accounts: accounts.map((account) => ({
+            id: account.id,
+            providerId: account.providerId,
+            createdAt: new Date(account.createdAt).toISOString(),
+          })),
+          username,
+        },
         ok: true,
         message: 'Привязанные способы входа получены.',
       };
     } catch (error) {
-      return this.getErrorResponse<TAuthAccountLink[]>(error, 'list');
+      return this.getErrorResponse<TAuthAccountsData>(error, 'list');
     }
   }
 
@@ -71,12 +88,52 @@ export class AuthAccountService {
   }): Promise<ServerResponse<null>> {
     try {
       const auth = await getAuth();
+      await this.ensureUsername(auth, headers);
       await auth.api.setPassword({ headers, body: { newPassword } });
 
       return { data: null, ok: true, message: 'Пароль установлен. Вход по логину и паролю привязан.' };
     } catch (error) {
       return this.getErrorResponse<null>(error, 'set-password');
     }
+  }
+
+  /**
+   * Для OAuth-аккаунтов без username создаёт логин из email, чтобы работал вход по паролю.
+   * Существующий username не меняется и синхронизируется с прикладной записью User.
+   */
+  private async ensureUsername(
+    auth: Awaited<ReturnType<typeof getAuth>>,
+    headers: Headers
+  ): Promise<string | null> {
+    const session = await auth.api.getSession({ headers });
+    if (!session) {
+      return null;
+    }
+
+    const authUser = session.user as typeof session.user & { username?: string | null };
+    const currentUsername =
+      typeof authUser.username === 'string' && authUser.username ? authUser.username : null;
+
+    if (currentUsername) {
+      await syncAppUserUsername({ authUserId: authUser.id, username: currentUsername });
+
+      return currentUsername;
+    }
+
+    const db = await getAuthDatabase();
+
+    const username = await getAvailableOAuthUsername({
+      db,
+      email: authUser.email,
+      excludeAuthUserId: authUser.id,
+    });
+
+    await db.collection('authuser').updateOne(getAuthUserFilter(authUser.id), {
+      $set: { username, displayUsername: username },
+    });
+    await syncAppUserUsername({ authUserId: authUser.id, username });
+
+    return username;
   }
 
   private async getErrorResponse<T>(

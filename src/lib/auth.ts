@@ -12,6 +12,10 @@ import { Role } from '@/database/mongodb/Models/Role';
 import { getNextSequenceValue } from '@/services/sequence';
 import { mailService } from '@/services/mail/nodemailer';
 import { errorLogger } from '@/errors/error';
+import {
+  getAuthUserFilter,
+  getAvailableOAuthUsername,
+} from '@/libs/utils/auth/username';
 import type { IUserModel, TRoleModel } from '@/types/models.interface';
 
 type TAppRole = {
@@ -296,12 +300,31 @@ function createAuth({ client, db }: { client: MongoClient; db: Db }) {
         create: {
           after: async (user) => {
             try {
+              let username = (user as unknown as { username?: string }).username;
+
+              // OAuth-провайдеры не передают username. Создаём его из email,
+              // чтобы после установки пароля работал вход по логину.
+              if (!username) {
+                try {
+                  username = await getAvailableOAuthUsername({
+                    db,
+                    email: user.email,
+                    excludeAuthUserId: user.id,
+                  });
+                  await db.collection('authuser').updateOne(getAuthUserFilter(user.id), {
+                    $set: { username, displayUsername: username },
+                  });
+                } catch (error) {
+                  await errorLogger(error);
+                }
+              }
+
               const { created } = await provisionAppUser({
                 id: user.id,
                 email: user.email,
                 name: user.name,
                 image: user.image,
-                username: (user as unknown as { username?: string }).username,
+                username,
                 emailVerified: user.emailVerified,
               });
 
@@ -312,7 +335,7 @@ function createAuth({ client, db }: { client: MongoClient; db: Db }) {
                   additional: {
                     person: {
                       username:
-                        (user as unknown as { username?: string }).username ||
+                        username ||
                         user.name ||
                         user.email.split('@')[0],
                       email: user.email.toLowerCase(),
@@ -374,6 +397,16 @@ export async function getAuth(): Promise<TAuth> {
   }
 
   return authPromise;
+}
+
+/**
+ * БД того же MongoDB-драйвера, что использует Better Auth.
+ * Нужна для служебных операций с authuser без смешивания версий bson.
+ */
+export async function getAuthDatabase(): Promise<Db> {
+  await getAuth();
+  const client = await getAuthMongoClient();
+  return client.db();
 }
 
 /**
