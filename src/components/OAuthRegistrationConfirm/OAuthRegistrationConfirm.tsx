@@ -11,17 +11,12 @@ import styles from './OAuthRegistrationConfirm.module.css';
 type Props = {
   provider: 'vk' | 'yandex';
   callbackUrl: string;
-  providerName: string;
 };
 
 /**
- * Явное подтверждение регистрации после возврата из стороннего сервиса входа.
+ * Кнопка подтверждения регистрации нового аккаунта через выбранный сервис.
  */
-export default function OAuthRegistrationConfirm({
-  provider,
-  callbackUrl,
-  providerName,
-}: Props) {
+export default function OAuthRegistrationConfirm({ provider, callbackUrl }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -54,9 +49,8 @@ export default function OAuthRegistrationConfirm({
   return (
     <div className={styles.wrapper}>
       <Button
-        name={`Зарегистрироваться через ${providerName}`}
+        name="Регистрация"
         type="button"
-        theme="green"
         getClick={handleRegistration}
         loading={loading}
       />

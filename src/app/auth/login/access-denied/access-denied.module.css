@@ -20,6 +20,9 @@
   gap: 0.5rem;
   margin-top: 1rem;
 }
+.providers {
+  margin: 1rem 0;
+}
 .link {
   font-size: 1.2rem;
   text-decoration: underline;

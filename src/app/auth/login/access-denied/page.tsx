@@ -1,12 +1,15 @@
 import Link from '@/components/RouteLoading/NavigationLink';
 
 import AuthBlock from '@/components/UI/AuthBlock/AuthBlock';
+import { LegalNotice } from '@/components/LegalNotice/LegalNotice';
 import OAuthRegistrationConfirm from '@/components/OAuthRegistrationConfirm/OAuthRegistrationConfirm';
+import t from '@/locales/ru/authorization.json';
 import {
   authAccountMethods,
   getAuthAccountErrorMessage,
 } from '@/constants/auth-accounts';
 import styles from './access-denied.module.css';
+import loginStyles from '../page.module.css';
 
 type Props = {
   params: Promise<{}>;
@@ -36,29 +39,29 @@ export default async function AccessDenied(props: Props) {
 
   return (
     <AuthBlock>
-      <h1 className={styles.title}>
+      <h2 className={isRegistrationRequired ? loginStyles.title : styles.title}>
         {isRegistrationRequired
-          ? 'Регистрация нового аккаунта'
+          ? t.registration.title
           : isAccountNotLinked
             ? 'Аккаунт уже зарегистрирован'
             : 'Отказ в доступе'}
-      </h1>
+      </h2>
       {isRegistrationRequired && registrationProvider ? (
-        <div className={styles.text}>
-          <p>
-            Учётной записи с этим способом входа ещё нет. Нажмите кнопку ниже — будет
-            создана новая учётная запись и выполнен вход через {providerName}.
-          </p>
-          <OAuthRegistrationConfirm
-            provider={registrationProvider}
-            callbackUrl={returnUrl}
-            providerName={providerName}
-          />
-          <div className={styles.links}>
-            <Link href="/auth/login" className={styles.link}>
-              Вернуться ко входу
-            </Link>
+        <div>
+          <div className={loginStyles.announcement}>
+            Учётной записи с этим способом пока нет. Нажмите «Регистрация» — будет
+            создана новая учётная запись и выполнена регистрация через {providerName}.
           </div>
+          <div className={styles.providers}>
+            <OAuthRegistrationConfirm
+              provider={registrationProvider}
+              callbackUrl={returnUrl}
+            />
+          </div>
+          <div className={loginStyles.announcement}>
+            <LegalNotice actionText="Нажимая «Регистрация»" />
+          </div>
+          <div className={loginStyles.announcement}>{t.registration.announcement}</div>
         </div>
       ) : error ? (
         <div className={styles.text}>
@@ -81,8 +84,7 @@ export default async function AccessDenied(props: Props) {
           <ul className={styles.list}>
             <li>не получены данные из провайдера доступа (соцсеть)</li>
             <li>
-              в системе есть пользователь с таким же email (при входе через разные провайдеры,
-              создаются разные аккаунты и их email могут совпадать). Войдите уже привязанным
+              в системе уже есть пользователь с таким email. Войдите привязанным к аккаунту
               способом и добавьте новый способ в настройках аккаунта.
             </li>
           </ul>
