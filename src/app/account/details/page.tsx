@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 
 import FormAccount from '@/components/UI/FormAccaunt/FormAccount';
 import AccountAuthMethods from '@/components/AccountAuthMethods/AccountAuthMethods';
+import DeleteOwnAccount from '@/components/DeleteUserAccount/DeleteOwnAccount';
 import type { ServerResponse, TFormAccount } from '@/types/index.interface';
 import styles from './AccountDetailsPage.module.css';
 import { UserService } from '@/services/user';
@@ -46,6 +47,11 @@ export default async function AccountDetailsPage({ searchParams }: Props) {
           username={accounts.data?.username ?? null}
           email={profile.data.email}
           initialError={error}
+        />
+      )}
+      {profile?.data && (
+        <DeleteOwnAccount
+          username={accounts.data?.username ?? profile.data.credentials?.username ?? null}
         />
       )}
       {!accounts.ok && <p>Не удалось загрузить способы входа. Обновите страницу.</p>}

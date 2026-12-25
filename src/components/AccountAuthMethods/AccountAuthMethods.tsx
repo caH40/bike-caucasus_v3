@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 
 import Wrapper from '@/components/Wrapper/Wrapper';
 import Button from '@/components/UI/Button/Button';
+import BoxInput from '@/components/UI/BoxInput/BoxInput';
 import BoxInputSimple from '@/components/UI/BoxInput/BoxInputSimple';
 import { authClient } from '@/lib/auth-client';
 import { setAuthAccountPassword, unlinkAuthAccount } from '@/actions/auth-accounts';
@@ -180,15 +181,18 @@ export default function AccountAuthMethods({
                 </div>
                 <p className={styles.description}>{method.description}</p>
                 {method.providerId === 'credential' && (
-                  <p className={styles.username}>
-                    {username ? (
-                      <>
-                        Логин для входа: <strong>{username}</strong>
-                      </>
-                    ) : (
-                      'Логин для входа пока не задан.'
-                    )}
-                  </p>
+                  <div className={styles.usernameField}>
+                    <BoxInput
+                      id="accountAuthUsername"
+                      name="accountAuthUsername"
+                      autoComplete="username"
+                      type="text"
+                      label="Логин для входа:"
+                      disabled={true}
+                      defaultValue={username ?? ''}
+                      hideCheckmark={true}
+                    />
+                  </div>
                 )}
                 <span className={account ? styles.linked : styles.unlinked}>
                   {account ? 'Привязан' : 'Не привязан'}

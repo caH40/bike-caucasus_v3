@@ -70,3 +70,35 @@
   padding-left: 1.25rem;
   color: var(--error);
 }
+
+.confirmBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 1rem;
+  border: 1px solid var(--error);
+  border-radius: 0.5rem;
+}
+
+.confirmTitle {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.confirmField {
+  width: 100%;
+  max-width: 400px;
+}
+
+.buttonsRight {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.buttonsRight > button {
+  width: auto;
+  min-width: 110px;
+}

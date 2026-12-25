@@ -16,6 +16,7 @@ export type TUserDeletionPreview = {
     id: number;
     name: string;
     email: string;
+    username: string | null;
   };
   dependencies: TUserDeletionDependency[];
   blockers: string[];

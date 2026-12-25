@@ -20,8 +20,9 @@ import { Trail } from '@/database/mongodb/Models/Trail';
 import { User } from '@/database/mongodb/Models/User';
 import { UserConfirm } from '@/database/mongodb/Models/User-confirm';
 import { UserPaidServiceAccessModel } from '@/database/mongodb/Models/UserPaidServiceAccess';
-import { getAuth } from '@/lib/auth';
+import { getAuth, getAuthDatabase } from '@/lib/auth';
 import { fileNameFormUrl } from '@/constants/regex';
+import { getAuthUserFilter } from '@/libs/utils/auth/username';
 import type {
   IUserModel,
 } from '@/types/models.interface';
@@ -117,9 +118,6 @@ export class UserDeletionService {
   }): Promise<ServerResponse<TUserDeletionPreview>> {
     try {
       const user = await this.findUser(userId);
-      const role = await Role.findById(user.role, { name: true }).lean<{
-        name: string;
-      }>();
       const blockers: string[] = [];
 
       if (user.isDeleted) {
@@ -128,30 +126,53 @@ export class UserDeletionService {
       if (user.id === adminId) {
         blockers.push('Нельзя удалить собственную учётную запись администратора.');
       }
-      if (role?.name === 'admin' && !user.isDeleted) {
-        const activeAdmins = await User.countDocuments({
-          role: user.role,
-          isDeleted: { $ne: true },
-        });
-
-        if (activeAdmins <= 1) {
-          blockers.push('Нельзя удалить последнего администратора сайта.');
+      if (!user.isDeleted) {
+        const lastAdminBlocker = await this.getLastAdminBlocker(user);
+        if (lastAdminBlocker) {
+          blockers.push(lastAdminBlocker);
         }
       }
 
-      const dependencies = this.toDependencies(await this.countReferences(user));
+      return {
+        data: await this.buildPreview(user, blockers),
+        ok: true,
+        message: 'Проверка связанных данных выполнена.',
+      };
+    } catch (error) {
+      await errorLogger(error);
+      return toErrorResponse<TUserDeletionPreview>(error);
+    }
+  }
+
+  /**
+   * Проверяет последствия удаления собственного профиля текущим пользователем.
+   */
+  async previewOwn({
+    userId,
+  }: {
+    userId: number;
+  }): Promise<ServerResponse<TUserDeletionPreview>> {
+    try {
+      const user = await this.findUser(userId);
+      const blockers: string[] = [];
+
+      if (user.isDeleted) {
+        blockers.push('Учётная запись уже удалена.');
+      }
+      if (!user.isDeleted) {
+        const lastAdminBlocker = await this.getLastAdminBlocker(user);
+        if (lastAdminBlocker) {
+          blockers.push(lastAdminBlocker);
+        }
+      }
+
+      const username = await this.getLoginName(user);
+      if (!username) {
+        blockers.push('Не удалось определить логин для подтверждения. Обновите страницу.');
+      }
 
       return {
-        data: {
-          user: {
-            id: user.id,
-            name: getDisplayName(user),
-            email: user.email,
-          },
-          dependencies,
-          blockers,
-          canDelete: blockers.length === 0,
-        },
+        data: await this.buildPreview(user, blockers, username),
         ok: true,
         message: 'Проверка связанных данных выполнена.',
       };
@@ -186,71 +207,15 @@ export class UserDeletionService {
       if (user.id === adminId) {
         throw new ErrorCustom('Нельзя удалить собственную учётную запись администратора.', 400);
       }
-
-      const role = await Role.findById(user.role, { name: true }).lean<{
-        name: string;
-      }>();
-      if (role?.name === 'admin') {
-        const activeAdmins = await User.countDocuments({
-          role: user.role,
-          isDeleted: { $ne: true },
-        });
-        if (activeAdmins <= 1) {
-          throw new ErrorCustom('Нельзя удалить последнего администратора сайта.', 400);
-        }
-      }
-
-      const basicRole = await Role.findOne({ name: 'user' }, { _id: true }).lean<{
-        _id: Types.ObjectId;
-      }>();
-      if (!basicRole) {
-        throw new ErrorCustom('Не найдена роль пользователя user для обезличивания.', 500);
-      }
-
-      const targetObjectId = new Types.ObjectId(String(user._id));
-      const oldEmail = user.email?.toLowerCase() ?? '';
-      const oldUsername = user.credentials?.username?.toLowerCase() ?? '';
-      const authIdCandidates = getAuthIdCandidates(user.authUserId);
-      const dependencies = await this.countReferences(user);
-
-      // Сначала удаляем входы и сессии, чтобы аккаунт больше нельзя было использовать.
-      await this.deleteAuthRecords(user, authIdCandidates);
-
-      if (oldEmail || oldUsername) {
-        await this.scrubErrorLogs(oldEmail, oldUsername);
-      }
-      await this.deleteLegacyAuthTokens(user);
-      await this.removeLikes(targetObjectId);
-      await this.removeOrganizerModerator(targetObjectId);
-      await RaceRegistrationModel.updateMany(
-        { rider: targetObjectId },
-        { $set: { team: null, teamVariable: null } }
-      );
-      await this.anonymizeResultProfiles(targetObjectId);
-      await ModeratorActionLogModel.updateMany(
-        { moderator: targetObjectId },
-        { $set: { client: null } }
-      );
-      await this.deleteAvatar(user);
-      await this.anonymizeUser({
+      await this.assertCanDeleteRole(user);
+      const result = await this.performDeletion({
         user,
-        adminId: admin._id,
-        basicRoleId: basicRole._id,
-      });
-
-      await ModeratorActionLogService.create({
-        moderator: String(admin._id),
-        action: 'delete',
-        entity: 'user',
-        entityIds: [String(user._id)],
-        changes: {
-          description: `Удалена учётная запись пользователя с публичным id ${user.id}. Профиль обезличен.`,
-          dependencies,
-        },
+        actorId: admin._id,
+        selfDeletion: false,
       });
 
       return {
-        data: { id: user.id, dependencies: this.toDependencies(dependencies) },
+        data: result,
         ok: true,
         message: 'Учётная запись удалена. Персональные данные заменены заглушками.',
       };
@@ -258,6 +223,181 @@ export class UserDeletionService {
       await errorLogger(error);
       return toErrorResponse<TUserDeletionResult>(error);
     }
+  }
+
+  /**
+   * Удаляет профиль по инициативе самого пользователя после ввода его логина.
+   */
+  async deleteOwnAccount({
+    userId,
+    usernameConfirmation,
+  }: {
+    userId: number;
+    usernameConfirmation: string;
+  }): Promise<ServerResponse<TUserDeletionResult>> {
+    try {
+      const user = await this.findUser(userId);
+
+      if (user.isDeleted) {
+        throw new ErrorCustom('Учётная запись уже удалена.', 409);
+      }
+
+      await this.assertCanDeleteRole(user);
+
+      const username = await this.getLoginName(user);
+      if (!username) {
+        throw new ErrorCustom(
+          'Не удалось определить логин для подтверждения. Обновите страницу.',
+          400
+        );
+      }
+
+      const enteredUsername = String(usernameConfirmation ?? '').trim().toLowerCase();
+      if (!enteredUsername) {
+        throw new ErrorCustom('Введите логин для подтверждения удаления.', 400);
+      }
+      if (enteredUsername !== username.trim().toLowerCase()) {
+        throw new ErrorCustom('Логин не совпадает. Введите свой логин точно как в настройках.', 400);
+      }
+
+      const result = await this.performDeletion({
+        user,
+        actorId: new Types.ObjectId(String(user._id)),
+        selfDeletion: true,
+      });
+
+      return {
+        data: result,
+        ok: true,
+        message: 'Профиль удалён. Сессия завершена.',
+      };
+    } catch (error) {
+      await errorLogger(error);
+      return toErrorResponse<TUserDeletionResult>(error);
+    }
+  }
+
+  private async buildPreview(
+    user: IUserModel,
+    blockers: string[],
+    knownUsername?: string | null
+  ): Promise<TUserDeletionPreview> {
+    const username =
+      knownUsername === undefined ? await this.getLoginName(user) : knownUsername;
+    const dependencies = this.toDependencies(await this.countReferences(user));
+
+    return {
+      user: {
+        id: user.id,
+        name: getDisplayName(user),
+        email: user.email,
+        username,
+      },
+      dependencies,
+      blockers,
+      canDelete: blockers.length === 0,
+    };
+  }
+
+  private async getLastAdminBlocker(user: IUserModel): Promise<string | null> {
+    const role = await Role.findById(user.role, { name: true }).lean<{
+      name: string;
+    }>();
+    if (role?.name !== 'admin') {
+      return null;
+    }
+
+    const activeAdmins = await User.countDocuments({
+      role: user.role,
+      isDeleted: { $ne: true },
+    });
+
+    return activeAdmins <= 1 ? 'Нельзя удалить последнего администратора сайта.' : null;
+  }
+
+  private async assertCanDeleteRole(user: IUserModel): Promise<void> {
+    const blocker = await this.getLastAdminBlocker(user);
+    if (blocker) {
+      throw new ErrorCustom(blocker, 400);
+    }
+  }
+
+  private async getLoginName(user: IUserModel): Promise<string | null> {
+    if (user.authUserId) {
+      const db = await getAuthDatabase();
+      const authUser = await db
+        .collection('authuser')
+        .findOne(getAuthUserFilter(user.authUserId), { projection: { username: 1 } });
+
+      if (typeof authUser?.username === 'string' && authUser.username) {
+        return authUser.username;
+      }
+    }
+
+    return user.credentials?.username ?? null;
+  }
+
+  private async performDeletion({
+    user,
+    actorId,
+    selfDeletion,
+  }: {
+    user: IUserModel;
+    actorId: Types.ObjectId;
+    selfDeletion: boolean;
+  }): Promise<TUserDeletionResult> {
+    const basicRole = await Role.findOne({ name: 'user' }, { _id: true }).lean<{
+      _id: Types.ObjectId;
+    }>();
+    if (!basicRole) {
+      throw new ErrorCustom('Не найдена роль пользователя user для обезличивания.', 500);
+    }
+
+    const targetObjectId = new Types.ObjectId(String(user._id));
+    const oldEmail = user.email?.toLowerCase() ?? '';
+    const oldUsername = user.credentials?.username?.toLowerCase() ?? '';
+    const authIdCandidates = getAuthIdCandidates(user.authUserId);
+    const dependencies = await this.countReferences(user);
+
+    // Сначала удаляем входы и сессии, чтобы аккаунт больше нельзя было использовать.
+    await this.deleteAuthRecords(user, authIdCandidates);
+
+    if (oldEmail || oldUsername) {
+      await this.scrubErrorLogs(oldEmail, oldUsername);
+    }
+    await this.deleteLegacyAuthTokens(user);
+    await this.removeLikes(targetObjectId);
+    await this.removeOrganizerModerator(targetObjectId);
+    await RaceRegistrationModel.updateMany(
+      { rider: targetObjectId },
+      { $set: { team: null, teamVariable: null } }
+    );
+    await this.anonymizeResultProfiles(targetObjectId);
+    await ModeratorActionLogModel.updateMany(
+      { moderator: targetObjectId },
+      { $set: { client: null } }
+    );
+    await this.deleteAvatar(user);
+    await this.anonymizeUser({
+      user,
+      actorId,
+      basicRoleId: basicRole._id,
+    });
+
+    await ModeratorActionLogService.create({
+      moderator: String(actorId),
+      action: 'delete',
+      entity: 'user',
+      entityIds: [String(user._id)],
+      changes: {
+        description: selfDeletion
+          ? `Пользователь самостоятельно удалил учётную запись с публичным id ${user.id}. Профиль обезличен.`
+          : `Удалена учётная запись пользователя с публичным id ${user.id}. Профиль обезличен.`,
+        dependencies,
+      },
+    });
+
+    return { id: user.id, dependencies: this.toDependencies(dependencies) };
   }
 
   private async findUser(userId: number): Promise<IUserModel> {
@@ -578,11 +718,11 @@ export class UserDeletionService {
 
   private async anonymizeUser({
     user,
-    adminId,
+    actorId,
     basicRoleId,
   }: {
     user: IUserModel;
-    adminId: Types.ObjectId;
+    actorId: Types.ObjectId;
     basicRoleId: Types.ObjectId;
   }): Promise<void> {
     await User.updateOne(
@@ -609,7 +749,7 @@ export class UserDeletionService {
           'person.birthday': null,
           isDeleted: true,
           deletedAt: new Date(),
-          deletedBy: adminId,
+          deletedBy: actorId,
         },
         $unset: { authUserId: '' },
       }

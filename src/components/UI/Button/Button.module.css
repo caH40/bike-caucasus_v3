@@ -68,6 +68,25 @@
   outline: none;
 }
 
+.red {
+  color: var(--main-color);
+  background-color: var(--error);
+}
+
+.red:hover:not(:disabled) {
+  color: var(--main-color);
+  background-color: #d73a3a;
+}
+
+.red:active:not(:disabled) {
+  background-color: #bd2f2f;
+}
+
+.red:focus {
+  box-shadow: 0 0 5px 4px rgba(255, 72, 72, 0.45);
+  outline: none;
+}
+
 .dark-green {
   flex: 0 0 auto;
   width: auto;

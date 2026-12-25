@@ -76,11 +76,13 @@ export class UserService {
       }
 
       // Функция получения возрастной категории из даты рождения.
-      const ageCategory = await getCategoryAgeProfile({
-        birthday: userDB.person?.birthday,
-        ageCategoryVersion,
-        gender: userDB.person.gender,
-      });
+      const ageCategory = userDB.person?.birthday
+        ? await getCategoryAgeProfile({
+            birthday: userDB.person.birthday,
+            ageCategoryVersion,
+            gender: userDB.person.gender,
+          })
+        : null;
 
       const userPrivate = dtoGetUser(userDB);
 

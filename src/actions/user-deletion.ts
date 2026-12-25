@@ -1,8 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
 
 import { getServerSession } from '@/lib/auth-session';
+import { getAuth } from '@/lib/auth';
+import { errorLogger } from '@/errors/error';
 import { userDeletionService } from '@/services/UserDeletion';
 import type { ServerResponse } from '@/types/index.interface';
 import type {
@@ -18,6 +21,18 @@ async function getAdminId(): Promise<number | null> {
   }
 
   return session.user.id;
+}
+
+async function clearSessionCookies(): Promise<void> {
+  try {
+    const cookieStore = await cookies();
+    const auth = await getAuth();
+    const ctx = await auth.$context;
+    cookieStore.delete(ctx.authCookies.sessionToken.name);
+    cookieStore.delete(ctx.authCookies.sessionData.name);
+  } catch (error) {
+    await errorLogger(error);
+  }
 }
 
 /**
@@ -56,6 +71,46 @@ export async function deleteUserAccount(
   const response = await userDeletionService.deleteAccount({ userId, adminId });
 
   if (response.ok) {
+    revalidatePath('/', 'layout');
+  }
+
+  return response;
+}
+
+/**
+ * Проверяет последствия удаления собственного профиля текущим пользователем.
+ */
+export async function previewOwnAccountDeletion(): Promise<
+  ServerResponse<TUserDeletionPreview>
+> {
+  const session = await getServerSession();
+
+  if (!session?.user) {
+    return { data: null, ok: false, message: 'Требуется вход в аккаунт.', statusCode: 401 };
+  }
+
+  return userDeletionService.previewOwn({ userId: session.user.id });
+}
+
+/**
+ * Удаляет собственный профиль после подтверждения вводом логина.
+ */
+export async function deleteOwnAccount(
+  usernameConfirmation: string
+): Promise<ServerResponse<TUserDeletionResult>> {
+  const session = await getServerSession();
+
+  if (!session?.user) {
+    return { data: null, ok: false, message: 'Требуется вход в аккаунт.', statusCode: 401 };
+  }
+
+  const response = await userDeletionService.deleteOwnAccount({
+    userId: session.user.id,
+    usernameConfirmation,
+  });
+
+  if (response.ok) {
+    await clearSessionCookies();
     revalidatePath('/', 'layout');
   }
 
