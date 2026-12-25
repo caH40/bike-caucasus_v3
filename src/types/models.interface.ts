@@ -1,5 +1,6 @@
 import mongoose, { Document, ObjectId, Types } from 'mongoose';
 import type { TCityData } from './city';
+import type { TTrailLocationData } from './trail-location';
 import {
   DebugMeta,
   TAwardedProtocols,
@@ -240,6 +241,9 @@ export type TTrail = {
   startLocation: string; // Город или место у которого есть название.
   turnLocation?: string; // Город или место у которого есть название.
   finishLocation: string; // Город или место у которого есть название.
+  startLocationData?: TTrailLocationData | null;
+  turnLocationData?: TTrailLocationData | null;
+  finishLocationData?: TTrailLocationData | null;
   distance: number; // Расстояние в километрах.
   ascent: number; // Набор высоты в метрах.
   blocks: {

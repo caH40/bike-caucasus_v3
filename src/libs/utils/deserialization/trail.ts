@@ -35,6 +35,15 @@ export function deserializeTrailCreate(formData: FormData) {
               if (typeof value === 'string') {
                 return JSON.parse(value);
               }
+              return value;
+
+            case 'startLocationData':
+            case 'turnLocationData':
+            case 'finishLocationData':
+              if (typeof value === 'string') {
+                return JSON.parse(value);
+              }
+              return value;
 
             default:
               return value;

@@ -40,6 +40,7 @@ export { default as IconHashtag } from './IconHashtag';
 export { default as IconHomePlace } from './IconHomePlace';
 export { default as IconInfo } from './IconInfo';
 export { default as IconLog } from './IconLog';
+export { default as IconMapPin } from './IconMapPin';
 export { default as IconMedalBronze } from './IconMedalBronze';
 export { default as IconMedalGold } from './IconMedalGold';
 export { default as IconMedalSilver } from './IconMedalSilver';

@@ -1,5 +1,6 @@
 import mongoose, { Schema, model, models } from 'mongoose';
 import { TTrailDocument } from '../../../types/models.interface';
+import { TrailLocationDataSchema } from './Schema/CityData';
 
 const trailSchema = new Schema<TTrailDocument>(
   {
@@ -11,6 +12,9 @@ const trailSchema = new Schema<TTrailDocument>(
     startLocation: { type: String, trim: true }, // Город или место у которого есть название.
     turnLocation: { type: String, trim: true }, // Город или место у которого есть название.
     finishLocation: { type: String, trim: true }, // Город или место у которого есть название.
+    startLocationData: { type: TrailLocationDataSchema, default: null },
+    turnLocationData: { type: TrailLocationDataSchema, default: null },
+    finishLocationData: { type: TrailLocationDataSchema, default: null },
     distance: { type: Number, min: 0 }, // Расстояние в километрах.
     ascent: { type: Number, min: 0 }, // Набор высоты в метрах.
 

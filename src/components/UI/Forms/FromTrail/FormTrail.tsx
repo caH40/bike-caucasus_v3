@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { FormEvent, useState } from 'react';
+import { type Dispatch, type SetStateAction, FormEvent, useCallback, useState } from 'react';
 import { toast } from 'sonner';
 import cn from 'classnames';
 
@@ -13,6 +13,8 @@ import {
   regions as regionsOptions,
   bikeTypes as bikeTypesOptions,
   difficultyLevel as difficultyLevelOptions,
+  trailRegionCenters,
+  defaultTrailMapCenter,
 } from '@/constants/trail';
 import BlockUploadImage from '../../BlockUploadImage/BlockUploadImage';
 import BlockNewsTextAdd from '../../BlockTextNewsAdd/BlockNewsTextAdd';
@@ -28,12 +30,19 @@ import styles from '../Form.module.css';
 import { useUserData } from '@/store/userdata';
 import { useImageUpload } from '@/hooks/useImageUpload';
 import { useFileUpload } from '@/hooks/useFileUpload';
+import CityAutocomplete from '@/components/UI/CityAutocomplete/CityAutocomplete';
+import LocationMapPicker from '@/components/UI/LocationMapPicker/LocationMapPicker';
+import type { TCityData } from '@/types/city';
+import type { TGeoPoint, TTrailLocationData } from '@/types/trail-location';
 
 type Props = {
   postTrail?: (formData: FormData) => Promise<ServerResponse<any>>;  
   putTrail?: (formData: FormData) => Promise<ServerResponse<any>>;  
   trailForEdit?: TTrailDto;
 };
+
+type TTrailLocationField = 'start' | 'turn' | 'finish';
+type TTrailLocationDataSetter = Dispatch<SetStateAction<TTrailLocationData | null>>;
 
 /**
  * Форма создания и редактирования Маршрута (trail)
@@ -61,6 +70,16 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
   const [finishLocation, setFinishLocation] = useState<string>(
     trailForEdit ? trailForEdit.finishLocation : ''
   );
+  const [startLocationData, setStartLocationData] = useState<TTrailLocationData | null>(
+    trailForEdit?.startLocationData?.city ? trailForEdit.startLocationData : null
+  );
+  const [turnLocationData, setTurnLocationData] = useState<TTrailLocationData | null>(
+    trailForEdit?.turnLocationData?.city ? trailForEdit.turnLocationData : null
+  );
+  const [finishLocationData, setFinishLocationData] = useState<TTrailLocationData | null>(
+    trailForEdit?.finishLocationData?.city ? trailForEdit.finishLocationData : null
+  );
+  const [mapPickerTarget, setMapPickerTarget] = useState<TTrailLocationField | null>(null);
   const [distance, setDistance] = useState<number>(trailForEdit ? trailForEdit.distance : 0);
   const [ascent, setAscent] = useState<number>(trailForEdit ? trailForEdit.ascent : 0);
   const [garminConnect, setGarminConnect] = useState<string>(
@@ -87,6 +106,7 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
   const [resetData, setResetData] = useState<boolean>(false);
 
   const router = useRouter();
+  const closeMapPicker = useCallback(() => setMapPickerTarget(null), []);
 
   const isLoading = useLoadingStore((state) => state.isLoading);
   const setLoading = useLoadingStore((state) => state.setLoading);
@@ -113,6 +133,9 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
     setStartLocation,
     setTurnLocation,
     setFinishLocation,
+    setStartLocationData,
+    setTurnLocationData,
+    setFinishLocationData,
     setDistance,
     setAscent,
     setGarminConnect,
@@ -131,6 +154,9 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
     startLocation,
     turnLocation,
     finishLocation,
+    startLocationData,
+    turnLocationData,
+    finishLocationData,
     distance,
     ascent,
     garminConnect,
@@ -213,6 +239,9 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
       startLocation: flatData.startLocation,
       turnLocation: flatData.turnLocation,
       finishLocation: flatData.finishLocation,
+      startLocationData,
+      turnLocationData,
+      finishLocationData,
       distance: flatData.distance,
       ascent: flatData.ascent,
       garminConnect: flatData.garminConnect,
@@ -248,6 +277,10 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
       setStartLocation('');
       setTurnLocation('');
       setFinishLocation('');
+      setStartLocationData(null);
+      setTurnLocationData(null);
+      setFinishLocationData(null);
+      setMapPickerTarget(null);
       setDistance(0);
       setAscent(0);
       setGarminConnect('');
@@ -264,6 +297,92 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
       toast.error(response.message);
     }
     setLoading(false);
+  };
+
+  const updateLocationCity = (
+    setter: TTrailLocationDataSetter,
+    value: string,
+    city: TCityData | null
+  ) => {
+    setter((previous) => {
+      if (city) {
+        const cityChanged = previous?.city?.uri !== city.uri;
+        return {
+          ...(previous ?? { city: null }),
+          city,
+          ...(cityChanged ? { point: null } : {}),
+        };
+      }
+
+      if (!value.trim()) {
+        return null;
+      }
+
+      // Строка может быть местным названием, поэтому выбранный город не сбрасываем.
+      return previous?.city ? previous : null;
+    });
+  };
+
+  const handleStartLocationChange = (value: string, city: TCityData | null) => {
+    setStartLocation(value);
+    updateLocationCity(setStartLocationData, value, city);
+  };
+
+  const handleTurnLocationChange = (value: string, city: TCityData | null) => {
+    setTurnLocation(value);
+    updateLocationCity(setTurnLocationData, value, city);
+  };
+
+  const handleFinishLocationChange = (value: string, city: TCityData | null) => {
+    setFinishLocation(value);
+    updateLocationCity(setFinishLocationData, value, city);
+  };
+
+  let mapPickerTitle = '';
+  let mapPickerData: TTrailLocationData | null = null;
+  let mapPickerSetter: TTrailLocationDataSetter | null = null;
+  let mapPickerTextSetter: Dispatch<SetStateAction<string>> | null = null;
+
+  if (mapPickerTarget === 'start') {
+    mapPickerTitle = 'Место старта';
+    mapPickerData = startLocationData;
+    mapPickerSetter = setStartLocationData;
+    mapPickerTextSetter = setStartLocation;
+  } else if (mapPickerTarget === 'turn') {
+    mapPickerTitle = 'Место разворота';
+    mapPickerData = turnLocationData;
+    mapPickerSetter = setTurnLocationData;
+    mapPickerTextSetter = setTurnLocation;
+  } else if (mapPickerTarget === 'finish') {
+    mapPickerTitle = 'Место финиша';
+    mapPickerData = finishLocationData;
+    mapPickerSetter = setFinishLocationData;
+    mapPickerTextSetter = setFinishLocation;
+  }
+
+  const mapPickerPoint = mapPickerData?.point ?? null;
+  const mapPickerCity = mapPickerData?.city ?? null;
+  const mapPickerCenter: TGeoPoint =
+    mapPickerPoint ??
+    (mapPickerCity ? { lat: mapPickerCity.lat, lon: mapPickerCity.lon } : null) ??
+    trailRegionCenters[region] ??
+    defaultTrailMapCenter;
+  const mapPickerZoom = mapPickerPoint ? 13 : mapPickerCity ? 12 : 8;
+
+  const handleMapPointSelect = (point: TGeoPoint, city: TCityData) => {
+    if (!mapPickerTarget || !mapPickerSetter || !mapPickerTextSetter) {
+      return;
+    }
+
+    mapPickerSetter((previous) => ({
+      ...(previous ?? { city: null }),
+      city,
+      point,
+    }));
+
+    // Выбор на карте всегда заменяет текст поля определённым городом.
+    mapPickerTextSetter(city.locality);
+    setMapPickerTarget(null);
   };
 
   // загрузка основного изображения
@@ -319,46 +438,45 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
         />
 
         {/* Блок ввода Места старта */}
-        <BoxInputSimple
+        <CityAutocomplete
           id="startLocation"
-          name="startLocation"
-          value={startLocation}
-          handlerInput={setStartLocation}
-          type={'text'}
           label="Место старта:*"
+          value={startLocation}
+          cityData={startLocationData?.city ?? null}
+          onChange={handleStartLocationChange}
+          onMapClick={() => setMapPickerTarget('start')}
+          mapButtonLabel="Выбрать место старта на карте"
+          placeholder="Город или местное название"
           loading={isLoading}
-          autoComplete={'off'}
-          showValidationText={true}
           validationText={
             startLocation.length > 2 && startLocation.length < 20 ? '' : 'от 3 до 20 символов!'
           }
         />
 
         {/* Блок ввода Места разворота */}
-        <BoxInputSimple
+        <CityAutocomplete
           id="turnLocation"
-          name="turnLocation"
-          value={turnLocation}
-          handlerInput={setTurnLocation}
-          type={'text'}
           label="Место разворота:*"
+          value={turnLocation}
+          cityData={turnLocationData?.city ?? null}
+          onChange={handleTurnLocationChange}
+          onMapClick={() => setMapPickerTarget('turn')}
+          mapButtonLabel="Выбрать место разворота на карте"
+          placeholder="Город или местное название"
           loading={isLoading}
-          autoComplete={'off'}
-          showValidationText={true}
-          validationText={''}
         />
 
         {/* Блок ввода Места финиша */}
-        <BoxInputSimple
+        <CityAutocomplete
           id="finishLocation"
-          name="finishLocation"
-          value={finishLocation}
-          handlerInput={setFinishLocation}
-          type={'text'}
           label="Место финиша:*"
+          value={finishLocation}
+          cityData={finishLocationData?.city ?? null}
+          onChange={handleFinishLocationChange}
+          onMapClick={() => setMapPickerTarget('finish')}
+          mapButtonLabel="Выбрать место финиша на карте"
+          placeholder="Город или местное название"
           loading={isLoading}
-          autoComplete={'off'}
-          showValidationText={true}
           validationText={
             finishLocation.length > 2 && finishLocation.length < 20
               ? ''
@@ -489,6 +607,18 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
           loading={isLoading || isUploadingImages || isUploadingTrack}
         />
       </div>
+
+      {mapPickerTarget && mapPickerSetter && (
+        <LocationMapPicker
+          title={mapPickerTitle}
+          center={mapPickerCenter}
+          zoom={mapPickerZoom}
+          initialPoint={mapPickerPoint}
+          initialCity={mapPickerCity}
+          onClose={closeMapPicker}
+          onSelect={handleMapPointSelect}
+        />
+      )}
     </form>
   );
 }

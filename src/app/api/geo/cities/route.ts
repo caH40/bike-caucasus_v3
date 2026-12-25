@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * Возвращает подсказки городов по query или координаты города по uri.
+ * Возвращает подсказки городов по query, данные по uri или город по координатам.
  */
 export async function GET(req: Request) {
   try {
@@ -22,15 +22,62 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const query = searchParams.get('query')?.trim() ?? '';
     const uri = searchParams.get('uri')?.trim() ?? '';
+    const latParam = searchParams.get('lat');
+    const lonParam = searchParams.get('lon');
+    const hasPointParams = latParam !== null || lonParam !== null;
+    const modesCount = [Boolean(query), Boolean(uri), hasPointParams].filter(Boolean).length;
 
-    if (query && uri) {
+    if (modesCount > 1) {
       return Response.json(
-        { data: null, ok: false, message: 'Передайте только один параметр: query или uri' },
+        {
+          data: null,
+          ok: false,
+          message: 'Передайте только один способ выбора: query, uri или lat/lon',
+        },
         { status: 400 }
       );
     }
 
     const userId = String(session.user.idDB ?? session.user.id);
+
+    if (hasPointParams) {
+      if (
+        latParam === null ||
+        lonParam === null ||
+        latParam.trim() === '' ||
+        lonParam.trim() === ''
+      ) {
+        return Response.json(
+          { data: null, ok: false, message: 'Передайте обе координаты: lat и lon' },
+          { status: 400 }
+        );
+      }
+
+      const lat = Number(latParam);
+      const lon = Number(lonParam);
+      if (
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lon) ||
+        lat < -90 ||
+        lat > 90 ||
+        lon < -180 ||
+        lon > 180
+      ) {
+        return Response.json(
+          { data: null, ok: false, message: 'Некорректные координаты точки' },
+          { status: 400 }
+        );
+      }
+
+      cityService.checkRateLimit(userId);
+      const city = await cityService.resolvePoint({ lat, lon });
+
+      return Response.json({
+        data: city,
+        ok: true,
+        message: 'Город по выбранной точке определён',
+      });
+    }
 
     if (uri) {
       cityService.checkRateLimit(userId);

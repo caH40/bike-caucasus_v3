@@ -189,7 +189,8 @@ Client Component ('use client', ~200 файлов)
   `/api/auth/check-request-password`, `/api/auth/create-new-password` сохранены и работают через
   `auth.api.*` + legacy-коллекции `UserConfirm`/`PasswordReset` для писем до миграции.
 - **Города:** `/api/geo/cities?query=...` — подсказки Yandex Geosuggest, `/api/geo/cities?uri=...`
-  — координаты и регион выбранного населённого пункта через Yandex Geocoder. Маршрут требует
+  — координаты и регион выбранного населённого пункта, `/api/geo/cities?lat=...&lon=...` —
+  определение населённого пункта по точке карты через Yandex Geocoder. Маршрут требует
   авторизацию; ключи API используются только на сервере, ответы кэшируются в памяти процесса.
 - **Миграция пользователей:** `npm run migrate:auth` (`scripts/migrate-better-auth.ts`) — переносит
   `users` в Better Auth (email, bcrypt-хеши, провайдеры), проставляет `users.authUserId`.
@@ -328,7 +329,7 @@ public/images/    иконки/OG-картинки
 | `Team` | команда | `capitan` → User |
 | `CalendarEvent` | событие календаря | `date`, `urlSlug` (новость-анонс), `bikeType`, `author` |
 | `News` | новость | `blocks[]`, `poster`, `comments[]`, `likedBy[]`, `viewsCount`, `filePdf` |
-| `Trail` | маршрут | `blocks[]`, `trackGPX`, `poster`, `likedBy[]`, `count`, `region`, `difficultyLevel` |
+| `Trail` | маршрут | `blocks[]`, `trackGPX`, `poster`, `likedBy[]`, `count`, `region`, `difficultyLevel`; `startLocationData`/`turnLocationData`/`finishLocationData` — выбранный город и точка на карте |
 | `Comment` | комментарий | `document { _id, type: news\|trail }`, `author`, `likedBy[]` |
 | `PaymentNotification` | уведомления YooKassa | `event`, `user`, `status`, `amount`, `metadata {entityName, quantity}` |
 | `SiteServicePrice` | цена услуги | `entityName`, `tiers[{quantityRange, unitPrice, currency}]` |

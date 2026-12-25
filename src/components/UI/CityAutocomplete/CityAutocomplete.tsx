@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
+import IconMapPin from '@/components/Icons/IconMapPin';
 import type { ServerResponse } from '@/types/index.interface';
 import type { TCityData, TCitySuggestion } from '@/types/city';
 import styles from './CityAutocomplete.module.css';
@@ -27,6 +28,9 @@ type Props = {
   cityData: TCityData | null;
   onChange: (value: string, cityData: TCityData | null) => void;
   onBlur?: () => void;
+  onMapClick?: () => void;
+  mapButtonLabel?: string;
+  placeholder?: string;
   loading?: boolean;
   validationText?: string;
 };
@@ -59,10 +63,12 @@ export default function CityAutocomplete({
   cityData,
   onChange,
   onBlur,
+  onMapClick,
+  mapButtonLabel = 'Выбрать место на карте',
+  placeholder = 'Например, Нальчик',
   loading = false,
   validationText = '',
 }: Props) {
-  const [query, setQuery] = useState(value);
   const [results, setResults] = useState<TCitySuggestion[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
@@ -77,6 +83,11 @@ export default function CityAutocomplete({
   const resolveAbortRef = useRef<AbortController | null>(null);
 
   const listboxId = `${id}-listbox`;
+  const query = value;
+  const hasMatchingSelection =
+    Boolean(cityData?.locality) &&
+    query.trim().toLocaleLowerCase('ru-RU') ===
+      cityData?.locality.trim().toLocaleLowerCase('ru-RU');
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
@@ -122,7 +133,7 @@ export default function CityAutocomplete({
   useEffect(() => {
     if (
       !hasUserInput ||
-      cityData ||
+      hasMatchingSelection ||
       query.trim().length < MIN_QUERY_LENGTH
     ) {
       return;
@@ -175,12 +186,11 @@ export default function CityAutocomplete({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, cityData, hasUserInput]);
+  }, [query, hasMatchingSelection, hasUserInput]);
 
   const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     const nextValue = event.target.value;
 
-    setQuery(nextValue);
     setHasUserInput(true);
     setResults([]);
     setActiveIndex(-1);
@@ -214,7 +224,6 @@ export default function CityAutocomplete({
         throw new Error(payload.message || 'Не удалось получить данные города');
       }
 
-      setQuery(payload.data.locality);
       setResults([]);
       setHasUserInput(false);
       onChange(payload.data.locality, payload.data);
@@ -292,6 +301,18 @@ export default function CityAutocomplete({
     setActiveIndex(-1);
   };
 
+  const handleOpenMap = () => {
+    resolveAbortRef.current?.abort();
+    setIsResolving(false);
+    setIsSearching(false);
+    setResults([]);
+    setIsOpen(false);
+    setActiveIndex(-1);
+    setSearchError('');
+    setHasUserInput(false);
+    onMapClick?.();
+  };
+
   const handleOptionMouseDown = (
     event: MouseEvent<HTMLLIElement>,
     suggestion: TCitySuggestion
@@ -319,10 +340,9 @@ export default function CityAutocomplete({
         <input
           ref={inputRef}
           id={id}
-          name="city"
+          name={id}
           type="text"
           value={query}
-          className={`${styles.input} ${validationText ? styles.hasError : ''}`}
           autoComplete="off"
           spellCheck={false}
           role="combobox"
@@ -335,12 +355,15 @@ export default function CityAutocomplete({
           aria-busy={isBusy}
           aria-invalid={Boolean(validationText)}
           disabled={loading}
-          placeholder="Например, Нальчик"
+          placeholder={placeholder}
+          className={`${styles.input} ${validationText ? styles.hasError : ''} ${
+            onMapClick ? styles.hasMapButton : ''
+          }`}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           onBlur={handleBlur}
           onFocus={() => {
-            if (results.length > 0 && !cityData) {
+            if (results.length > 0) {
               const rect = inputRef.current?.getBoundingClientRect();
               if (rect) {
                 setDropdownStyle(getDropdownStyle(rect));
@@ -350,8 +373,20 @@ export default function CityAutocomplete({
           }}
         />
 
+        {onMapClick && (
+          <button
+            type="button"
+            className={styles.mapButton}
+            onClick={handleOpenMap}
+            disabled={loading}
+            aria-label={mapButtonLabel}
+            title={mapButtonLabel}
+          >
+            <IconMapPin squareSize={20} />
+          </button>
+        )}
+
         {isOpen &&
-          !cityData &&
           typeof document !== 'undefined' &&
           createPortal(
             <div
@@ -405,9 +440,10 @@ export default function CityAutocomplete({
         <span className={styles.selected} role="status">
           Получаем координаты города…
         </span>
-      ) : cityData ? (
+      ) : null}
+      {!isResolving && cityData && !hasMatchingSelection ? (
         <span className={styles.selected}>
-          {cityData.region}, {cityData.country}
+          {cityData.locality}, {cityData.region}, {cityData.country}
         </span>
       ) : null}
     </div>

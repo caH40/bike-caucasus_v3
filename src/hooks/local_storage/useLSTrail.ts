@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import { lcSuffixTrailModeration as suffix } from '@/constants/local-storage';
 import { TBlockInputInfo } from '@/types/index.interface';
+import type { TTrailLocationData } from '@/types/trail-location';
 
 type Props = {
   title: string;
@@ -10,6 +11,9 @@ type Props = {
   startLocation: string;
   turnLocation: string;
   finishLocation: string;
+  startLocationData: TTrailLocationData | null;
+  turnLocationData: TTrailLocationData | null;
+  finishLocationData: TTrailLocationData | null;
   distance: number;
   ascent: number;
   garminConnect: string;
@@ -33,6 +37,9 @@ export function useLSTrail({
   startLocation,
   turnLocation,
   finishLocation,
+  startLocationData,
+  turnLocationData,
+  finishLocationData,
   distance,
   ascent,
   garminConnect,
@@ -60,6 +67,11 @@ export function useLSTrail({
 
   // Сохранение места разворота (finishLocation).
   useSaveToLC('finishLocation', finishLocation, target);
+
+  // Сохранение структурированных данных мест маршрута.
+  useSaveLocationDataToLC('startLocationData', startLocationData, target);
+  useSaveLocationDataToLC('turnLocationData', turnLocationData, target);
+  useSaveLocationDataToLC('finishLocationData', finishLocationData, target);
 
   // Сохранение общей дистанции в метрах (distance).
   useSaveToLC('distance', distance, target);
@@ -116,6 +128,9 @@ export function useLSTrail({
     localStorage.removeItem(`${suffix}${target}-startLocation`);
     localStorage.removeItem(`${suffix}${target}-turnLocation`);
     localStorage.removeItem(`${suffix}${target}-finishLocation`);
+    localStorage.removeItem(`${suffix}${target}-startLocationData`);
+    localStorage.removeItem(`${suffix}${target}-turnLocationData`);
+    localStorage.removeItem(`${suffix}${target}-finishLocationData`);
     localStorage.removeItem(`${suffix}${target}-distance`);
     localStorage.removeItem(`${suffix}${target}-ascent`);
     localStorage.removeItem(`${suffix}${target}-garminConnect`);
@@ -140,5 +155,28 @@ function useSaveToLC(property: string, value: string | number, target: string) {
     }
 
     localStorage.setItem(`${suffix}${target}-${property}`, String(value));
+  }, [value, target, property]);
+}
+
+/**
+ * Сохраняет выбранный город и точку маршрута в локальное хранилище.
+ */
+function useSaveLocationDataToLC(
+  property: string,
+  value: TTrailLocationData | null,
+  target: string
+) {
+  useEffect(() => {
+    if (target === 'edit') {
+      return;
+    }
+
+    const storageKey = `${suffix}${target}-${property}`;
+    if (!value?.city) {
+      localStorage.removeItem(storageKey);
+      return;
+    }
+
+    localStorage.setItem(storageKey, JSON.stringify(value));
   }, [value, target, property]);
 }

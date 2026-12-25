@@ -1,6 +1,7 @@
 import { IUserModel } from '@/types/models.interface';
 import { models, Schema, model } from 'mongoose';
 import { PreferencesSchema } from './Schema/UserPreferences';
+import { CityDataSchema } from './Schema/CityData';
 
 const TeamSchema = new Schema({
   id: { type: Number, require: true }, // id номер, присваиваемый автоматически при регистрации
@@ -22,24 +23,6 @@ const ProviderSchema = new Schema(
     name: { type: String }, // провайдер с помощью которого произошла регистрация
     id: { type: String }, // провайдер с помощью которого произошла регистрация
     image: { type: String }, // путь до картинки профиля  сп провайдера}
-  },
-  { _id: false }
-);
-
-const CityDataSchema = new Schema(
-  {
-    provider: { type: String, enum: ['yandex'], required: true },
-    uri: { type: String, required: true },
-    country: { type: String, required: true },
-    countryCode: { type: String },
-    region: { type: String, required: true },
-    locality: { type: String, required: true },
-    lat: { type: Number, required: true },
-    lon: { type: Number, required: true },
-    street: { type: String },
-    house: { type: String },
-    apartment: { type: String },
-    postalCode: { type: String },
   },
   { _id: false }
 );

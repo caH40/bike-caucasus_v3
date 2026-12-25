@@ -2,6 +2,7 @@ import { type Dispatch, type SetStateAction, useEffect } from 'react';
 
 import { lcSuffixTrailModeration as suffix } from '@/constants/local-storage';
 import { TBlockInputInfo } from '@/types/index.interface';
+import type { TTrailLocationData } from '@/types/trail-location';
 
 type PropsInit = {
   setBlocks: Dispatch<SetStateAction<TBlockInputInfo[]>>;
@@ -12,6 +13,9 @@ type PropsInit = {
   setStartLocation: Dispatch<SetStateAction<string>>;
   setTurnLocation: Dispatch<SetStateAction<string>>;
   setFinishLocation: Dispatch<SetStateAction<string>>;
+  setStartLocationData: Dispatch<SetStateAction<TTrailLocationData | null>>;
+  setTurnLocationData: Dispatch<SetStateAction<TTrailLocationData | null>>;
+  setFinishLocationData: Dispatch<SetStateAction<TTrailLocationData | null>>;
   setDistance: Dispatch<SetStateAction<number>>;
   setAscent: Dispatch<SetStateAction<number>>;
   setGarminConnect: Dispatch<SetStateAction<string>>;
@@ -33,6 +37,9 @@ export function useLSTrailInit({
   setStartLocation,
   setTurnLocation,
   setFinishLocation,
+  setStartLocationData,
+  setTurnLocationData,
+  setFinishLocationData,
   setDistance,
   setAscent,
   setGarminConnect,
@@ -66,6 +73,15 @@ export function useLSTrailInit({
     const initStartLocation = localStorage.getItem(`${suffix}${target}-startLocation`) || '';
     const initTurnLocation = localStorage.getItem(`${suffix}${target}-turnLocation`) || '';
     const initFinishLocation = localStorage.getItem(`${suffix}${target}-finishLocation`) || '';
+    const initStartLocationData = getStoredLocationData(
+      localStorage.getItem(`${suffix}${target}-startLocationData`)
+    );
+    const initTurnLocationData = getStoredLocationData(
+      localStorage.getItem(`${suffix}${target}-turnLocationData`)
+    );
+    const initFinishLocationData = getStoredLocationData(
+      localStorage.getItem(`${suffix}${target}-finishLocationData`)
+    );
     const initDistance = +(localStorage.getItem(`${suffix}${target}-distance`) || 0);
     const initAscent = +(localStorage.getItem(`${suffix}${target}-ascent`) || 0);
     const initGarminConnect = localStorage.getItem(`${suffix}${target}-garminConnect`) || '';
@@ -79,6 +95,9 @@ export function useLSTrailInit({
     setStartLocation(initStartLocation);
     setTurnLocation(initTurnLocation);
     setFinishLocation(initFinishLocation);
+    setStartLocationData(initStartLocationData);
+    setTurnLocationData(initTurnLocationData);
+    setFinishLocationData(initFinishLocationData);
     setDistance(initDistance);
     setAscent(initAscent);
     setGarminConnect(initGarminConnect);
@@ -87,4 +106,22 @@ export function useLSTrailInit({
     setBikeType(initBikeType);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+}
+
+function getStoredLocationData(value: string | null): TTrailLocationData | null {
+  if (!value) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    if (!parsed || typeof parsed !== 'object') {
+      return null;
+    }
+
+    const locationData = parsed as TTrailLocationData;
+    return locationData.city ? locationData : null;
+  } catch {
+    return null;
+  }
 }

@@ -49,6 +49,40 @@
   border-color: var(--error);
 }
 
+.hasMapButton {
+  padding-right: 2.75rem;
+}
+
+.mapButton {
+  position: absolute;
+  top: 50%;
+  right: 0.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 2px;
+  color: var(--main-color);
+  background-color: transparent;
+  border: 0;
+  border-radius: 0.35rem;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.mapButton:hover,
+.mapButton:focus-visible {
+  color: var(--color-orange);
+  background-color: var(--white-12);
+  outline: none;
+}
+
+.mapButton:disabled {
+  color: var(--gray);
+  cursor: default;
+}
+
 .dropdown {
   position: fixed;
   z-index: 10000;

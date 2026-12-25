@@ -11,6 +11,9 @@ export function serializationTrailCreate({
   startLocation,
   turnLocation,
   finishLocation,
+  startLocationData,
+  turnLocationData,
+  finishLocationData,
   distance,
   ascent,
   garminConnect,
@@ -34,6 +37,9 @@ export function serializationTrailCreate({
     formData.set('turnLocation', turnLocation);
   }
   formData.set('finishLocation', finishLocation);
+  formData.set('startLocationData', JSON.stringify(startLocationData ?? null));
+  formData.set('turnLocationData', JSON.stringify(turnLocationData ?? null));
+  formData.set('finishLocationData', JSON.stringify(finishLocationData ?? null));
   formData.set('distance', String(distance));
   formData.set('ascent', String(ascent));
   formData.set('garminConnect', garminConnect);

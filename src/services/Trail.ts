@@ -29,6 +29,7 @@ import { ModeratorActionLogService } from './ModerationActionLog';
 import { getTrackStatsFromTrackData } from '@/libs/utils/track-data';
 import { parseGPXTrack } from '@/libs/utils/track-parse';
 import { FileUploadService } from './FileUpload';
+import { parseTrailLocationData } from './City';
 
 type TTrailBlockForSave = {
   text: string;
@@ -343,6 +344,9 @@ export class Trail {
     try {
       // Десериализация данных, полученных с клиента.
       const trail = deserializeTrailCreate(formData);
+      const startLocationData = parseTrailLocationData(trail.startLocationData);
+      const turnLocationData = parseTrailLocationData(trail.turnLocationData);
+      const finishLocationData = parseTrailLocationData(trail.finishLocationData);
 
       const uploadService = new FileUploadService();
       const usedTickets = new Set<string>();
@@ -443,6 +447,9 @@ export class Trail {
         startLocation: trail.startLocation,
         turnLocation: trail.turnLocation,
         finishLocation: trail.finishLocation,
+        ...(startLocationData !== undefined ? { startLocationData } : {}),
+        ...(turnLocationData !== undefined ? { turnLocationData } : {}),
+        ...(finishLocationData !== undefined ? { finishLocationData } : {}),
         distance: trail.distance,
         ascent: trail.ascent,
         garminConnect: trail.garminConnect,
@@ -610,6 +617,9 @@ export class Trail {
     try {
       // Десериализация данных, полученных с клиента.
       const trail = deserializeTrailCreate(formData);
+      const startLocationData = parseTrailLocationData(trail.startLocationData);
+      const turnLocationData = parseTrailLocationData(trail.turnLocationData);
+      const finishLocationData = parseTrailLocationData(trail.finishLocationData);
 
       const trailDB = await TrailModel.findOne(
         { urlSlug: trail.urlSlug },
@@ -748,6 +758,9 @@ export class Trail {
         startLocation: trail.startLocation,
         turnLocation: trail.turnLocation,
         finishLocation: trail.finishLocation,
+        ...(startLocationData !== undefined ? { startLocationData } : {}),
+        ...(turnLocationData !== undefined ? { turnLocationData } : {}),
+        ...(finishLocationData !== undefined ? { finishLocationData } : {}),
         distance: trail.distance,
         ascent: trail.ascent,
         garminConnect: trail.garminConnect,

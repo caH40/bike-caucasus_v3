@@ -1,4 +1,5 @@
 import type { TCityData, TCitySuggestion } from '@/types/city';
+import type { TGeoPoint, TTrailLocationData } from '@/types/trail-location';
 import { ErrorCustom } from './Error';
 
 const SUGGEST_URL = 'https://suggest-maps.yandex.ru/v1/suggest';
@@ -57,6 +58,7 @@ type TYandexGeocoderMetaData = {
 };
 
 type TYandexGeoObject = {
+  uri?: string;
   name?: string;
   Point?: { pos?: string };
   metaDataProperty?: {
@@ -164,25 +166,7 @@ function isValidLimitedString(value: unknown, maxLength: number): value is strin
   return typeof value === 'string' && value.trim().length > 0 && value.length <= maxLength;
 }
 
-/**
- * Проверяет и нормализует данные выбранного города перед сохранением профиля.
- */
-export function parseCityData(raw: unknown): TCityData | undefined {
-  if (raw === undefined || raw === null || raw === '') {
-    return undefined;
-  }
-
-  if (typeof raw !== 'string' || raw.length > 8000) {
-    throw new ErrorCustom('Некорректные данные города', 400);
-  }
-
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    throw new ErrorCustom('Некорректные данные города', 400);
-  }
-
+function normalizeCityData(value: unknown): TCityData {
   if (
     !isRecord(value) ||
     value.provider !== 'yandex' ||
@@ -234,6 +218,148 @@ export function parseCityData(raw: unknown): TCityData | undefined {
   }
 
   return city;
+}
+
+/**
+ * Проверяет и нормализует данные выбранного города перед сохранением профиля.
+ */
+export function parseCityData(raw: unknown): TCityData | undefined {
+  if (raw === undefined || raw === null || raw === '') {
+    return undefined;
+  }
+
+  if (typeof raw !== 'string' || raw.length > 8000) {
+    throw new ErrorCustom('Некорректные данные города', 400);
+  }
+
+  try {
+    return normalizeCityData(JSON.parse(raw));
+  } catch (error) {
+    if (error instanceof ErrorCustom) {
+      throw error;
+    }
+    throw new ErrorCustom('Некорректные данные города', 400);
+  }
+}
+
+function normalizeGeoPoint(value: unknown): TGeoPoint {
+  if (
+    !isRecord(value) ||
+    typeof value.lat !== 'number' ||
+    typeof value.lon !== 'number' ||
+    !Number.isFinite(value.lat) ||
+    !Number.isFinite(value.lon) ||
+    value.lat < -90 ||
+    value.lat > 90 ||
+    value.lon < -180 ||
+    value.lon > 180
+  ) {
+    throw new ErrorCustom('Некорректные координаты точки', 400);
+  }
+
+  return { lat: value.lat, lon: value.lon };
+}
+
+function parseGeocoderCity(
+  geoObject: TYandexGeoObject | undefined,
+  fallbackUri?: string
+): TCityData {
+  const meta = geoObject?.metaDataProperty?.GeocoderMetaData;
+
+  if (!geoObject || !meta) {
+    throw new ErrorCustom('Город не найден', 404);
+  }
+
+  if (meta.kind?.toLowerCase() !== 'locality') {
+    throw new ErrorCustom('Выбранный объект не является населённым пунктом', 400);
+  }
+
+  const coordinates = geoObject.Point?.pos?.trim().split(/\s+/).map(Number);
+  if (
+    !coordinates ||
+    coordinates.length !== 2 ||
+    !Number.isFinite(coordinates[0]) ||
+    !Number.isFinite(coordinates[1])
+  ) {
+    throw new ErrorCustom('Не удалось определить координаты города', 502);
+  }
+
+  const [lon, lat] = coordinates;
+  const components = meta.Address?.Components ?? [];
+  const locality =
+    getComponentName(components, 'LOCALITY', true) ||
+    geoObject.name?.trim() ||
+    meta.AddressDetails?.Country?.AdministrativeArea?.Locality?.LocalityName?.trim();
+  const country =
+    getComponentName(components, 'COUNTRY') ||
+    meta.AddressDetails?.Country?.CountryName?.trim();
+  const region =
+    getComponentName(components, 'PROVINCE', true) ||
+    getComponentName(components, 'AREA', true) ||
+    meta.AddressDetails?.Country?.AdministrativeArea?.AdministrativeAreaName?.trim() ||
+    country;
+  const uri = geoObject.uri?.trim() || fallbackUri;
+
+  if (!locality || !country || !region || !uri || !uri.startsWith('ymapsbm1://geo?')) {
+    throw new ErrorCustom('Не удалось определить регион города', 502);
+  }
+
+  const countryCode = (
+    meta.Address?.country_code ||
+    meta.AddressDetails?.Country?.CountryNameCode ||
+    ''
+  ).trim();
+
+  return {
+    provider: 'yandex',
+    uri,
+    country,
+    ...(countryCode ? { countryCode } : {}),
+    region,
+    locality,
+    lat,
+    lon,
+  };
+}
+
+/**
+ * Проверяет данные города и выбранной на карте точки для места маршрута.
+ */
+export function parseTrailLocationData(
+  raw: unknown
+): TTrailLocationData | null | undefined {
+  if (raw === undefined) {
+    return undefined;
+  }
+  if (raw === null || raw === '') {
+    return null;
+  }
+
+  let value: unknown = raw;
+  if (typeof raw === 'string') {
+    if (raw.length > 12000) {
+      throw new ErrorCustom('Некорректные данные места маршрута', 400);
+    }
+
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      throw new ErrorCustom('Некорректные данные места маршрута', 400);
+    }
+  }
+
+  if (value === null) {
+    return null;
+  }
+  if (!isRecord(value)) {
+    throw new ErrorCustom('Некорректные данные места маршрута', 400);
+  }
+
+  const city = value.city == null ? null : normalizeCityData(value.city);
+  const point = value.point == null ? null : normalizeGeoPoint(value.point);
+
+  // Точка без определённого города не является сохранённым местом маршрута.
+  return city ? { city, point } : null;
 }
 
 /**
@@ -352,6 +478,45 @@ export class CityService {
     return request;
   }
 
+  /**
+   * Определяет город по координате, выбранной на карте.
+   */
+  async resolvePoint(point: TGeoPoint): Promise<TCityData> {
+    if (
+      !Number.isFinite(point.lat) ||
+      !Number.isFinite(point.lon) ||
+      point.lat < -90 ||
+      point.lat > 90 ||
+      point.lon < -180 ||
+      point.lon > 180
+    ) {
+      throw new ErrorCustom('Некорректные координаты точки', 400);
+    }
+
+    const cacheKey = `point:${point.lat.toFixed(6)}:${point.lon.toFixed(6)}`;
+    const cached = getCachedValue(this.resolveCache, cacheKey);
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    const pendingRequest = this.resolveRequests.get(cacheKey);
+    if (pendingRequest) {
+      return pendingRequest;
+    }
+
+    const request = this.requestCityByPoint(point.lat, point.lon)
+      .then((city) => {
+        setCachedValue(this.resolveCache, cacheKey, city, RESOLVE_CACHE_TTL_MS);
+        return city;
+      })
+      .finally(() => {
+        this.resolveRequests.delete(cacheKey);
+      });
+
+    this.resolveRequests.set(cacheKey, request);
+    return request;
+  }
+
   private async requestSuggestions(query: string): Promise<TCitySuggestion[]> {
     const apiKey = process.env.YANDEX_SUGGEST_API_KEY;
     if (!apiKey) {
@@ -419,61 +584,29 @@ export class CityService {
     const response = await this.fetchJson<TYandexGeocoderResponse>(url, 'координат');
     const geoObject =
       response.response?.GeoObjectCollection?.featureMember?.[0]?.GeoObject;
-    const meta = geoObject?.metaDataProperty?.GeocoderMetaData;
 
-    if (!geoObject || !meta) {
-      throw new ErrorCustom('Город не найден', 404);
+    return parseGeocoderCity(geoObject, uri);
+  }
+
+  private async requestCityByPoint(lat: number, lon: number): Promise<TCityData> {
+    const apiKey = process.env.YANDEX_GEOCODER_API_KEY;
+    if (!apiKey) {
+      throw new ErrorCustom('Не настроен сервис координат городов', 503);
     }
 
-    if (meta.kind?.toLowerCase() !== 'locality') {
-      throw new ErrorCustom('Выбранный объект не является населённым пунктом', 400);
-    }
+    const url = new URL(GEOCODER_URL);
+    url.searchParams.set('apikey', apiKey);
+    url.searchParams.set('geocode', `${lon},${lat}`);
+    url.searchParams.set('kind', 'locality');
+    url.searchParams.set('lang', 'ru_RU');
+    url.searchParams.set('format', 'json');
+    url.searchParams.set('results', '1');
 
-    const coordinates = geoObject.Point?.pos?.trim().split(/\s+/).map(Number);
-    if (
-      !coordinates ||
-      coordinates.length !== 2 ||
-      !Number.isFinite(coordinates[0]) ||
-      !Number.isFinite(coordinates[1])
-    ) {
-      throw new ErrorCustom('Не удалось определить координаты города', 502);
-    }
+    const response = await this.fetchJson<TYandexGeocoderResponse>(url, 'координат');
+    const geoObject =
+      response.response?.GeoObjectCollection?.featureMember?.[0]?.GeoObject;
 
-    const [lon, lat] = coordinates;
-    const components = meta.Address?.Components ?? [];
-    const locality =
-      getComponentName(components, 'LOCALITY', true) ||
-      geoObject.name?.trim() ||
-      meta.AddressDetails?.Country?.AdministrativeArea?.Locality?.LocalityName?.trim();
-    const country =
-      getComponentName(components, 'COUNTRY') ||
-      meta.AddressDetails?.Country?.CountryName?.trim();
-    const region =
-      getComponentName(components, 'PROVINCE', true) ||
-      getComponentName(components, 'AREA', true) ||
-      meta.AddressDetails?.Country?.AdministrativeArea?.AdministrativeAreaName?.trim() ||
-      country;
-
-    if (!locality || !country || !region) {
-      throw new ErrorCustom('Не удалось определить регион города', 502);
-    }
-
-    const countryCode = (
-      meta.Address?.country_code ||
-      meta.AddressDetails?.Country?.CountryNameCode ||
-      ''
-    ).trim();
-
-    return {
-      provider: 'yandex',
-      uri,
-      country,
-      ...(countryCode ? { countryCode } : {}),
-      region,
-      locality,
-      lat,
-      lon,
-    };
+    return parseGeocoderCity(geoObject);
   }
 
   private async fetchJson<T>(url: URL, resourceName: string): Promise<T> {

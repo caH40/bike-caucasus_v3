@@ -3,6 +3,7 @@ import IconBikeGravel from '@/components/Icons/IconBikeGravel';
 import IconBikeMTB from '@/components/Icons/IconBikeMTB';
 import IconBikeRoad from '@/components/Icons/IconBikeRoad';
 import { TOptions, TOptionsMap } from '@/types/index.interface';
+import type { TGeoPoint } from '@/types/trail-location';
 
 // Регион по которому проходит маршрут.
 export const regions: TOptions[] = [
@@ -18,6 +19,25 @@ export const regions: TOptions[] = [
   { id: 11, translation: 'Республика Ингушетия', name: 'republicOfIngushetia' },
   { id: 12, translation: 'Абхазия', name: 'republicOfAbkhazia' },
 ];
+
+/**
+ * Центры регионов для начального отображения карты маршрута.
+ */
+export const trailRegionCenters: Record<string, TGeoPoint> = {
+  stavropolKrai: { lat: 45.04, lon: 41.97 },
+  karachayCherkessia: { lat: 43.75, lon: 41.72 },
+  kabardinoBalkaria: { lat: 43.48, lon: 43.61 },
+  northOssetia: { lat: 43.02, lon: 44.68 },
+  southOssetia: { lat: 42.34, lon: 43.97 },
+  republicOfDagestan: { lat: 42.98, lon: 47.5 },
+  chechenRepublic: { lat: 43.32, lon: 45.7 },
+  krasnodarKrai: { lat: 45.04, lon: 38.98 },
+  republicOfAdygea: { lat: 44.61, lon: 40.1 },
+  republicOfIngushetia: { lat: 43.17, lon: 44.82 },
+  republicOfAbkhazia: { lat: 43.0, lon: 41.02 },
+};
+
+export const defaultTrailMapCenter: TGeoPoint = { lat: 43.5, lon: 43.5 };
 
 // Уровни сложности маршрута.
 export const difficultyLevel: TOptions[] = [

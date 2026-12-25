@@ -33,6 +33,7 @@ import {
   TRaceRegistration,
   TResultRace,  TTrackGPXObj,
 } from './models.interface';
+import type { TTrailLocationData } from './trail-location';
 import {
   Dispatch,
   InputHTMLAttributes,
@@ -365,6 +366,9 @@ export type TTrailCreateFromClient = {
   startLocation: string;
   turnLocation: string;
   finishLocation: string;
+  startLocationData?: TTrailLocationData | null;
+  turnLocationData?: TTrailLocationData | null;
+  finishLocationData?: TTrailLocationData | null;
   distance: number;
   ascent: number;
   garminConnect: string;
