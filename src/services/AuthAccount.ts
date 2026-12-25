@@ -1,5 +1,8 @@
 import { getAuth, getAuthDatabase } from '@/lib/auth';
-import { getAuthAccountErrorMessage } from '@/constants/auth-accounts';
+import {
+  getAuthAccountErrorMessage,
+  getAuthAccountName,
+} from '@/constants/auth-accounts';
 import { errorLogger } from '@/errors/error';
 import {
   getAuthUserFilter,
@@ -9,6 +12,7 @@ import {
 import type { ServerResponse } from '@/types/index.interface';
 import type { TAuthAccountsData } from '@/types/auth-accounts';
 import { logAuthError, parseAuthApiError } from './auth-error-logger';
+import { isDeliverableEmail, mailService } from './mail/nodemailer';
 
 /**
  * Сервис способов входа, привязанных к аккаунту Better Auth.
@@ -68,7 +72,32 @@ export class AuthAccountService {
       }
 
       const auth = await getAuth();
+      let notification: { email: string; providerId: string } | null = null;
+
+      try {
+        const session = await auth.api.getSession({ headers });
+        const accounts = await auth.api.listUserAccounts({ headers });
+        const account = accounts.find((item) => item.id === accountId);
+
+        if (account && session && isDeliverableEmail(session.user.email)) {
+          notification = {
+            email: session.user.email,
+            providerId: account.providerId,
+          };
+        }
+      } catch (error) {
+        await errorLogger(error);
+      }
+
       await auth.api.unlinkAccount({ headers, body: { accountId } });
+
+      if (notification) {
+        await this.sendSecurityEmail({
+          email: notification.email,
+          target: 'authAccountUnlinked',
+          providerId: notification.providerId,
+        });
+      }
 
       return { data: null, ok: true, message: 'Способ входа отвязан.' };
     } catch (error) {
@@ -90,6 +119,19 @@ export class AuthAccountService {
       const auth = await getAuth();
       await this.ensureUsername(auth, headers);
       await auth.api.setPassword({ headers, body: { newPassword } });
+
+      try {
+        const session = await auth.api.getSession({ headers });
+        if (session && isDeliverableEmail(session.user.email)) {
+          await this.sendSecurityEmail({
+            email: session.user.email,
+            target: 'authAccountLinked',
+            providerId: 'credential',
+          });
+        }
+      } catch (error) {
+        await errorLogger(error);
+      }
 
       return { data: null, ok: true, message: 'Пароль установлен. Вход по логину и паролю привязан.' };
     } catch (error) {
@@ -134,6 +176,26 @@ export class AuthAccountService {
     await syncAppUserUsername({ authUserId: authUser.id, username });
 
     return username;
+  }
+
+  private async sendSecurityEmail({
+    email,
+    target,
+    providerId,
+  }: {
+    email: string;
+    target: 'authAccountLinked' | 'authAccountUnlinked';
+    providerId: string;
+  }): Promise<void> {
+    try {
+      await mailService({
+        target,
+        email,
+        additional: { providerName: getAuthAccountName(providerId) },
+      });
+    } catch (error) {
+      await errorLogger(error);
+    }
   }
 
   private async getErrorResponse<T>(

@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import { MongoClient, type Db } from 'mongodb';
+import { MongoClient, ObjectId, type Db } from 'mongodb';
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from 'better-auth/adapters/mongodb';
 import { customSession } from 'better-auth/plugins';
@@ -10,7 +10,8 @@ import { connectToMongo } from '@/database/mongodb/mongoose';
 import { User } from '@/Models/User';
 import { Role } from '@/database/mongodb/Models/Role';
 import { getNextSequenceValue } from '@/services/sequence';
-import { mailService } from '@/services/mail/nodemailer';
+import { isDeliverableEmail, mailService } from '@/services/mail/nodemailer';
+import { getAuthAccountName } from '@/constants/auth-accounts';
 import { errorLogger } from '@/errors/error';
 import {
   getAuthUserFilter,
@@ -292,6 +293,39 @@ function createAuth({ client, db }: { client: MongoClient; db: Db }) {
                 { authUserId: account.userId },
                 { $set: { emailConfirm: true } }
               ).catch((error) => errorLogger(error));
+
+              try {
+                const authUser = await db
+                  .collection('authuser')
+                  .findOne(getAuthUserFilter(account.userId), {
+                    projection: { email: 1, username: 1 },
+                  });
+                const email = String(authUser?.email ?? '').toLowerCase();
+
+                if (isDeliverableEmail(email)) {
+                  const accountUserId = ObjectId.isValid(account.userId)
+                    ? new ObjectId(account.userId)
+                    : account.userId;
+                  const accountsCount = await db
+                    .collection('authaccount')
+                    .countDocuments({ userId: accountUserId });
+
+                  await mailService({
+                    target:
+                      accountsCount === 1 ? 'oauthRegistration' : 'authAccountLinked',
+                    email,
+                    additional: {
+                      providerName: getAuthAccountName(account.providerId),
+                      username:
+                        typeof authUser?.username === 'string'
+                          ? authUser.username
+                          : undefined,
+                    },
+                  });
+                }
+              } catch (error) {
+                await errorLogger(error);
+              }
             }
           },
         },

@@ -25,6 +25,16 @@ export const authAccountMethods: TAuthAccountMethod[] = [
   },
 ];
 
+/**
+ * Название способа входа для писем и интерфейса.
+ */
+export function getAuthAccountName(providerId: string): string {
+  return (
+    authAccountMethods.find((method) => method.providerId === providerId)?.name ??
+    providerId
+  );
+}
+
 const AUTH_ACCOUNT_ERROR_MESSAGES: Record<string, string> = {
   account_not_linked:
     'Пользователь с таким email уже зарегистрирован, но этот способ входа ещё не привязан к аккаунту. Если это вы — войдите уже привязанным способом и добавьте новый способ в настройках аккаунта.',

@@ -1494,7 +1494,14 @@ export type TMailServiceParams = {
 /**
  * Ключи отправляемых стандартных писем.
  */
-export type TMailTarget = 'registration' | 'resetPassword' | 'savedNewPassword' | 'newUser';
+export type TMailTarget =
+  | 'registration'
+  | 'resetPassword'
+  | 'savedNewPassword'
+  | 'newUser'
+  | 'oauthRegistration'
+  | 'authAccountLinked'
+  | 'authAccountUnlinked';
 
 /**
  * Возвращаемые данные методом getStartNumbers класса RegistrationChampService.

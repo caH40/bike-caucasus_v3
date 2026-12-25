@@ -7,6 +7,14 @@ import { TMailServiceParams } from '@/types/index.interface';
 const { MAIL_USER, MAIL_PASS, MAIL_HOST, MAIL_PORT, MAIL_SECURE } = process.env;
 
 /**
+ * Проверяет, можно ли отправлять письмо на адрес.
+ * Служебные placeholder-адреса вида *.invalid недоставляемы.
+ */
+export function isDeliverableEmail(email?: string | null): email is string {
+  return Boolean(email && !email.toLowerCase().endsWith('.invalid'));
+}
+
+/**
  * Сервис отправки email
  */
 export async function mailService({ target, email, auth, additional }: TMailServiceParams) {
