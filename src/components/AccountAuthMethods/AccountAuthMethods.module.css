@@ -1,0 +1,126 @@
+.lead {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--main-color-muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background-color: var(--white-12);
+}
+
+.methodInfo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.icon {
+  flex: 0 0 auto;
+}
+
+.description {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--main-color-muted);
+}
+
+.linked,
+.unlinked {
+  font-size: 0.85rem;
+}
+
+.linked {
+  color: var(--btn-bg-hover);
+}
+
+.unlinked {
+  color: var(--main-color-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.actions > button {
+  width: auto;
+  min-width: 110px;
+}
+
+.error {
+  margin: 0;
+  padding: 0.75rem;
+  color: var(--error);
+  line-height: 1.5;
+  border: 1px solid var(--error);
+  border-radius: 0.5rem;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--main-color-muted);
+}
+
+.passwordForm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background-color: var(--white-12);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.passwordForm > div:not(.actions) {
+  width: 100%;
+}
+
+.passwordForm .actions {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .item {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .actions {
+    justify-content: flex-start;
+  }
+}

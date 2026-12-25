@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 
 import { authClient } from '@/lib/auth-client';
 import { logAuthFailureAction } from '@/actions/auth-error';
+import { getOAuthErrorCallbackUrl } from '@/constants/auth-accounts';
 import Button from '../UI/Button/Button';
 import styles from './AuthProviderBlock.module.css';
 
@@ -25,7 +26,7 @@ export default function AuthProviderBlock({ callbackUrl }: Props) {
       const { error } = await authClient.signIn.social({
         provider,
         callbackURL: callbackUrl,
-        errorCallbackURL: '/auth/login/access-denied',
+        errorCallbackURL: getOAuthErrorCallbackUrl(provider, callbackUrl),
       });
 
       if (error) {

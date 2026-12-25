@@ -1,13 +1,21 @@
+import { headers } from 'next/headers';
+
 import FormAccount from '@/components/UI/FormAccaunt/FormAccount';
+import AccountAuthMethods from '@/components/AccountAuthMethods/AccountAuthMethods';
 import type { ServerResponse, TFormAccount } from '@/types/index.interface';
 import styles from './AccountDetailsPage.module.css';
 import { UserService } from '@/services/user';
+import { authAccountService } from '@/services/AuthAccount';
 import { getServerSession } from '@/lib/auth-session';
 import { TUserDto } from '@/types/dto.types';
 
 const userService = new UserService();
 
-export default async function AccountDetailsPage() {
+type Props = {
+  searchParams: Promise<{ error?: string }>;
+};
+
+export default async function AccountDetailsPage({ searchParams }: Props) {
   const session = await getServerSession();
 
   if (!session || !session.user.idDB || !session.user.id) {
@@ -18,6 +26,8 @@ export default async function AccountDetailsPage() {
     idDB: session.user.idDB,
     isPrivate: true,
   })) as ServerResponse<TUserDto | null>; // запрос идет isPrivate:true, поэтому TUserDto
+  const accounts = await authAccountService.getAccounts(await headers());
+  const { error } = await searchParams;
 
   // обновление данных аккаунта в БД
   const putAccount = async (dataForm: TFormAccount): Promise<ServerResponse<any>> => {
@@ -30,6 +40,14 @@ export default async function AccountDetailsPage() {
   return (
     <div className={styles.wrapper}>
       {profile?.data && <FormAccount putAccount={putAccount} profile={profile.data} />}
+      {profile?.data && accounts.ok && (
+        <AccountAuthMethods
+          accounts={accounts.data ?? []}
+          email={profile.data.email}
+          initialError={error}
+        />
+      )}
+      {!accounts.ok && <p>Не удалось загрузить способы входа. Обновите страницу.</p>}
     </div>
   );
 }

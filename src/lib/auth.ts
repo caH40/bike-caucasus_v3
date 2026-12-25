@@ -170,6 +170,9 @@ function createAuth({ client, db }: { client: MongoClient; db: Db }) {
       // Пользователи, входившие через Яндекс/VK до миграции, связываются по email.
       accountLinking: {
         enabled: true,
+        // Не привязываем новый способ входа автоматически по совпадению email:
+        // только явное действие из настроек аккаунта после входа доступным способом.
+        disableImplicitLinking: true,
         trustedProviders: ['yandex', 'vk', 'email-password'],
       },
     },
@@ -226,6 +229,8 @@ function createAuth({ client, db }: { client: MongoClient; db: Db }) {
       vk: {
         clientId: process.env.VK_CLIENT_ID!,
         clientSecret: process.env.VK_CLIENT_SECRET!,
+        // Новый аккаунт создаётся только после явного подтверждения регистрации.
+        disableImplicitSignUp: true,
         // VK может не вернуть email (если доступ «Почта» не включён в кабинете
         // VK ID). Better Auth требует email для пользователя, поэтому подставляем
         // нерабочий placeholder на основе стабильного user_id.
@@ -246,6 +251,8 @@ function createAuth({ client, db }: { client: MongoClient; db: Db }) {
               clientId: process.env.YANDEX_CLIENT_ID!,
               clientSecret: process.env.YANDEX_CLIENT_SECRET!,
             }),
+            // Новый аккаунт создаётся только после явного подтверждения регистрации.
+            disableImplicitSignUp: true,
             // Российский домен использует ту же сессию Яндекс ID, что и сайты Яндекса в зоне .ru.
             authorizationUrl: 'https://oauth.yandex.ru/authorize',
             tokenUrl: 'https://oauth.yandex.ru/token',
