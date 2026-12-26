@@ -12,7 +12,8 @@
     "lint:fix": "eslint . --fix",
     "start8055": "next start -p 8055",
     "migrate:auth": "tsx scripts/migrate-better-auth.ts",
-    "backfill:usernames": "tsx scripts/backfill-oauth-usernames.ts"
+    "backfill:usernames": "tsx scripts/backfill-oauth-usernames.ts",
+    "update:recommendations": "tsx scripts/update-recommendation-tags.ts"
   },
   "dependencies": {
     "@a2seven/yoo-checkout": "^1.1.4",

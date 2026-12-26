@@ -1,6 +1,7 @@
 import mongoose, { Document, ObjectId, Types } from 'mongoose';
 import type { TCityData } from './city';
 import type { TTrailLocationData } from './trail-location';
+import type { TRecommendationTag } from './recommendations';
 import {
   DebugMeta,
   TAwardedProtocols,
@@ -156,6 +157,8 @@ export type TNews = {
   likedBy: ObjectId[]; // Массив идентификаторов пользователей, которые лайкнули
   comments: mongoose.Types.ObjectId[]; // Массив комментариев.
   important: boolean;
+  recommendUntil?: Date | null;
+  recommendationTag?: TRecommendationTag;
   filePdf?: string; // URL на файл pdf(например протокол).
   createdAt: Date;
   updatedAt: Date;
@@ -382,6 +385,7 @@ export type TChampionship = {
   races: mongoose.Types.ObjectId[];
   posterUrl: string; // Постер для страницы Чемпионата.
   status: TChampionshipStatus; // Статус чемпионата.
+  recommendationTag?: TRecommendationTag;
   categoriesConfigs: mongoose.Types.ObjectId[];
   bikeType: 'tt' | 'road' | 'mtb' | 'gravel' | 'downhill' | 'timeTrial'; // Тип используемого велосипеда (например, ТТ, горный, шоссейный, даунхильный).
   createdAt: Date;

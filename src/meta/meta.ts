@@ -22,6 +22,7 @@ import {
 // types
 import { TParamsProps } from '@/types/index.interface';
 import { getDistance } from '@/actions/distance';
+import { RECOMMENDATION_TAGS } from '@/constants/recommendations';
 
 const server = process.env.NEXT_PUBLIC_SERVER_FRONT || 'https://bike-caucasus.ru';
 
@@ -40,6 +41,7 @@ export const metadataHomePage = {
   // Добавляем метаданные для Яндекс
   other: {
     'yandex-verification': 'bccbba4d470fdd1c',
+    yandex_recommendations_tag: RECOMMENDATION_TAGS.evergreen,
   },
 
   openGraph: {
@@ -72,6 +74,10 @@ export async function generateMetadataNews({ params }: TParamsProps): Promise<Me
   return {
     title: news.title,
     description: news.subTitle,
+    other: {
+      yandex_recommendations_tag:
+        news.recommendationTag ?? RECOMMENDATION_TAGS.archive,
+    },
     openGraph: {
       title: news.title,
       description: news.subTitle,
@@ -92,6 +98,9 @@ export function generateMetadataWebcam(): Metadata {
   return {
     title: title,
     description: description,
+    other: {
+      yandex_recommendations_tag: RECOMMENDATION_TAGS.evergreen,
+    },
     openGraph: {
       title: title,
       description: description,
@@ -113,6 +122,9 @@ export async function generateMetadataTrails(): Promise<Metadata> {
   return {
     title,
     description,
+    other: {
+      yandex_recommendations_tag: RECOMMENDATION_TAGS.evergreen,
+    },
     openGraph: {
       title,
       description,
@@ -150,6 +162,9 @@ export async function generateMetadataTrail({ params }: TParamsProps): Promise<M
   return {
     title,
     description,
+    other: {
+      yandex_recommendations_tag: RECOMMENDATION_TAGS.evergreen,
+    },
     openGraph: {
       title,
       description,
@@ -170,6 +185,9 @@ export function generateMetadataCalendar(): Metadata {
   return {
     title,
     description,
+    other: {
+      yandex_recommendations_tag: RECOMMENDATION_TAGS.evergreen,
+    },
     openGraph: {
       title,
       description,
@@ -212,6 +230,9 @@ export async function generateMetadataProfile({
   return {
     title,
     description,
+    other: {
+      yandex_recommendations_tag: RECOMMENDATION_TAGS.archive,
+    },
     openGraph: {
       title,
       description,
@@ -231,6 +252,9 @@ const descriptionOrganizers =
 export const metadataOrganizers: Metadata = {
   title: titleOrganizers,
   description: descriptionOrganizers,
+  other: {
+    yandex_recommendations_tag: RECOMMENDATION_TAGS.evergreen,
+  },
   openGraph: {
     title: titleOrganizers,
     description: descriptionOrganizers,
@@ -260,6 +284,9 @@ export async function generateMetadataOrganizer({ params }: TParamsProps): Promi
   return {
     title,
     description,
+    other: {
+      yandex_recommendations_tag: RECOMMENDATION_TAGS.evergreen,
+    },
     openGraph: {
       title,
       description,
@@ -280,6 +307,9 @@ const descriptionChampionships =
 export const metadataChampionships: Metadata = {
   title: titleChampionships,
   description: descriptionChampionships,
+  other: {
+    yandex_recommendations_tag: RECOMMENDATION_TAGS.evergreen,
+  },
   openGraph: {
     title: titleChampionships,
     description: descriptionChampionships,
@@ -308,6 +338,9 @@ export async function generateMetadataChampionship({
   return {
     title,
     description,
+    other: {
+      yandex_recommendations_tag: data.recommendationTag ?? RECOMMENDATION_TAGS.archive,
+    },
     openGraph: {
       title,
       description,
@@ -337,6 +370,9 @@ export async function generateMetadataChampRegistration({
   return {
     title,
     description,
+    other: {
+      yandex_recommendations_tag: data.recommendationTag ?? RECOMMENDATION_TAGS.archive,
+    },
     openGraph: {
       title,
       description,
@@ -366,6 +402,9 @@ export async function generateMetadataChampRegistered({
   return {
     title,
     description,
+    other: {
+      yandex_recommendations_tag: data.recommendationTag ?? RECOMMENDATION_TAGS.archive,
+    },
     openGraph: {
       title,
       description,
@@ -393,6 +432,9 @@ export async function generateMetadataResultsRace({ params }: TParamsProps): Pro
   return {
     title,
     description,
+    other: {
+      yandex_recommendations_tag: data.recommendationTag ?? RECOMMENDATION_TAGS.archive,
+    },
     openGraph: {
       title,
       description,
@@ -413,6 +455,9 @@ const descriptionDistances =
 export const metadataDistances: Metadata = {
   title: titleDistances,
   description: descriptionDistances,
+  other: {
+    yandex_recommendations_tag: RECOMMENDATION_TAGS.evergreen,
+  },
   openGraph: {
     title: titleDistances,
     description: descriptionDistances,
@@ -448,6 +493,9 @@ export async function generateMetadataDistancesResults({
   return {
     title,
     description,
+    other: {
+      yandex_recommendations_tag: RECOMMENDATION_TAGS.evergreen,
+    },
     openGraph: {
       title,
       description,
@@ -469,6 +517,9 @@ export function generateMetadataPrice(): Metadata {
   return {
     title,
     description,
+    other: {
+      yandex_recommendations_tag: RECOMMENDATION_TAGS.evergreen,
+    },
     openGraph: {
       title,
       description,

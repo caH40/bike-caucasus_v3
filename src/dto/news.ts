@@ -6,6 +6,7 @@ import type {
 } from '@/types/dto.types';
 import type { TNews } from '@/types/models.interface';
 import { ObjectId } from 'mongoose';
+import { RECOMMENDATION_TAGS } from '@/constants/recommendations';
 
 /**
  * ДТО возвращаемых данных сервиса "Получение одной новости news.getOne()"
@@ -42,6 +43,8 @@ export function dtoNewsGetOne(
     updatedAt: news.updatedAt,
     isLikedByUser: news.isLikedByUser,
     important: news.important,
+    recommendUntil: news.recommendUntil ?? null,
+    recommendationTag: news.recommendationTag ?? RECOMMENDATION_TAGS.archive,
     filePdf: news.filePdf,
     author,
   };

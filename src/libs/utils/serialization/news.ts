@@ -10,6 +10,7 @@ export function serializationNewsCreate({
   subTitle,
   hashtags,
   important,
+  recommendUntil,
   posterTicket,
   urlSlug,
   filePdfTicket,
@@ -20,6 +21,7 @@ export function serializationNewsCreate({
   formData.set('subTitle', subTitle);
   formData.set('hashtags', hashtags);
   formData.set('important', important ? 'true' : 'false');
+  formData.set('recommendUntil', recommendUntil ?? '');
   if (posterTicket) {
     formData.set('posterTicket', posterTicket);
   }

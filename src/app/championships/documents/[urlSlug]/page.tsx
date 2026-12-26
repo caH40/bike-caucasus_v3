@@ -1,4 +1,4 @@
-// import { Metadata } from 'next';
+import { type Metadata } from 'next';
 
 import AdContainer from '@/components/AdContainer/AdContainer';
 import MenuOnPage from '@/components/UI/Menu/MenuOnPage/MenuOnPage';
@@ -9,12 +9,22 @@ import ContainerDownloadRegistered from '@/components/ClientContainers/Container
 import ContainerDownloadRaceProtocol from '@/components/ClientContainers/ContainerDownloadRaceProtocol/ContainerDownloadRaceProtocol';
 import { getRaceProtocols } from '@/actions/result-race';
 import { getChampionship } from '@/actions/championship';
+import { RECOMMENDATION_TAGS } from '@/constants/recommendations';
 import getChampionshipPageData from '@/libs/utils/championship/getChampionshipPageData';
 import styles from './ChampionshipDocuments.module.css';
 import { getChampionshipPagesTitleName } from '../../utils';
 
 // Создание динамических meta данных.
-// export async function generateMetadata(props: Props): Promise<Metadata> {}
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { urlSlug } = await params;
+  const { data } = await getChampionship({ urlSlug });
+
+  return {
+    other: {
+      yandex_recommendations_tag: data?.recommendationTag ?? RECOMMENDATION_TAGS.archive,
+    },
+  };
+}
 
 type Props = {
   params: Promise<{

@@ -18,6 +18,7 @@ import { getNextSequenceValue } from './sequence';
 import { Cloud } from './cloud';
 import { fileNameFormUrl } from '@/constants/regex';
 import { getCurrentStatus } from '@/libs/utils/championship/championship';
+import { getChampionshipRecommendationTag } from '@/libs/utils/recommendations';
 import { RegistrationChampService } from './RegistrationChamp';
 
 import { DEFAULT_STANDARD_CATEGORIES } from '@/constants/championship';
@@ -284,6 +285,10 @@ export class ChampionshipService {
         requiredStage,
         urlSlug,
         startNumbers,
+        recommendationTag: getChampionshipRecommendationTag({
+          status: 'upcoming',
+          endDate,
+        }),
         ...(parentChampionshipId && {
           parentChampionship: parentChampionshipId,
         }),
@@ -420,6 +425,10 @@ export class ChampionshipService {
         requiredStage,
         startNumbers,
         racePointsTable: racePointsTable || null,
+        recommendationTag: getChampionshipRecommendationTag({
+          status: championshipDB.status,
+          endDate,
+        }),
         ...(posterUrl && { posterUrl }), // Обновление только если posterUrl не пуст
         ...(quantityStages && { quantityStages }),
         ...(parentChampionshipId && {
@@ -619,7 +628,15 @@ export class ChampionshipService {
         return {
           updateOne: {
             filter: { _id: champ._id },
-            update: { $set: { status: currentStatus } },
+            update: {
+              $set: {
+                status: currentStatus,
+                recommendationTag: getChampionshipRecommendationTag({
+                  status: currentStatus,
+                  endDate: champ.endDate,
+                }),
+              },
+            },
           },
         };
       });

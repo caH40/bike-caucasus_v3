@@ -36,6 +36,7 @@ import {
   TTrail,
 } from './models.interface';
 import type { TCityData } from './city';
+import type { TRecommendationTag } from './recommendations';
 import {
   TGetAllModeratorActionLogsFromMongo,
   TGetToursAndSeriesFromMongo,
@@ -62,6 +63,8 @@ export type TNewsGetOneDto = {
   author: TAuthor;
   isLikedByUser: boolean;
   important: boolean;
+  recommendUntil: Date | null;
+  recommendationTag?: TRecommendationTag;
   filePdf?: string;
 };
 

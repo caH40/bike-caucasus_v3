@@ -1,6 +1,10 @@
 import { Schema, model, models } from 'mongoose';
 
 import type { TNews } from '@/types/models.interface';
+import {
+  RECOMMENDATION_TAG_VALUES,
+  RECOMMENDATION_TAGS,
+} from '@/constants/recommendations';
 
 // Схема новости
 const NewsSchema = new Schema<TNews>(
@@ -26,6 +30,12 @@ const NewsSchema = new Schema<TNews>(
     sharesCount: { type: Number, default: 0 }, // Счетчик шеров
     likedBy: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     important: { type: Boolean, default: false },
+    recommendUntil: { type: Date, default: null },
+    recommendationTag: {
+      type: String,
+      enum: RECOMMENDATION_TAG_VALUES,
+      default: RECOMMENDATION_TAGS.active,
+    },
     comments: [{ type: Schema.Types.ObjectId, ref: 'Comment', default: [] }],
     filePdf: { type: String },
   },

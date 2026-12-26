@@ -17,6 +17,10 @@ import { Comment as CommentModel } from '@/database/mongodb/Models/Comment';
 import { fileNameFormUrl } from '@/constants/regex';
 import { ModeratorActionLogService } from './ModerationActionLog';
 import { FileUploadService } from './FileUpload';
+import {
+  getNewsRecommendationDeadline,
+  getNewsRecommendationTag,
+} from '@/libs/utils/recommendations';
 
 // types
 import type { TNews } from '@/types/models.interface';
@@ -53,6 +57,19 @@ function getNewsBlockForSave(block: TBlockInputInfo, image: string | null): TNew
   };
 }
 
+function parseRecommendationUntil(value?: string | null): Date | null {
+  if (!value) {
+    return null;
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw new ErrorCustom('Некорректная дата окончания показа рекомендации.', 400);
+  }
+
+  return date;
+}
+
 /**
  * Сервис работы с новостями (News) в БД
  */
@@ -83,6 +100,15 @@ export class News {
     try {
       // Десериализация данных, полученных с клиента.
       const news = deserializeNewsCreate(formData);
+      const now = new Date();
+      const recommendUntil =
+        parseRecommendationUntil(news.recommendUntil) ??
+        getNewsRecommendationDeadline({ createdAt: now });
+      const recommendationTag = getNewsRecommendationTag({
+        createdAt: now,
+        recommendUntil,
+        now,
+      });
 
       // Создание slug из title для url страницы новости.
       const sequenceValue = await getNextSequenceValue('news');
@@ -183,6 +209,8 @@ export class News {
         filePdf,
         urlSlug,
         important: news.important,
+        recommendUntil,
+        recommendationTag,
       });
 
       if (!response._id) {
@@ -249,11 +277,12 @@ export class News {
 
       const newsDB = await NewsModel.findOne(
         { urlSlug },
-        { poster: true, blocks: true, filePdf: true, _id: false }
+        { poster: true, blocks: true, filePdf: true, createdAt: true, _id: false }
       ).lean<{
         poster?: string | null;
         blocks?: { image?: string | null; position: number }[];
         filePdf?: string | null;
+        createdAt: Date;
       }>();
 
       if (!newsDB) {
@@ -373,6 +402,13 @@ export class News {
 
       // Замена строки на массив хэштегов.
       const hashtags = getHashtags(news.hashtags);
+      const recommendUntil =
+        parseRecommendationUntil(news.recommendUntil) ??
+        getNewsRecommendationDeadline({ createdAt: newsDB.createdAt });
+      const recommendationTag = getNewsRecommendationTag({
+        createdAt: newsDB.createdAt,
+        recommendUntil,
+      });
 
       const updateData: Record<string, unknown> = {
         title: news.title,
@@ -380,6 +416,8 @@ export class News {
         blocks: blocksForSave,
         hashtags,
         important: news.important,
+        recommendUntil,
+        recommendationTag,
       };
 
       if (newPosterUrl) {

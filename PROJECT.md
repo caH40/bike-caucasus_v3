@@ -302,6 +302,15 @@ Client Component ('use client', ~200 файлов)
 - Вебкамеры `gw.cmo.sai.msu.ru` (номера камер зашиты в `Webcam.tsx`).
 - Яндекс: Метрика (ID 88492388), рекламные блоки (`src/yandex/*`, `AdContainer`), реклама в
   layout; в dev отключено.
+- Рекомендательный виджет РСЯ: теги `bc-rec-active` / `bc-rec-evergreen` /
+  `bc-rec-archive` отдаются через `metadata.other` в `src/meta/meta.ts`.
+  У новости есть `recommendUntil`: явная дата окончания показа; если пусто —
+  `createdAt + 10 дней`. Тег `recommendationTag` у новостей и чемпионатов/этапов
+  обновляется при сохранении, при старте сервера и раз в сутки через `instrumentation.ts`
+  (`src/libs/utils/recommendation-scheduler.ts`). Ручной запуск — `npm run update:recommendations`
+  (`scripts/update-recommendation-tags.ts`). Чемпионат остаётся активным до конца
+  `endDate` по Москве + 2 дня, отменённый — сразу в архиве. Маршруты, дистанции,
+  организаторы и списки — `bc-rec-evergreen`; профили и юридические страницы — архив.
 - `https://ipinfo.io/json` — геолокация клиента (`useLocationInfo` → zustand `userdata`).
 - GPX/гео: `xml2js`, `useParseGPX`, `parse-gpx`, `track-*`, `@turf/turf`, Leaflet.
 

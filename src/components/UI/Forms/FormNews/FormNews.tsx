@@ -24,6 +24,22 @@ import styles from '../Form.module.css';
 import BlockUploadFile from '../../BlockUploadFile/BlockUploadFile';
 import { useUserData } from '@/store/userdata';
 
+function toDateTimeLocal(value?: Date | string | null): string {
+  if (!value) {
+    return '';
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+}
+
 type Props = {
   postNews?: (formData: FormData) => Promise<ServerResponse<any>>;  
   putNewsOne?: (formData: FormData) => Promise<ServerResponse<any>>;  
@@ -51,6 +67,9 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
   const [subTitle, setSubTitle] = useState<string>(newsForEdit ? newsForEdit.subTitle : '');
   const [important, setImportant] = useState<boolean>(
     newsForEdit ? !!newsForEdit.important : false
+  );
+  const [recommendUntil, setRecommendUntil] = useState<string>(() =>
+    toDateTimeLocal(newsForEdit?.recommendUntil)
   );
   // Хэштэги новости.
   const [hashtags, setHashtags] = useState<string>(
@@ -139,6 +158,7 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
       subTitle: subTitleStripedHtmlTags,
       hashtags: hashtagsStripedHtmlTags,
       important,
+      recommendUntil: recommendUntil ? new Date(recommendUntil).toISOString() : null,
       posterTicket,
       urlSlug: newsForEdit?.urlSlug,
       filePdfTicket,
@@ -170,6 +190,7 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
       setFilePdfTicket(null);
       setResetData(true);
       setPosterUrl(null);
+      setRecommendUntil('');
       toast.success(response.message);
       router.push(`/`);
     } else {
@@ -233,6 +254,17 @@ export default function FormNews({ postNews, putNewsOne, newsForEdit }: Props) {
           setValue={setImportant}
           label={'Важная новость'}
           id="important"
+        />
+        <BoxInputSimple
+          id="recommendUntil"
+          name="recommendUntil"
+          type="datetime-local"
+          autoComplete="off"
+          label="Рекомендовать до: (пусто — 10 дней с публикации)"
+          value={recommendUntil}
+          handlerInput={setRecommendUntil}
+          loading={isLoading}
+          hideCheckmark={true}
         />
       </div>
 

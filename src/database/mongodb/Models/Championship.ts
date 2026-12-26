@@ -3,6 +3,10 @@ import mongoose, { Schema, model, models, Model } from 'mongoose';
 // types
 import { TChampionshipDocument } from '@/types/models.interface';
 import { AwardedProtocolsSchema } from './Schema/AwardedProtocols';
+import {
+  RECOMMENDATION_TAG_VALUES,
+  RECOMMENDATION_TAGS,
+} from '@/constants/recommendations';
 
 /**
  * Схема для чемпионата.
@@ -36,6 +40,11 @@ const championshipSchema = new Schema<TChampionshipDocument>(
       enum: ['upcoming', 'ongoing', 'completed', 'cancelled'],
       default: 'upcoming',
       required: true,
+    },
+    recommendationTag: {
+      type: String,
+      enum: RECOMMENDATION_TAG_VALUES,
+      default: RECOMMENDATION_TAGS.active,
     },
     awardedProtocols: {
       type: AwardedProtocolsSchema,

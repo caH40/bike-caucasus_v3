@@ -1,4 +1,5 @@
 import { getDateTime } from '@/libs/utils/calendar';
+import { RECOMMENDATION_TAGS } from '@/constants/recommendations';
 import type { TDtoChampionship, TToursAndSeriesDto } from '@/types/dto.types';
 import type {
   TChampionshipWithOrganizer,
@@ -60,6 +61,7 @@ export function dtoChampionship(
     requiredStage: championship.requiredStage,
     awardedProtocols: championship.awardedProtocols,
     status: championship.status,
+    recommendationTag: championship.recommendationTag ?? RECOMMENDATION_TAGS.archive,
     type: championship.type,
     categoriesConfigs: categories,
     bikeType: championship.bikeType,
