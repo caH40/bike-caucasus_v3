@@ -47,14 +47,18 @@ export const difficultyLevel: TOptions[] = [
   { id: 4, translation: 'Невыполнимый', name: 'impossible' },
 ];
 
-// Типы велосипедов.
-export const bikeTypes: TOptions[] = [
+const bikeTypeOptions = [
   { id: 0, translation: 'Шоссейный', name: 'road', icon: IconBikeRoad },
   { id: 1, translation: 'Горный', name: 'mtb', icon: IconBikeMTB },
   { id: 3, translation: 'Грэвел', name: 'gravel', icon: IconBikeGravel },
   { id: 4, translation: 'Скоростной спуск', name: 'dh', icon: IconBikeDH },
   { id: 5, translation: 'TimeTrial', name: 'tt', icon: IconBikeRoad },
-];
+] as const;
+
+export type TBikeType = (typeof bikeTypeOptions)[number]['name'];
+
+// Типы велосипедов.
+export const bikeTypes: TOptions<TBikeType>[] = [...bikeTypeOptions];
 
 /**
  * Типы велосипедов.
