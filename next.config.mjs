@@ -67,12 +67,6 @@ const nextConfig = {
     // IMAGES_ALLOW_LOCAL_IP=true в окружении сервера).
     dangerouslyAllowLocalIP: process.env.IMAGES_ALLOW_LOCAL_IP === 'true',
   },
-  experimental: {
-    proxyClientMaxBodySize: '50mb', // 50MB
-    serverActions: {
-      bodySizeLimit: '50mb',
-    },
-  },
 };
 
 export default nextConfig;
