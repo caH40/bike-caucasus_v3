@@ -311,6 +311,9 @@ Client Component ('use client', ~200 файлов)
   (`scripts/update-recommendation-tags.ts`). Чемпионат остаётся активным до конца
   `endDate` по Москве + 2 дня, отменённый — сразу в архиве. Маршруты, дистанции,
   организаторы и списки — `bc-rec-evergreen`; профили и юридические страницы — архив.
+  Next Metadata API выводит `metadata.other` как `name`, поэтому
+  `scripts/patch-next-metadata-property.mjs` (postinstall/prebuild) меняет атрибут на
+  `property` для ключей `yandex_recommendations_*`.
 - `https://ipinfo.io/json` — геолокация клиента (`useLocationInfo` → zustand `userdata`).
 - GPX/гео: `xml2js`, `useParseGPX`, `parse-gpx`, `track-*`, `@turf/turf`, Leaflet.
 

@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "npm run open-browser & next dev -p 80 -H localhost",
     "open-browser": "start http://localhost",
+    "postinstall": "node scripts/patch-next-metadata-property.mjs",
+    "prebuild": "node scripts/patch-next-metadata-property.mjs",
     "build": "next build",
     "start": "next start -p 80",
     "lint": "eslint .",
