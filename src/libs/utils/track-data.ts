@@ -1,3 +1,7 @@
+import {
+  TRACK_MAX_GRADE_WINDOW_METERS,
+  TRACK_MIN_GRADE_WINDOW_METERS,
+} from '@/constants/track';
 import { LatLng, TrackData, TrackStats } from '@/types/index.interface';
 
 /**
@@ -32,6 +36,7 @@ export function getTrackStatsFromTrackData(trackData: TrackData): TrackStats {
   let ascentInMeter = 0;
   let lowestElev = Infinity;
   let highestElev = -Infinity;
+  const segmentDistances: number[] = [];
 
   for (let i = 1; i < positions.length; i++) {
     const prev = positions[i - 1];
@@ -40,6 +45,7 @@ export function getTrackStatsFromTrackData(trackData: TrackData): TrackStats {
     // Суммируем расстояние между точками
     const segmentDist = haversineDistance(prev, curr);
     distanceInMeter += segmentDist;
+    segmentDistances.push(segmentDist);
 
     // Учитываем только положительные изменения высоты
     const elevationDiff = curr.ele - prev.ele;
@@ -57,11 +63,40 @@ export function getTrackStatsFromTrackData(trackData: TrackData): TrackStats {
   }
 
   const avgGrade = distanceInMeter > 0 ? (ascentInMeter / distanceInMeter) * 100 : 0;
+  let maxGrade = 0;
+
+  if (positions.length > 1 && distanceInMeter > 0) {
+    const minWindowDistance = Math.min(
+      TRACK_MIN_GRADE_WINDOW_METERS,
+      distanceInMeter
+    );
+    let windowStart = 0;
+    let windowDistance = 0;
+
+    for (let end = 1; end < positions.length; end++) {
+      windowDistance += segmentDistances[end - 1];
+
+      while (
+        windowDistance > TRACK_MAX_GRADE_WINDOW_METERS &&
+        windowStart < end - 1
+      ) {
+        windowDistance -= segmentDistances[windowStart];
+        windowStart += 1;
+      }
+
+      if (windowDistance >= minWindowDistance && windowDistance > 0) {
+        const grade =
+          ((positions[end].ele - positions[windowStart].ele) / windowDistance) * 100;
+        maxGrade = Math.max(maxGrade, grade);
+      }
+    }
+  }
 
   return {
     distanceInMeter: Math.round(distanceInMeter),
     ascentInMeter: Math.round(ascentInMeter),
     avgGrade: Number(avgGrade.toFixed(2)),
+    maxGrade: Number(maxGrade.toFixed(1)),
     lowestElev: Math.round(lowestElev),
     highestElev: Math.round(highestElev),
   };

@@ -21,14 +21,11 @@ const Navbar = () => {
   const [activePopupId, setActivePopupId] = useState<number | null>(null);
 
   const pathname = usePathname();
-  const isActivePage = (href: string) => {
-    if (pathname === '/' && pathname === href) {
-      return true;
-    }
-    if (href !== '/') {
-      return pathname.startsWith(href);
-    }
-    return false;
+  const isActivePage = (link: { href: string; activeHrefs?: string[] }) => {
+    const hrefs = link.activeHrefs ?? [link.href];
+    return hrefs.some((href) =>
+      href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)
+    );
   };
 
   return (
@@ -40,7 +37,7 @@ const Navbar = () => {
               <PermissionCheck permission={link.permission} key={link.id}>
                 <li className={styles.item}>
                   <span
-                    className={cx('link', 'item__popup', { active: isActivePage(link.href) })}
+                    className={cx('link', 'item__popup', { active: isActivePage(link) })}
                     onClick={() => setActivePopupId(link.id)}
                   >
                     {link.name}
@@ -62,7 +59,7 @@ const Navbar = () => {
               <PermissionCheck permission={link.permission} key={link.id}>
                 <li className={styles.item}>
                   <Link
-                    className={cx('link', { active: isActivePage(link.href) })}
+                    className={cx('link', { active: isActivePage(link) })}
                     href={link.href}
                   >
                     {link.name}

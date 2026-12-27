@@ -1529,7 +1529,9 @@ export type TFormDistanceCreate = Pick<
 export type TrackStats = Pick<
   TDistance,
   'distanceInMeter' | 'ascentInMeter' | 'avgGrade' | 'lowestElev' | 'highestElev'
->;
+> & {
+  maxGrade: number;
+};
 
 /**
  * Параметры метода put класса DistanceService.

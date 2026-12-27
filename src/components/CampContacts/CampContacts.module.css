@@ -1,0 +1,271 @@
+.contactBar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.6rem;
+}
+
+.contactButton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  align-items: flex-start;
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--white-20);
+  border-radius: 0.55rem;
+  background-color: var(--white-12);
+  color: var(--main-color);
+  text-align: left;
+  cursor: pointer;
+}
+
+.contactButton:hover {
+  border-color: var(--color-orange);
+  background-color: rgba(236, 156, 7, 0.1);
+}
+
+.contactButtonTitleRow {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.contactButtonTitleGroup {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.buttonLogo {
+  position: relative;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.buttonLogoImage {
+  object-fit: cover;
+}
+
+.contactButtonTitle {
+  color: var(--color-orange);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.contactButtonSummary {
+  color: var(--main-color);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.contactCount {
+  min-width: 1.1rem;
+  padding: 0 0.28rem;
+  border-radius: 999px;
+  background-color: rgba(236, 156, 7, 0.24);
+  color: var(--color-orange);
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+.dialog {
+  width: min(600px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--white-20);
+  border-radius: 0.75rem;
+  background: var(--main-bg-color);
+  color: var(--main-color);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+.dialogContent {
+  max-height: calc(100vh - 2rem);
+  padding: 1.1rem 1.25rem 1.25rem;
+  overflow-y: auto;
+}
+
+.dialogHeader {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.dialogTitle {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.closeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--white-20);
+  border-radius: 50%;
+  background-color: var(--white-12);
+  color: var(--main-color);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  border-color: var(--color-orange);
+  color: var(--color-orange);
+}
+
+.modalList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transferList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transferItem {
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--white-20);
+  border-radius: 0.55rem;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.modalItem {
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--white-20);
+}
+
+.modalItem:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.personHeader {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.avatar {
+  position: relative;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.avatarImage {
+  object-fit: cover;
+}
+
+.role {
+  display: block;
+  margin-bottom: 0.15rem;
+  color: var(--color-orange);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.name {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.contactList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  color: var(--main-color-muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.contactList a {
+  color: var(--link-color);
+}
+
+.contactList a:hover {
+  text-decoration: underline;
+}
+
+.contactEmpty {
+  margin: 0;
+  color: var(--main-color-muted);
+  font-size: 0.85rem;
+}
+
+.vehicle {
+  margin-top: 0.65rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.4rem;
+  background-color: rgba(0, 0, 0, 0.18);
+}
+
+.vehicleTitle {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--color-orange);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.vehicleInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.vehicleRow {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.vehicleRow dt {
+  color: var(--main-color-muted);
+  font-size: 0.78rem;
+}
+
+.vehicleRow dd {
+  margin: 0;
+  color: var(--main-color);
+  font-weight: 600;
+  text-align: right;
+}

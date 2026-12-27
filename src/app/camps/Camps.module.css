@@ -1,0 +1,75 @@
+.page {
+  padding: 0.5rem 0 3rem;
+}
+
+.lead {
+  max-width: 860px;
+  margin-bottom: 1.2rem;
+  color: var(--main-color-muted);
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+.features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-bottom: 1.75rem;
+}
+
+.features li {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--white-20);
+  border-radius: 999px;
+  background-color: var(--white-12);
+  color: var(--main-color-muted);
+  font-size: 0.85rem;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 600;
+}
+
+.count {
+  color: var(--main-color-muted);
+  font-size: 0.85rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.bottom {
+  margin-top: 1.75rem;
+  padding: 0.9rem 1rem;
+  border-left: 3px solid var(--color-orange);
+  border-radius: 0 0.4rem 0.4rem 0;
+  background-color: var(--white-12);
+  color: var(--main-color-muted);
+  line-height: 1.5;
+}
+
+@media (max-width: 1200px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

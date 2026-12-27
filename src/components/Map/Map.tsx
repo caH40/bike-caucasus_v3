@@ -2,7 +2,7 @@
 
 import 'leaflet/dist/leaflet.css';
 import './style.css';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { MapContainer, Polyline, Marker } from 'react-leaflet';
 import L from 'leaflet';
 import { Line } from 'react-chartjs-2';
@@ -40,10 +40,13 @@ import styles from './Map.module.css';
 import useElevation from '@/hooks/useElevation';
 import { useTrackDataWithLaps } from '@/hooks/useDistanceWithLaps';
 import { useChartAltitude } from '@/hooks/useChartAltitude';
+import { getTrackStatsFromTrackData } from '@/libs/utils/track-data';
+import DistanceParams from '../DistanceParams/DistanceParams';
 
 type Props = {
   url: string;
   laps: number;
+  showStats?: boolean;
 };
 
 /**
@@ -51,7 +54,8 @@ type Props = {
  * @param {Props} props - Свойства компонента.
  * @returns JSX.Element
  */
-export default function MapWithElevation({ url, laps }: Props) {
+export default function MapWithElevation({ url, laps, showStats = false }: Props) {
+  const [isTrackOpen, setIsTrackOpen] = useState(false);
   const refChartLine = useRef<ChartJS<'line'>>(null);
   const trackData = useParseGPX(url, true);
 
@@ -64,11 +68,24 @@ export default function MapWithElevation({ url, laps }: Props) {
   // Данные для построения Диаграммы профиля высоты маршрута.
   const { chartData, chartOptions } = useChartAltitude(elevationData);
 
-  const positionIndex = usePositionIndex({ refChartLine, elevationData });
+  const positionIndex = usePositionIndex({
+    refChartLine,
+    elevationData,
+    isActive: !showStats || isTrackOpen,
+  });
 
-  if (!trackDataWithLaps || trackDataWithLaps.positions.length === 0) {
+  if (!trackData || !trackDataWithLaps || trackDataWithLaps.positions.length === 0) {
     return <div>Loading...</div>;
   }
+
+  const baseStats = showStats ? getTrackStatsFromTrackData(trackData) : null;
+  const stats = baseStats
+    ? {
+        ...baseStats,
+        distanceInMeter: baseStats.distanceInMeter * laps,
+        ascentInMeter: baseStats.ascentInMeter * laps,
+      }
+    : null;
 
   const start = L.latLng(
     trackDataWithLaps.positions[0].lat,
@@ -80,36 +97,79 @@ export default function MapWithElevation({ url, laps }: Props) {
 
   return (
     <>
-      <MapContainer bounds={bounds} scrollWheelZoom={false} className={styles.mapContainer}>
-        <LayerControlBtn />
+      {showStats && stats && (
+        <>
+          <DistanceParams
+            distance={{
+              distanceInMeter: stats.distanceInMeter,
+              ascentInMeter: stats.ascentInMeter,
+              avgGrade: stats.avgGrade,
+              maxGrade: stats.maxGrade,
+              lowestElev: stats.lowestElev,
+              highestElev: stats.highestElev,
+            }}
+            hideLaps
+          />
+          <button
+            type="button"
+            className={styles.trackToggle}
+            aria-expanded={isTrackOpen}
+            onClick={() => setIsTrackOpen((isOpen) => !isOpen)}
+          >
+            {isTrackOpen
+              ? 'Скрыть карту и профиль высоты'
+              : 'Показать карту и профиль высоты'}
+            <span
+              className={`${styles.chevron} ${isTrackOpen ? styles.chevronOpen : ''}`}
+              aria-hidden="true"
+            >
+              ▾
+            </span>
+          </button>
+        </>
+      )}
 
-        <Polyline
-          pathOptions={{ color: 'red' }}
-          positions={trackDataWithLaps.positions.map((pos) => [pos.lat, pos.lng])}
-        />
-        <Marker
-          position={[trackDataWithLaps.positions[0].lat, trackDataWithLaps.positions[0].lng]}
-          icon={iconStart}
-        />
-        <Marker
-          position={[
-            trackDataWithLaps.positions.at(-1)!.lat,
-            trackDataWithLaps.positions.at(-1)!.lng,
-          ]}
-          icon={iconFinish}
-        />
-        <Marker
-          position={[
-            trackDataWithLaps.positions[positionIndex].lat,
-            trackDataWithLaps.positions[positionIndex].lng,
-          ]}
-          icon={iconPosition}
-        />
-      </MapContainer>
+      {(!showStats || isTrackOpen) && (
+        <div className={styles.trackDetails}>
+          <MapContainer
+            bounds={bounds}
+            scrollWheelZoom={false}
+            className={styles.mapContainer}
+          >
+            <LayerControlBtn />
 
-      <div className={styles.chartContainer}>
-        <Line data={chartData} options={chartOptions} ref={refChartLine} />
-      </div>
+            <Polyline
+              pathOptions={{ color: 'red' }}
+              positions={trackDataWithLaps.positions.map((pos) => [pos.lat, pos.lng])}
+            />
+            <Marker
+              position={[
+                trackDataWithLaps.positions[0].lat,
+                trackDataWithLaps.positions[0].lng,
+              ]}
+              icon={iconStart}
+            />
+            <Marker
+              position={[
+                trackDataWithLaps.positions.at(-1)!.lat,
+                trackDataWithLaps.positions.at(-1)!.lng,
+              ]}
+              icon={iconFinish}
+            />
+            <Marker
+              position={[
+                trackDataWithLaps.positions[positionIndex].lat,
+                trackDataWithLaps.positions[positionIndex].lng,
+              ]}
+              icon={iconPosition}
+            />
+          </MapContainer>
+
+          <div className={styles.chartContainer}>
+            <Line data={chartData} options={chartOptions} ref={refChartLine} />
+          </div>
+        </div>
+      )}
     </>
   );
 }

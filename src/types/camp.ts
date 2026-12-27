@@ -3,6 +3,7 @@ import type { Document, Types } from 'mongoose';
 import type { TBikeType } from '@/constants/trail';
 import type { TCityData } from './city';
 import type { TTrailLocationData } from './trail-location';
+import type { TTransferVehicle } from './transfer';
 
 export type TCampStatus = 'draft' | 'published' | 'cancelled';
 
@@ -61,6 +62,13 @@ export type TCampOvernight = {
   options: TCampOvernightOption[];
 };
 
+export type TCampTrack = {
+  _id: Types.ObjectId;
+  title: string;
+  description: string;
+  trackGPX: string | null;
+};
+
 export type TCampProgramDay = {
   dayNumber: number;
   date: Date;
@@ -69,9 +77,25 @@ export type TCampProgramDay = {
   distance: number | null;
   ascent: number | null;
   trail: Types.ObjectId | null;
+  /** Устаревшее поле одиночного трека. Для новых данных используется tracks. */
   trackGPX: string | null;
+  tracks: TCampTrack[];
   overnight: TCampOvernight | null;
-  cityInfo: TCampCityInfo | null;
+  cityInfo: TCampCityInfo[];
+};
+
+export type TCampManualTransfer = {
+  _id: Types.ObjectId;
+  name: string;
+  phone: string;
+  email: string | null;
+  telegram: string | null;
+  vk: string | null;
+  website: string | null;
+  logoUrl: string | null;
+  vehicle: TTransferVehicle;
+  canAccompany: boolean;
+  description: string;
 };
 
 export type TCamp = {
@@ -83,6 +107,9 @@ export type TCamp = {
   legalDocuments: TCampLegalDocument[];
   organizer: Types.ObjectId;
   author: Types.ObjectId;
+  trainers: Types.ObjectId[];
+  transfers: Types.ObjectId[];
+  manualTransfers: TCampManualTransfer[];
   status: TCampStatus;
   startDate: Date;
   endDate: Date;

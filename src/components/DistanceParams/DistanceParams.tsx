@@ -15,6 +15,7 @@ type Props = {
     ascentInMeter?: number;
     laps?: number;
     avgGrade?: number;
+    maxGrade?: number;
     lowestElev?: number;
     highestElev?: number;
     surfaceType?: TSurfaceType;
@@ -29,8 +30,15 @@ export default function DistanceParams({ distance, laps = 1, hideLaps }: Props) 
     return null;
   }
 
-  const { distanceInMeter, ascentInMeter, avgGrade, lowestElev, highestElev, surfaceType } =
-    distance;
+  const {
+    distanceInMeter,
+    ascentInMeter,
+    avgGrade,
+    maxGrade,
+    lowestElev,
+    highestElev,
+    surfaceType,
+  } = distance;
   return (
     <div className={styles.wrapper}>
       <div className={styles.box}>
@@ -67,6 +75,16 @@ export default function DistanceParams({ distance, laps = 1, hideLaps }: Props) 
           <div className={styles.description}>
             <h4 className={styles.title}>{avgGrade} %</h4>
             <p className={styles.title__sub}>Ср. градиент</p>
+          </div>
+        </div>
+      )}
+
+      {maxGrade != null && (
+        <div className={styles.box}>
+          <IconArrowTrendingUp squareSize={24} />
+          <div className={styles.description}>
+            <h4 className={styles.title}>{maxGrade} %</h4>
+            <p className={styles.title__sub}>Макс. градиент</p>
           </div>
         </div>
       )}

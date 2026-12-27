@@ -1,0 +1,65 @@
+import type {
+  TCampCityInfo,
+  TCampOvernight,
+  TCampOvernightOption,
+} from './camp';
+import type { TTransferVehicle } from './transfer';
+
+export type TCampOvernightOptionView = Omit<TCampOvernightOption, '_id'> & {
+  _id: string;
+};
+
+export type TCampOvernightView = Omit<TCampOvernight, 'options'> & {
+  options: TCampOvernightOptionView[];
+};
+
+export type TCampContactView = {
+  name: string;
+  phone: string | null;
+  email: string | null;
+  telegram: string | null;
+  vk: string | null;
+  website: string | null;
+  image: string | null;
+};
+
+export type TCampTrainerView = TCampContactView & {
+  _id: string;
+  id: number;
+};
+
+export type TCampTransferView = TCampContactView & {
+  _id: string;
+  vehicle: TTransferVehicle;
+  canAccompany: boolean;
+  description: string;
+};
+
+export type TCampProgramDaySummary = {
+  dayNumber: number;
+  dateISO: string;
+  dateLabel: string;
+  title: string;
+  cityName: string | null;
+  distance: number | null;
+  ascent: number | null;
+};
+
+export type TCampTrackView = {
+  _id: string;
+  title: string;
+  description: string;
+  trackGPX: string | null;
+};
+
+export type TCampProgramDayView = {
+  dayNumber: number;
+  dateLabel: string;
+  title: string;
+  description: string;
+  distance: number | null;
+  ascent: number | null;
+  tracks: TCampTrackView[];
+  cityInfo: TCampCityInfo[];
+  overnight: TCampOvernightView | null;
+};

@@ -1,0 +1,140 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--white-20);
+  border-radius: 0.75rem;
+  background-color: var(--white-12);
+  box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.25);
+  transition:
+    transform 0.25s,
+    background-color 0.25s;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.image {
+  object-fit: cover;
+  transition: transform 0.4s;
+}
+
+.card:hover .image {
+  transform: scale(1.03);
+}
+
+.duration {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  color: var(--main-color);
+  background-color: rgba(0, 0, 0, 0.65);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 1rem;
+}
+
+.date {
+  color: var(--color-orange);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.title a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--color-orange);
+}
+
+.description {
+  flex: 1;
+  color: var(--main-color-muted);
+  line-height: 1.5;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  color: var(--main-color-muted);
+  font-size: 0.8rem;
+}
+
+.meta span {
+  position: relative;
+}
+
+.meta span:not(:last-child)::after {
+  content: '·';
+  position: absolute;
+  right: -0.48rem;
+  color: var(--color-orange);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.2rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--white-20);
+}
+
+.price {
+  font-size: 1.2rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.priceFrom {
+  color: var(--main-color-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.more {
+  color: var(--color-orange);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.more:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .footer {
+    flex-wrap: wrap;
+  }
+}

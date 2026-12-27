@@ -1,10 +1,13 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+
 import { parseString } from 'xml2js';
 
 import type { GPX } from '@/types/index.interface';
 
 /**
  * Парсит GPX трэк  формате xml.
- * @param url - Ссылка на gpx трэк на удаленном сервере.
+ * @param input - Ссылка на gpx трэк, путь к файлу в public или строка с GPX.
  * @returns
  */
 export async function parseGPX(input: string): Promise<GPX> {
@@ -25,6 +28,15 @@ export async function parseGPX(input: string): Promise<GPX> {
     } catch (error) {
       throw error;
     }
+  } else if (input.startsWith('/')) {
+    const publicDirectory = path.resolve(process.cwd(), 'public');
+    const filePath = path.resolve(publicDirectory, `.${input}`);
+
+    if (!filePath.startsWith(`${publicDirectory}${path.sep}`)) {
+      throw new Error(`Недопустимый путь к GPX-файлу: ${input}`);
+    }
+
+    data = await readFile(filePath, 'utf8');
   } else {
     // Если это не URL, предполагаем, что это строка с данными GPX.
     data = input;

@@ -1,0 +1,82 @@
+import Image from 'next/image';
+
+import Link from '@/components/RouteLoading/NavigationLink';
+import { bikeTypesMap } from '@/constants/trail';
+import { formatDateInterval, getFullDaysFromDates } from '@/libs/utils/calendar';
+import { declineDays } from '@/libs/utils/decline';
+import { blurBase64 } from '@/libs/image';
+import type { TCamp } from '@/types/camp';
+import styles from './CampCard.module.css';
+
+type Props = {
+  camp: Pick<
+    TCamp,
+    | 'name'
+    | 'urlSlug'
+    | 'shortDescription'
+    | 'startDate'
+    | 'endDate'
+    | 'price'
+    | 'bikeType'
+    | 'difficultyLevel'
+    | 'posterUrl'
+    | 'location'
+  >;
+};
+
+/**
+ * Карточка многодневного велосипедного сбора.
+ */
+export default function CampCard({ camp }: Props) {
+  const durationDays = getFullDaysFromDates({
+    startDate: camp.startDate,
+    endDate: camp.endDate,
+  }) + 1;
+  const bikeType = bikeTypesMap.get(camp.bikeType)?.translation ?? 'Велосипед';
+  const posterUrl = camp.posterUrl ?? '/images/og/main.jpg';
+
+  return (
+    <article className={styles.card}>
+      <Link href={`/camps/${camp.urlSlug}`} className={styles.cover}>
+        <Image
+          src={posterUrl}
+          alt={`Постер сбора «${camp.name}»`}
+          fill
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          className={styles.image}
+          placeholder="blur"
+          blurDataURL={blurBase64}
+        />
+        <span className={styles.duration}>{declineDays(durationDays)}</span>
+      </Link>
+
+      <div className={styles.content}>
+        <p className={styles.date}>
+          {formatDateInterval({ startDate: camp.startDate, endDate: camp.endDate })}
+        </p>
+
+        <h3 className={styles.title}>
+          <Link href={`/camps/${camp.urlSlug}`}>{camp.name}</Link>
+        </h3>
+
+        <p className={styles.description}>{camp.shortDescription}</p>
+
+        <div className={styles.meta}>
+          <span>{camp.location}</span>
+          <span>{bikeType}</span>
+          <span>{camp.difficultyLevel}</span>
+        </div>
+
+        <div className={styles.footer}>
+          <span className={styles.price}>
+            <span className={styles.priceFrom}>от </span>
+            {camp.price.toLocaleString('ru-RU')} ₽
+          </span>
+          <Link href={`/camps/${camp.urlSlug}`} className={styles.more}>
+            Подробнее <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}

@@ -1,0 +1,144 @@
+.page {
+  padding: 0.25rem 0 3rem;
+}
+
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  color: var(--main-color-muted);
+  font-size: 0.85rem;
+}
+
+.breadcrumbs a {
+  color: var(--color-orange);
+}
+
+.breadcrumbs a:hover {
+  text-decoration: underline;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: stretch;
+  margin-bottom: 1.75rem;
+}
+
+.heroImage {
+  position: relative;
+  min-height: 320px;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.heroImageImg {
+  object-fit: cover;
+}
+
+.heroContent {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1.2rem;
+  border-radius: 0.75rem;
+  background-color: var(--white-12);
+}
+
+.eyebrow {
+  margin-bottom: 0.35rem;
+  color: var(--color-orange);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0 0 0.8rem;
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  line-height: 1.18;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.meta span {
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background-color: rgba(0, 0, 0, 0.18);
+  color: var(--main-color-muted);
+  font-size: 0.82rem;
+}
+
+.trackMetaTitle {
+  color: var(--main-color);
+  font-weight: 600;
+}
+
+.campLink {
+  margin-top: 0.8rem;
+  font-size: 0.85rem;
+}
+
+.campLink a {
+  color: var(--color-orange);
+}
+
+.campLink a:hover {
+  text-decoration: underline;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 1.75rem;
+  align-items: start;
+}
+
+.content {
+  min-width: 0;
+}
+
+.aside {
+  position: sticky;
+  top: 90px;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--white-20);
+  border-radius: 0.75rem;
+  background-color: var(--white-12);
+}
+
+.asideTitle {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}
+
+@media (max-width: 600px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .aside {
+    position: static;
+  }
+
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .heroImage {
+    display: none;
+  }
+}

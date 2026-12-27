@@ -8,6 +8,7 @@ import IconDistance from '@/components/Icons/IconDistance';
 import IconEditOld from '@/components/Icons/IconEditOld';
 import IconOrganizers from '@/components/Icons/IconOrganizers';
 import IconRefresh from '@/components/Icons/IconRefresh';
+import IconRoute from '@/components/Icons/IconRoute';
 import IconUser from '@/components/Icons/IconUser';
 import IconWrench from '@/components/Icons/IconWrench';
 import { deleteItem } from '@/components/UI/BlockModeration/delete';
@@ -27,6 +28,7 @@ export const getNavLinksMobile = (userId: number | undefined) => [
   { id: 0, name: 'Главная', href: '/', permission: null },
   { id: 1, name: 'Вебкамеры', href: '/webcam', permission: null },
   { id: 2, name: 'Маршруты', href: '/trails', permission: null },
+  { id: 10, name: 'Сборы', href: '/camps', permission: null },
   { id: 3, name: 'Календарь', href: '/calendar', permission: null },
   { id: 4, name: 'Чемпионаты', href: '/championships', permission: null },
   { id: 5, name: 'Дистанции', href: '/distances', permission: null },
@@ -70,9 +72,16 @@ export const getNavLinksUserPopup = (userId: number | undefined): TMenuPopup[] =
 ];
 
 /**
- * Меню навигации у Чемпионатов в Popup в шапке сайта.
+ * Меню навигации раздела «События» в Popup в шапке сайта.
  */
-export const getNavLinksChampionshipsPopup = (): TMenuPopup[] => [
+export const getNavLinksEventsPopup = (): TMenuPopup[] => [
+  {
+    id: 99,
+    name: 'Сборы',
+    href: '/camps',
+    permission: '',
+    icon: IconRoute,
+  },
   {
     id: 100,
     name: 'Чемпионаты',
@@ -87,15 +96,28 @@ export const getNavLinksChampionshipsPopup = (): TMenuPopup[] => [
     permission: '',
     icon: IconCalendar,
   },
+];
+
+/**
+ * Меню навигации раздела «Маршруты» в Popup в шапке сайта.
+ */
+export const getNavLinksTrailsPopup = (): TMenuPopup[] => [
   {
-    id: 102,
+    id: 110,
+    name: 'Маршруты',
+    href: '/trails',
+    permission: '',
+    icon: IconRoute,
+  },
+  {
+    id: 111,
     name: 'Дистанции',
     href: '/distances',
     permission: '',
     icon: IconDistance,
   },
   {
-    id: 103,
+    id: 112,
     name: 'Организаторы',
     href: '/organizers',
     permission: '',
@@ -142,22 +164,35 @@ export const socialLinks: TLinkWithImage[] = [
 export const mapNavLinksFull: TMenuPopup[] = [
   { id: 0, name: 'Главная', href: '/', permission: null },
   { id: 1, name: 'Вебкамеры', href: '/webcam', permission: null },
-  { id: 2, name: 'Маршруты', href: '/trails', permission: null },
+  ...getNavLinksTrailsPopup(),
+  ...getNavLinksEventsPopup(),
   { id: 3, name: 'Цены на услуги', href: '/price', permission: null },
-  ...getNavLinksChampionshipsPopup(),
 ];
 
+type TMainNavLink = TMenuPopup & {
+  popupMenu?: () => TMenuPopup[];
+  activeHrefs?: string[];
+};
+
 // навигация по страницам
-export const navLinksFull = [
+export const navLinksFull: TMainNavLink[] = [
   { id: 0, name: 'Главная', href: '/', permission: null },
   { id: 1, name: 'Вебкамеры', href: '/webcam', permission: null },
-  { id: 2, name: 'Маршруты', href: '/trails', permission: null },
+  {
+    id: 2,
+    name: 'Маршруты',
+    href: '/trails',
+    permission: null,
+    popupMenu: getNavLinksTrailsPopup,
+    activeHrefs: ['/trails', '/distances', '/organizers'],
+  },
   {
     id: 4,
-    name: 'Чемпионаты',
+    name: 'События',
     href: '/championships',
     permission: null,
-    popupMenu: getNavLinksChampionshipsPopup,
+    popupMenu: getNavLinksEventsPopup,
+    activeHrefs: ['/camps', '/championships', '/calendar'],
   },
   // { id: 4, name: 'Джилы-Су', href: '/dzhilsu', permission: null },
 ];

@@ -6,6 +6,7 @@ import type { ElevationData } from '@/types/index.interface';
 type Props = {
   refChartLine: RefObject<ChartJS<'line'> | null>;
   elevationData: ElevationData[];
+  isActive?: boolean;
 };
 
 const startPosition = 5;
@@ -17,9 +18,17 @@ const startPosition = 5;
  * @param {ElevationData[]} props.elevationData - Массив данных высоты.
  * @returns {number} Индекс данных высоты, соответствующий позиции курсора на графике.
  */
-export default function usePositionIndex({ refChartLine, elevationData }: Props): number {
+export default function usePositionIndex({
+  refChartLine,
+  elevationData,
+  isActive = true,
+}: Props): number {
   const [positionIndex, setPositionIndex] = useState<number>(startPosition);
   useEffect(() => {
+    if (!isActive) {
+      return;
+    }
+
     // Получаем экземпляр графика из ссылки.
     const chart: any = refChartLine.current;
 
@@ -56,7 +65,7 @@ export default function usePositionIndex({ refChartLine, elevationData }: Props)
       canvas.removeEventListener('mousemove', handleMove);
       canvas.removeEventListener('touchmove', handleMove);
     };
-  }, [elevationData, refChartLine]);
+  }, [elevationData, refChartLine, isActive]);
 
   return positionIndex;
 }

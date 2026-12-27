@@ -1,0 +1,250 @@
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import { notFound } from 'next/navigation';
+
+import Link from '@/components/RouteLoading/NavigationLink';
+import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
+import CampProgram from '@/components/CampProgram/CampProgram';
+import CampContacts from '@/components/CampContacts/CampContacts';
+import { CAMP_LEGAL_DOCUMENT_LABELS } from '@/constants/camps';
+import { RECOMMENDATION_TAGS } from '@/constants/recommendations';
+import { bikeTypesMap } from '@/constants/trail';
+import { formatDateInterval, getFullDaysFromDates } from '@/libs/utils/calendar';
+import { toCampProgramDaySummary } from '@/libs/utils/camps';
+import { declineDays } from '@/libs/utils/decline';
+import { blurBase64 } from '@/libs/image';
+import { mockCamps } from '@/mocks/camps';
+import styles from './CampPage.module.css';
+
+type Props = {
+  params: Promise<{ urlSlug: string }>;
+};
+
+export function generateStaticParams() {
+  return mockCamps.map(({ urlSlug }) => ({ urlSlug }));
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { urlSlug } = await params;
+  const camp = mockCamps.find((item) => item.urlSlug === urlSlug);
+
+  if (!camp) {
+    return { title: 'Сбор не найден' };
+  }
+
+  return {
+    title: `${camp.name} — велосипедный сбор`,
+    description: camp.shortDescription,
+    other: {
+      yandex_recommendations_tag: RECOMMENDATION_TAGS.archive,
+    },
+    openGraph: {
+      title: camp.name,
+      description: camp.shortDescription,
+      url: './',
+      images: [camp.posterUrl ?? '/images/og/main.jpg'],
+      type: 'website',
+    },
+  };
+}
+
+/**
+ * Публичная страница многодневного велосипедного сбора.
+ * Источник данных пока мок-массив.
+ */
+export default async function CampPage({ params }: Props) {
+  const { urlSlug } = await params;
+  const camp = mockCamps.find((item) => item.urlSlug === urlSlug);
+
+  if (!camp) {
+    notFound();
+  }
+
+  const durationDays =
+    getFullDaysFromDates({ startDate: camp.startDate, endDate: camp.endDate }) + 1;
+  const period = formatDateInterval({
+    startDate: camp.startDate,
+    endDate: camp.endDate,
+  });
+  const bikeType = bikeTypesMap.get(camp.bikeType)?.translation ?? 'Велосипед';
+  const participants = camp.maxParticipants
+    ? `${camp.minParticipants ? `от ${camp.minParticipants} до ` : 'до '}${camp.maxParticipants}`
+    : 'без ограничения';
+  const posterUrl = camp.posterUrl ?? '/images/og/main.jpg';
+  const registrationDeadline = camp.registrationDeadline
+    ? formatDateInterval({
+        startDate: camp.registrationDeadline,
+        endDate: camp.registrationDeadline,
+      })
+    : 'до старта';
+  const program = camp.program.map(toCampProgramDaySummary);
+
+  return (
+    <article className={styles.page}>
+      <nav className={styles.breadcrumbs} aria-label="Навигационная цепочка">
+        <Link href="/camps">← Все сборы</Link>
+        <span aria-hidden="true">/</span>
+        <span>{camp.name}</span>
+      </nav>
+
+      <header className={styles.hero}>
+        <div className={styles.poster}>
+          <Image
+            src={posterUrl}
+            alt={`Постер сбора «${camp.name}»`}
+            fill
+            sizes="(max-width: 1000px) 100vw, 55vw"
+            className={styles.posterImage}
+            placeholder="blur"
+            blurDataURL={blurBase64}
+            priority
+          />
+        </div>
+
+        <div className={styles.heroInfo}>
+          <p className={styles.date}>{period}</p>
+          <h1 className={styles.title}>{camp.name}</h1>
+          <p className={styles.lead}>{camp.shortDescription}</p>
+
+          <div className={styles.badges}>
+            <span className={styles.badge}>{declineDays(durationDays)}</span>
+            <span className={styles.badge}>{bikeType}</span>
+            <span className={styles.badge}>{camp.difficultyLevel}</span>
+          </div>
+
+          <dl className={styles.heroFacts}>
+            <div>
+              <dt>Старт</dt>
+              <dd>{camp.meetingPlace ?? camp.location}</dd>
+            </div>
+            <div>
+              <dt>Организатор</dt>
+              <dd>
+                <Link
+                  href={`/organizers/${camp.organizerUrlSlug}`}
+                  className={styles.organizerLink}
+                >
+                  {camp.organizerName}
+                </Link>
+              </dd>
+            </div>
+          </dl>
+
+          <a href="#program" className={styles.programLink}>
+            Смотреть программу <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+      </header>
+
+      <div className={styles.layout}>
+        <div className={styles.content}>
+          <section>
+            <TitleAndLine hSize={2} title="О сборе" />
+            <p className={styles.description}>{camp.description}</p>
+          </section>
+
+          <section id="program">
+            <TitleAndLine hSize={2} title="Программа по дням" />
+            <CampProgram program={program} campUrlSlug={camp.urlSlug} />
+          </section>
+
+          {camp.legalDocuments.length > 0 && (
+            <section>
+              <TitleAndLine hSize={2} title="Правовая информация" />
+              <ul className={styles.legalList}>
+                {camp.legalDocuments.map((document) => (
+                  <li key={document._id.toString()} className={styles.legalItem}>
+                    <div>
+                      <span className={styles.legalType}>
+                        {CAMP_LEGAL_DOCUMENT_LABELS[document.type]}
+                      </span>
+                      <a
+                        href={document.url}
+                        className={styles.legalLink}
+                        target={document.url.startsWith('http') ? '_blank' : undefined}
+                        rel={document.url.startsWith('http') ? 'noopener noreferrer' : undefined}
+                      >
+                        {document.title}
+                      </a>
+                      {document.description && (
+                        <p className={styles.legalDescription}>{document.description}</p>
+                      )}
+                    </div>
+                    {document.version && (
+                      <span className={styles.legalVersion}>ред. {document.version}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <CampContacts
+            organizer={camp.organizerContact}
+            trainers={camp.trainerContacts}
+            transfers={camp.transferContacts}
+          />
+        </div>
+
+        <aside className={styles.aside}>
+          <section className={styles.summary}>
+            <h2 className={styles.summaryTitle}>Условия участия</h2>
+
+            <dl className={styles.summaryList}>
+              <div className={styles.summaryRow}>
+                <dt>Даты</dt>
+                <dd>{period}</dd>
+              </div>
+              <div className={styles.summaryRow}>
+                <dt>Стоимость</dt>
+                <dd className={styles.price}>{camp.price.toLocaleString('ru-RU')} ₽</dd>
+              </div>
+              <div className={styles.summaryRow}>
+                <dt>Предоплата</dt>
+                <dd>{camp.prepayment.toLocaleString('ru-RU')} ₽</dd>
+              </div>
+              <div className={styles.summaryRow}>
+                <dt>Регистрация до</dt>
+                <dd>{registrationDeadline}</dd>
+              </div>
+              <div className={styles.summaryRow}>
+                <dt>Участники</dt>
+                <dd>{participants}</dd>
+              </div>
+              <div className={styles.summaryRow}>
+                <dt>Организатор</dt>
+                <dd>{camp.organizerName}</dd>
+              </div>
+            </dl>
+
+            {camp.priceIncludes.length > 0 && (
+              <div className={styles.listBlock}>
+                <h3>В стоимость входит</h3>
+                <ul className={styles.includedList}>
+                  {camp.priceIncludes.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {camp.priceExcludes.length > 0 && (
+              <div className={styles.listBlock}>
+                <h3>Не входит</h3>
+                <ul className={styles.excludedList}>
+                  {camp.priceExcludes.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <p className={styles.registrationNote}>
+              Онлайн-регистрация на сборы появится позже.
+            </p>
+          </section>
+        </aside>
+      </div>
+    </article>
+  );
+}

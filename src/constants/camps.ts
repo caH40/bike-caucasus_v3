@@ -23,3 +23,17 @@ export const CAMP_LEGAL_DOCUMENT_TYPES = [
   'consent',
   'other',
 ] as const satisfies readonly TCampLegalDocumentType[];
+
+export const CAMP_OVERNIGHT_OPTION_LABELS = {
+  hotel: 'Отель',
+  camping: 'Кемпинг',
+  point: 'Место на карте',
+} as const satisfies Record<TCampOvernightOptionType, string>;
+
+export const CAMP_LEGAL_DOCUMENT_LABELS = {
+  offer: 'Оферта',
+  contract: 'Договор',
+  rules: 'Правила',
+  consent: 'Согласие',
+  other: 'Документ',
+} as const satisfies Record<TCampLegalDocumentType, string>;

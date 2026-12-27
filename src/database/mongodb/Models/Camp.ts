@@ -11,11 +11,14 @@ import type {
   TCampCityInfo,
   TCampDocument,
   TCampLegalDocument,
+  TCampManualTransfer,
   TCampOvernight,
   TCampOvernightOption,
   TCampProgramDay,
+  TCampTrack,
 } from '@/types/camp';
 import { CityDataSchema, TrailLocationDataSchema } from './Schema/CityData';
+import { TransferVehicleSchema } from './Transfer';
 
 const campAttractionSchema = new Schema<TCampAttraction>(
   {
@@ -89,6 +92,31 @@ const campLegalDocumentSchema = new Schema<TCampLegalDocument>({
 });
 
 /**
+ * Трансфер, введённый организатором вручную в настройках сбора.
+ */
+const campManualTransferSchema = new Schema<TCampManualTransfer>({
+  name: { type: String, required: true, trim: true },
+  phone: { type: String, required: true, trim: true },
+  email: { type: String, trim: true, default: null },
+  telegram: { type: String, trim: true, default: null },
+  vk: { type: String, trim: true, default: null },
+  website: { type: String, trim: true, default: null },
+  logoUrl: { type: String, default: null },
+  vehicle: { type: TransferVehicleSchema, required: true },
+  canAccompany: { type: Boolean, default: false },
+  description: { type: String, default: '' },
+});
+
+/**
+ * Один вариант трека дня: например, «Хард», «Лайт», «Мужчины» или «Женщины».
+ */
+const campTrackSchema = new Schema<TCampTrack>({
+  title: { type: String, required: true, trim: true },
+  description: { type: String, default: '' },
+  trackGPX: { type: String, default: null },
+});
+
+/**
  * Один день программы велосипедного сбора.
  */
 const campProgramDaySchema = new Schema<TCampProgramDay>(
@@ -101,8 +129,9 @@ const campProgramDaySchema = new Schema<TCampProgramDay>(
     ascent: { type: Number, min: 0, default: null }, // Набор высоты, м.
     trail: { type: Schema.Types.ObjectId, ref: 'Trail', default: null },
     trackGPX: { type: String, default: null }, // URL GPX-трека в облаке.
+    tracks: { type: [campTrackSchema], default: [] },
     overnight: { type: campOvernightSchema, default: null },
-    cityInfo: { type: campCityInfoSchema, default: null },
+    cityInfo: { type: [campCityInfoSchema], default: [] },
   },
   { _id: false }
 );
@@ -120,6 +149,9 @@ const campSchema = new Schema<TCampDocument>(
 
     organizer: { type: Schema.Types.ObjectId, ref: 'Organizer', required: true },
     author: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    trainers: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
+    transfers: [{ type: Schema.Types.ObjectId, ref: 'Transfer', default: [] }],
+    manualTransfers: { type: [campManualTransferSchema], default: [] },
 
     status: {
       type: String,
@@ -163,6 +195,7 @@ const campSchema = new Schema<TCampDocument>(
 
 campSchema.index({ startDate: 1, status: 1 });
 campSchema.index({ organizer: 1 });
+campSchema.index({ transfers: 1 });
 
 export const CampModel: Model<TCampDocument> =
   models.Camp || model<TCampDocument>('Camp', campSchema);
