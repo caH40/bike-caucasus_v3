@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 
+import { getPublishedCampByUrlSlug } from '@/actions/camps';
 import Link from '@/components/RouteLoading/NavigationLink';
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import CampProgram from '@/components/CampProgram/CampProgram';
@@ -13,20 +14,18 @@ import { formatDateInterval, getFullDaysFromDates } from '@/libs/utils/calendar'
 import { toCampProgramDaySummary } from '@/libs/utils/camps';
 import { declineDays } from '@/libs/utils/decline';
 import { blurBase64 } from '@/libs/image';
-import { mockCamps } from '@/mocks/camps';
 import styles from './CampPage.module.css';
+
+export const dynamic = 'force-dynamic';
 
 type Props = {
   params: Promise<{ urlSlug: string }>;
 };
 
-export function generateStaticParams() {
-  return mockCamps.map(({ urlSlug }) => ({ urlSlug }));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { urlSlug } = await params;
-  const camp = mockCamps.find((item) => item.urlSlug === urlSlug);
+  const campRes = await getPublishedCampByUrlSlug({ urlSlug });
+  const camp = campRes.data;
 
   if (!camp) {
     return { title: 'Сбор не найден' };
@@ -54,7 +53,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default async function CampPage({ params }: Props) {
   const { urlSlug } = await params;
-  const camp = mockCamps.find((item) => item.urlSlug === urlSlug);
+  const campRes = await getPublishedCampByUrlSlug({ urlSlug });
+  const camp = campRes.data;
 
   if (!camp) {
     notFound();
@@ -120,12 +120,16 @@ export default async function CampPage({ params }: Props) {
             <div>
               <dt>Организатор</dt>
               <dd>
-                <Link
-                  href={`/organizers/${camp.organizerUrlSlug}`}
-                  className={styles.organizerLink}
-                >
-                  {camp.organizerName}
-                </Link>
+                {camp.organizerUrlSlug ? (
+                  <Link
+                    href={`/organizers/${camp.organizerUrlSlug}`}
+                    className={styles.organizerLink}
+                  >
+                    {camp.organizerName}
+                  </Link>
+                ) : (
+                  camp.organizerName
+                )}
               </dd>
             </div>
           </dl>

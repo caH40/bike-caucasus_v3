@@ -13,8 +13,37 @@ import type {
   TDtoCampForEdit,
   TDtoCampListItem,
 } from '@/types/camp-form';
+import type { TCampPublic } from '@/types/camp-view';
 import type { TDtoOrganizer } from '@/types/dto.types';
 import type { ServerResponse } from '@/types/index.interface';
+
+/**
+ * Получает опубликованные сборы для публичных страниц.
+ */
+export async function getPublishedCamps(): Promise<ServerResponse<TCampPublic[] | null>> {
+  try {
+    return await new CampService().getManyPublished();
+  } catch (error) {
+    errorHandlerClient(parseError(error));
+    return handlerErrorDB(error);
+  }
+}
+
+/**
+ * Получает опубликованный сбор по urlSlug.
+ */
+export async function getPublishedCampByUrlSlug({
+  urlSlug,
+}: {
+  urlSlug: string;
+}): Promise<ServerResponse<TCampPublic | null>> {
+  try {
+    return await new CampService().getOnePublishedByUrlSlug({ urlSlug });
+  } catch (error) {
+    errorHandlerClient(parseError(error));
+    return handlerErrorDB(error);
+  }
+}
 
 async function getCampOrganizerContext(): Promise<{
   userIdDB: string;
@@ -97,6 +126,10 @@ export async function createCamp(
 
     if (res.ok) {
       revalidatePath('/moderation/camps');
+      revalidatePath('/camps');
+      if (res.data) {
+        revalidatePath(`/camps/${res.data.urlSlug}`);
+      }
     }
 
     return res;
@@ -123,6 +156,8 @@ export async function updateCamp({
     if (res.ok) {
       revalidatePath('/moderation/camps');
       revalidatePath(`/moderation/camps/edit/${urlSlug}`);
+      revalidatePath('/camps');
+      revalidatePath(`/camps/${urlSlug}`);
     }
 
     return res;

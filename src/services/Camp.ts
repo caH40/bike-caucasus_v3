@@ -3,13 +3,41 @@ import slugify from 'slugify';
 import { CAMP_STATUS_VALUES } from '@/constants/camps';
 import { bikeTypesMap } from '@/constants/trail';
 import { CampModel } from '@/database/mongodb/Models/Camp';
+import { Organizer } from '@/database/mongodb/Models/Organizer';
+import { TransferModel } from '@/database/mongodb/Models/Transfer';
+import { User } from '@/database/mongodb/Models/User';
 import { dtoCampForEdit, dtoCampListItem } from '@/dto/camp';
 import { errorLogger } from '@/errors/error';
+import { getLogoProfile, getUserFullName } from '@/libs/utils/profile';
 import { ErrorCustom } from './Error';
 import { handlerErrorDB } from './mongodb/error';
-import type { TCamp } from '@/types/camp';
+import type { TCamp, TCampManualTransfer } from '@/types/camp';
 import type { TCampFormValues, TDtoCampForEdit, TDtoCampListItem } from '@/types/camp-form';
+import type {
+  TCampContactView,
+  TCampPublic,
+  TCampTransferView,
+  TCampTrainerView,
+} from '@/types/camp-view';
+import type { IUserModel, TOrganizer } from '@/types/models.interface';
+import type { TTransfer } from '@/types/transfer';
 import type { ServerResponse } from '@/types/index.interface';
+
+type TOrganizerPublic = Pick<TOrganizer, '_id' | 'name' | 'urlSlug' | 'logoUrl' | 'contactInfo'>;
+
+type TTrainerUserPublic = Pick<
+  IUserModel,
+  | '_id'
+  | 'id'
+  | 'person'
+  | 'image'
+  | 'imageFromProvider'
+  | 'provider'
+  | 'phone'
+  | 'email'
+  | 'social'
+  | 'preferences'
+>;
 
 function splitLines(value: string): string[] {
   return [
@@ -31,6 +59,61 @@ function splitTags(value: string): string[] {
         .filter(Boolean)
     ),
   ];
+}
+
+function toTrainerContact(user: TTrainerUserPublic): TCampTrainerView {
+  const privacy = user.preferences?.privacy;
+
+  return {
+    _id: user._id.toString(),
+    id: user.id,
+    name: getUserFullName({
+      person: user.person,
+      showPatronymic: user.preferences?.showPatronymic ?? false,
+    }),
+    phone: privacy?.showPhone ? user.phone ?? null : null,
+    email: privacy?.showEmail ? user.email ?? null : null,
+    telegram: user.social?.telegram ?? null,
+    vk: user.social?.vk ?? null,
+    website: null,
+    image: getLogoProfile(
+      user.imageFromProvider,
+      user.provider?.image,
+      user.image
+    ),
+  };
+}
+
+function toTransferContact(transfer: TTransfer): TCampTransferView {
+  return {
+    _id: transfer._id.toString(),
+    name: transfer.name,
+    phone: transfer.phone,
+    email: transfer.email,
+    telegram: transfer.telegram,
+    vk: transfer.vk,
+    website: transfer.website,
+    image: transfer.logoUrl,
+    vehicle: transfer.vehicle,
+    canAccompany: transfer.canAccompany,
+    description: transfer.description,
+  };
+}
+
+function toManualTransferContact(transfer: TCampManualTransfer): TCampTransferView {
+  return {
+    _id: transfer._id.toString(),
+    name: transfer.name,
+    phone: transfer.phone,
+    email: transfer.email,
+    telegram: transfer.telegram,
+    vk: transfer.vk,
+    website: transfer.website,
+    image: transfer.logoUrl,
+    vehicle: transfer.vehicle,
+    canAccompany: transfer.canAccompany,
+    description: transfer.description,
+  };
 }
 
 function parseDate(value: string, label: string, required: boolean): Date | null {
@@ -111,6 +194,56 @@ export class CampService {
   constructor() {
     this.errorLogger = errorLogger;
     this.handlerErrorDB = handlerErrorDB;
+  }
+
+  /**
+   * Получает опубликованные сборы для публичных страниц.
+   */
+  public async getManyPublished(): Promise<ServerResponse<TCampPublic[] | null>> {
+    try {
+      const campsDB = await CampModel.find({ status: 'published' })
+        .sort({ startDate: 1 })
+        .lean<TCamp[]>();
+
+      const camps = await Promise.all(
+        campsDB.map((camp) => this.buildPublicCamp(camp))
+      );
+
+      return {
+        data: camps,
+        ok: true,
+        message: 'Опубликованные сборы.',
+      };
+    } catch (error) {
+      this.errorLogger(error);
+      return this.handlerErrorDB(error);
+    }
+  }
+
+  /**
+   * Получает опубликованный сбор по urlSlug.
+   */
+  public async getOnePublishedByUrlSlug({
+    urlSlug,
+  }: {
+    urlSlug: string;
+  }): Promise<ServerResponse<TCampPublic | null>> {
+    try {
+      const campDB = await CampModel.findOne({ urlSlug, status: 'published' }).lean<TCamp>();
+
+      if (!campDB) {
+        throw new ErrorCustom('Опубликованный сбор не найден.', 404);
+      }
+
+      return {
+        data: await this.buildPublicCamp(campDB),
+        ok: true,
+        message: 'Сбор найден.',
+      };
+    } catch (error) {
+      this.errorLogger(error);
+      return this.handlerErrorDB(error);
+    }
   }
 
   /**
@@ -246,6 +379,80 @@ export class CampService {
       this.errorLogger(error);
       return this.handlerErrorDB(error);
     }
+  }
+
+  /**
+   * Собирает публичное представление сбора с контактами связанных сущностей.
+   */
+  private async buildPublicCamp(camp: TCamp): Promise<TCampPublic> {
+    const organizerDB = await Organizer.findOne(
+      { _id: camp.organizer },
+      { name: 1, urlSlug: 1, logoUrl: 1, contactInfo: 1 }
+    ).lean<TOrganizerPublic>();
+
+    const trainersDB = await User.find(
+      { _id: { $in: camp.trainers ?? [] }, isDeleted: { $ne: true } },
+      {
+        id: 1,
+        'person.firstName': 1,
+        'person.lastName': 1,
+        'person.patronymic': 1,
+        image: 1,
+        imageFromProvider: 1,
+        'provider.image': 1,
+        phone: 1,
+        email: 1,
+        'social.telegram': 1,
+        'social.vk': 1,
+        'preferences.showPatronymic': 1,
+        'preferences.privacy.showPhone': 1,
+        'preferences.privacy.showEmail': 1,
+      }
+    ).lean<TTrainerUserPublic[]>();
+
+    const transfersDB = await TransferModel.find(
+      { _id: { $in: camp.transfers ?? [] }, isActive: { $ne: false } }
+    ).lean<TTransfer[]>();
+
+    const organizerName = organizerDB?.name ?? 'Организатор сбора';
+    const organizerContact: TCampContactView = {
+      name: organizerName,
+      phone: organizerDB?.contactInfo?.phone ?? null,
+      email: organizerDB?.contactInfo?.email ?? null,
+      telegram: organizerDB?.contactInfo?.socialMedia?.telegram ?? null,
+      vk: organizerDB?.contactInfo?.socialMedia?.vk ?? null,
+      website: organizerDB?.contactInfo?.website ?? null,
+      image: organizerDB?.logoUrl ?? null,
+    };
+
+    const trainerById = new Map(
+      trainersDB.map((trainer) => [trainer._id.toString(), trainer])
+    );
+    const trainerContacts = (camp.trainers ?? [])
+      .map((id) => trainerById.get(id.toString()))
+      .filter((trainer): trainer is TTrainerUserPublic => Boolean(trainer))
+      .map(toTrainerContact);
+
+    const transferById = new Map(
+      transfersDB.map((transfer) => [transfer._id.toString(), transfer])
+    );
+    const transferContacts: TCampTransferView[] = (camp.transfers ?? [])
+      .map((id) => transferById.get(id.toString()))
+      .filter((transfer): transfer is TTransfer => Boolean(transfer))
+      .map(toTransferContact);
+
+    for (const manualTransfer of camp.manualTransfers ?? []) {
+      transferContacts.push(toManualTransferContact(manualTransfer));
+    }
+
+    return {
+      ...camp,
+      organizerName,
+      organizerUrlSlug: organizerDB?.urlSlug ?? '',
+      organizerContact,
+      trainerContacts,
+      transferContacts,
+    };
   }
 
   /**

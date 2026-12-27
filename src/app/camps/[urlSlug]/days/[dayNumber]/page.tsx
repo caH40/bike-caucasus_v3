@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 
+import { getPublishedCampByUrlSlug } from '@/actions/camps';
 import Link from '@/components/RouteLoading/NavigationLink';
 import CampDayDetails from '@/components/CampDayDetails/CampDayDetails';
 import CampProgram from '@/components/CampProgram/CampProgram';
@@ -11,33 +12,26 @@ import {
   toCampProgramDayView,
 } from '@/libs/utils/camps';
 import { getCampTrackStats } from '@/libs/utils/camp-track';
-import { mockCamps } from '@/mocks/camps';
 import styles from './CampDayPage.module.css';
+
+export const dynamic = 'force-dynamic';
 
 type Props = {
   params: Promise<{ urlSlug: string; dayNumber: string }>;
 };
 
-function findCampDay(urlSlug: string, rawDayNumber: string) {
-  const camp = mockCamps.find((item) => item.urlSlug === urlSlug);
+async function findCampDay(urlSlug: string, rawDayNumber: string) {
+  const campRes = await getPublishedCampByUrlSlug({ urlSlug });
+  const camp = campRes.data;
   const dayNumber = Number(rawDayNumber);
   const day = camp?.program.find((item) => item.dayNumber === dayNumber);
 
   return camp && day ? { camp, day } : null;
 }
 
-export function generateStaticParams() {
-  return mockCamps.flatMap((camp) =>
-    camp.program.map((day) => ({
-      urlSlug: camp.urlSlug,
-      dayNumber: String(day.dayNumber),
-    }))
-  );
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { urlSlug, dayNumber } = await params;
-  const found = findCampDay(urlSlug, dayNumber);
+  const found = await findCampDay(urlSlug, dayNumber);
 
   if (!found) {
     return { title: 'День сбора не найден' };
@@ -66,7 +60,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default async function CampDayPage({ params }: Props) {
   const { urlSlug, dayNumber } = await params;
-  const found = findCampDay(urlSlug, dayNumber);
+  const found = await findCampDay(urlSlug, dayNumber);
 
   if (!found) {
     notFound();

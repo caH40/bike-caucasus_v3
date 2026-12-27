@@ -1,4 +1,5 @@
 import type {
+  TCamp,
   TCampCityInfo,
   TCampOvernight,
   TCampOvernightOption,
@@ -62,4 +63,12 @@ export type TCampProgramDayView = {
   tracks: TCampTrackView[];
   cityInfo: TCampCityInfo[];
   overnight: TCampOvernightView | null;
+};
+
+export type TCampPublic = TCamp & {
+  organizerName: string;
+  organizerUrlSlug: string;
+  organizerContact: TCampContactView;
+  trainerContacts: TCampTrainerView[];
+  transferContacts: TCampTransferView[];
 };

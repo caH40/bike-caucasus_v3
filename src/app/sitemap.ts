@@ -6,6 +6,7 @@ import { OrganizerService } from '@/services/Organizer';
 import { ChampionshipService } from '@/services/Championship';
 import { millisecondsInDay } from '@/constants/date';
 import { DistanceService } from '@/services/Distance';
+import { CampService } from '@/services/Camp';
 
 const host = process.env.NEXT_PUBLIC_SERVER_FRONT || 'https://bike-caucasus.ru';
 
@@ -42,6 +43,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Генерация sitemap данных для результатов на дистанции.
   const DistanceResultsSitemap = await generateSitemapDistanceResultsPages();
+
+  // Генерация sitemap данных для опубликованных сборов и дней их программ.
+  const campsSitemap = await generateSitemapCampPages();
 
   return [
     {
@@ -80,6 +84,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly',
       priority: 0.5,
     },
+    {
+      url: `${host}/camps`,
+      changeFrequency: 'daily',
+      priority: 0.7,
+    },
     ...profilesSitemap, // profile.
     ...newsSitemap, // news.
     ...trailsSitemap, // trails.
@@ -88,7 +97,38 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...championshipsRegistrationSitemap, // championship registration pages.
     ...championshipsResultsSitemap, // championship results pages.
     ...DistanceResultsSitemap, // distanceResults results pages.
+    ...campsSitemap,
   ];
+}
+
+/**
+ * Генерирует sitemap данных для опубликованных сборов и страниц их дней.
+ */
+async function generateSitemapCampPages(): Promise<MetadataRoute.Sitemap> {
+  try {
+    const camps = await new CampService().getManyPublished();
+
+    return (camps.data || []).flatMap((camp) => {
+      const lastModified = camp.updatedAt.toISOString();
+
+      return [
+        {
+          url: `${host}/camps/${camp.urlSlug}`,
+          lastModified,
+          changeFrequency: 'weekly' as const,
+          priority: 0.7,
+        },
+        ...camp.program.map((day) => ({
+          url: `${host}/camps/${camp.urlSlug}/days/${day.dayNumber}`,
+          lastModified,
+          changeFrequency: 'weekly' as const,
+          priority: 0.5,
+        })),
+      ];
+    });
+  } catch (_error) {
+    return [];
+  }
 }
 
 /**
