@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import IconEdit from '@/components/Icons/IconEdit';
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import FormCamp from '@/components/UI/Forms/FormCamp/FormCamp';
+import FormCampProgram from '@/components/UI/Forms/FormCampProgram/FormCampProgram';
 import { getCampForOrganizerEdit } from '@/actions/camps';
 import styles from '../../ModerationCamps.module.css';
 
@@ -39,6 +40,10 @@ export default async function CampEditPage({ params }: Props) {
         {campRes.data.programDays}.
       </p>
       <FormCamp mode="edit" initialValues={campRes.data} />
+      <FormCampProgram
+        urlSlug={campRes.data.urlSlug}
+        initialProgram={campRes.data.program}
+      />
     </div>
   );
 }

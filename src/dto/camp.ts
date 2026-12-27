@@ -1,8 +1,28 @@
-import type { TCamp } from '@/types/camp';
-import type { TDtoCampForEdit, TDtoCampListItem } from '@/types/camp-form';
+import type { TCamp, TCampProgramDay } from '@/types/camp';
+import type {
+  TCampProgramDayForm,
+  TDtoCampForEdit,
+  TDtoCampListItem,
+} from '@/types/camp-form';
 
 function dateToInput(date: Date | null): string {
   return date ? date.toISOString().slice(0, 10) : '';
+}
+
+/**
+ * Преобразует день программы в данные для формы.
+ */
+export function dtoCampProgramDayForEdit(
+  day: TCampProgramDay
+): TCampProgramDayForm {
+  return {
+    originalDayNumber: day.dayNumber,
+    date: dateToInput(day.date),
+    title: day.title,
+    description: day.description,
+    distance: day.distance?.toString() ?? '',
+    ascent: day.ascent?.toString() ?? '',
+  };
 }
 
 /**
@@ -35,6 +55,7 @@ export function dtoCampForEdit(camp: TCamp): TDtoCampForEdit {
     gallery: camp.gallery.join('\n'),
     tags: camp.tags.join(', '),
     programDays: camp.program.length,
+    program: camp.program.map(dtoCampProgramDayForEdit),
     publishedAt: camp.publishedAt ? dateToInput(camp.publishedAt) : null,
   };
 }

@@ -29,10 +29,20 @@ export type TCampFormValues = {
   tags: string;
 };
 
+export type TCampProgramDayForm = {
+  originalDayNumber: number | null;
+  date: string;
+  title: string;
+  description: string;
+  distance: string;
+  ascent: string;
+};
+
 export type TDtoCampForEdit = TCampFormValues & {
   _id: string;
   urlSlug: string;
   programDays: number;
+  program: TCampProgramDayForm[];
   publishedAt: string | null;
 };
 

@@ -6,13 +6,22 @@ import { CampModel } from '@/database/mongodb/Models/Camp';
 import { Organizer } from '@/database/mongodb/Models/Organizer';
 import { TransferModel } from '@/database/mongodb/Models/Transfer';
 import { User } from '@/database/mongodb/Models/User';
-import { dtoCampForEdit, dtoCampListItem } from '@/dto/camp';
+import {
+  dtoCampForEdit,
+  dtoCampListItem,
+  dtoCampProgramDayForEdit,
+} from '@/dto/camp';
 import { errorLogger } from '@/errors/error';
 import { getLogoProfile, getUserFullName } from '@/libs/utils/profile';
 import { ErrorCustom } from './Error';
 import { handlerErrorDB } from './mongodb/error';
-import type { TCamp, TCampManualTransfer } from '@/types/camp';
-import type { TCampFormValues, TDtoCampForEdit, TDtoCampListItem } from '@/types/camp-form';
+import type { TCamp, TCampManualTransfer, TCampProgramDay } from '@/types/camp';
+import type {
+  TCampFormValues,
+  TCampProgramDayForm,
+  TDtoCampForEdit,
+  TDtoCampListItem,
+} from '@/types/camp-form';
 import type {
   TCampContactView,
   TCampPublic,
@@ -374,6 +383,127 @@ export class CampService {
         data: dtoCampForEdit(updatedCamp),
         ok: true,
         message: 'Сбор сохранён.',
+      };
+    } catch (error) {
+      this.errorLogger(error);
+      return this.handlerErrorDB(error);
+    }
+  }
+
+  /**
+   * Сохраняет программу дней сбора и перенумеровывает дни по порядку.
+   */
+  public async putProgram({
+    urlSlug,
+    organizerId,
+    program,
+  }: {
+    urlSlug: string;
+    organizerId: string;
+    program: TCampProgramDayForm[];
+  }): Promise<ServerResponse<TCampProgramDayForm[] | null>> {
+    try {
+      const campDB = await CampModel.findOne({ urlSlug, organizer: organizerId }).lean<TCamp>();
+
+      if (!campDB) {
+        throw new ErrorCustom('Сбор не найден или у вас нет доступа к нему.', 404);
+      }
+      if (!Array.isArray(program)) {
+        throw new ErrorCustom('Некорректный формат программы дней.', 400);
+      }
+      if (program.length > 365) {
+        throw new ErrorCustom('В программе не может быть больше 365 дней.', 400);
+      }
+
+      const existingByNumber = new Map(
+        campDB.program.map((day) => [day.dayNumber, day])
+      );
+      const usedOriginalDays = new Set<number>();
+      const startDateKey = campDB.startDate.toISOString().slice(0, 10);
+      const endDateKey = campDB.endDate.toISOString().slice(0, 10);
+
+      const nextProgram: TCampProgramDay[] = program.map((day, index) => {
+        const dayLabel = `День ${index + 1}`;
+        const originalDayNumber = day.originalDayNumber ?? null;
+        let existing: TCampProgramDay | undefined;
+
+        if (originalDayNumber !== null) {
+          if (!Number.isInteger(originalDayNumber)) {
+            throw new ErrorCustom(`${dayLabel}: некорректный исходный номер дня.`, 400);
+          }
+          if (usedOriginalDays.has(originalDayNumber)) {
+            throw new ErrorCustom(`${dayLabel}: день указан в программе несколько раз.`, 400);
+          }
+
+          existing = existingByNumber.get(originalDayNumber);
+
+          if (!existing) {
+            throw new ErrorCustom(
+              `${dayLabel}: исходный день не найден. Обновите страницу и повторите попытку.`,
+              409
+            );
+          }
+
+          usedOriginalDays.add(originalDayNumber);
+        }
+
+        const date = parseDate(day.date, `Дата ${dayLabel.toLowerCase()}`, true)!;
+        const dateKey = date.toISOString().slice(0, 10);
+
+        if (dateKey < startDateKey || dateKey > endDateKey) {
+          throw new ErrorCustom(
+            `${dayLabel}: дата должна находиться в пределах дат сбора.`,
+            400
+          );
+        }
+
+        const title = validateText(day.title, `Название ${dayLabel.toLowerCase()}`, 1, 200);
+        const description = day.description.trim();
+
+        if (description.length > 20000) {
+          throw new ErrorCustom(
+            `${dayLabel}: описание не должно превышать 20000 символов.`,
+            400
+          );
+        }
+
+        const distance = parseOptionalNumber(day.distance, `Дистанция ${dayLabel.toLowerCase()}`);
+        const ascent = parseOptionalNumber(day.ascent, `Набор высоты ${dayLabel.toLowerCase()}`);
+        const base: TCampProgramDay = existing ?? {
+          dayNumber: index + 1,
+          date,
+          title,
+          description,
+          distance: null,
+          ascent: null,
+          trail: null,
+          trackGPX: null,
+          tracks: [],
+          overnight: null,
+          cityInfo: [],
+        };
+
+        return {
+          ...base,
+          dayNumber: index + 1,
+          date,
+          title,
+          description,
+          distance,
+          ascent,
+        };
+      });
+
+      await CampModel.updateOne(
+        { _id: campDB._id },
+        { $set: { program: nextProgram } },
+        { runValidators: true }
+      );
+
+      return {
+        data: nextProgram.map(dtoCampProgramDayForEdit),
+        ok: true,
+        message: 'Программа дней сохранена.',
       };
     } catch (error) {
       this.errorLogger(error);

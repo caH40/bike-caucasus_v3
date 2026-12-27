@@ -10,6 +10,7 @@ import { parseError } from '@/errors/parse';
 import { handlerErrorDB } from '@/services/mongodb/error';
 import type {
   TCampFormValues,
+  TCampProgramDayForm,
   TDtoCampForEdit,
   TDtoCampListItem,
 } from '@/types/camp-form';
@@ -152,6 +153,34 @@ export async function updateCamp({
   try {
     const { organizerId } = await getCampOrganizerContext();
     const res = await new CampService().put({ urlSlug, organizerId, data });
+
+    if (res.ok) {
+      revalidatePath('/moderation/camps');
+      revalidatePath(`/moderation/camps/edit/${urlSlug}`);
+      revalidatePath('/camps');
+      revalidatePath(`/camps/${urlSlug}`);
+    }
+
+    return res;
+  } catch (error) {
+    errorHandlerClient(parseError(error));
+    return handlerErrorDB(error);
+  }
+}
+
+/**
+ * Сохраняет программу дней сбора организатора.
+ */
+export async function updateCampProgram({
+  urlSlug,
+  program,
+}: {
+  urlSlug: string;
+  program: TCampProgramDayForm[];
+}): Promise<ServerResponse<TCampProgramDayForm[] | null>> {
+  try {
+    const { organizerId } = await getCampOrganizerContext();
+    const res = await new CampService().putProgram({ urlSlug, organizerId, program });
 
     if (res.ok) {
       revalidatePath('/moderation/camps');
