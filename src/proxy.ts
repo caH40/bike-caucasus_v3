@@ -156,6 +156,18 @@ const paths = [
     permission: ['moderation.organizer.edit'],
   },
   {
+    path: '/moderation/camps',
+    permission: ['moderation.organizer'],
+  },
+  {
+    path: '/moderation/camps/create',
+    permission: ['moderation.organizer'],
+  },
+  {
+    path: '/moderation/camps/edit/[urlSlug]',
+    permission: ['moderation.organizer'],
+  },
+  {
     path: '/account',
     permission: ['authorized'],
   },

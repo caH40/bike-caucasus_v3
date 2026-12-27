@@ -10,6 +10,12 @@ export const CAMP_STATUS_VALUES = [
   'cancelled',
 ] as const satisfies readonly TCampStatus[];
 
+export const CAMP_STATUS_LABELS = {
+  draft: 'Черновик',
+  published: 'Опубликован',
+  cancelled: 'Отменён',
+} as const satisfies Record<TCampStatus, string>;
+
 export const CAMP_OVERNIGHT_OPTION_TYPES = [
   'hotel',
   'camping',
