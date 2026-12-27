@@ -154,6 +154,77 @@
   font-size: 0.78rem;
 }
 
+.tracks {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--white-20);
+}
+
+.tracksHeader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.6rem;
+}
+
+.tracksTitle {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.tracksEmpty {
+  margin: 0 0 0.65rem;
+  color: var(--main-color-muted);
+  font-size: 0.82rem;
+}
+
+.trackList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin-bottom: 0.7rem;
+}
+
+.track {
+  padding: 0.75rem 0.8rem;
+  border: 1px solid var(--white-20);
+  border-radius: 0.5rem;
+  background-color: rgba(0, 0, 0, 0.12);
+}
+
+.trackHeader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.55rem;
+}
+
+.trackTitle {
+  margin: 0;
+  color: var(--color-orange);
+  font-size: 0.9rem;
+}
+
+.addTrackButton {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--white-20);
+  border-radius: 0.4rem;
+  background-color: var(--white-12);
+  color: var(--main-color);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.addTrackButton:hover {
+  border-color: var(--color-orange);
+  color: var(--color-orange);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

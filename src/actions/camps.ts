@@ -179,8 +179,13 @@ export async function updateCampProgram({
   program: TCampProgramDayForm[];
 }): Promise<ServerResponse<TCampProgramDayForm[] | null>> {
   try {
-    const { organizerId } = await getCampOrganizerContext();
-    const res = await new CampService().putProgram({ urlSlug, organizerId, program });
+    const { organizerId, userIdDB } = await getCampOrganizerContext();
+    const res = await new CampService().putProgram({
+      urlSlug,
+      organizerId,
+      userId: userIdDB,
+      program,
+    });
 
     if (res.ok) {
       revalidatePath('/moderation/camps');

@@ -3,6 +3,7 @@
 import { isValidObjectId } from 'mongoose';
 
 import { Organizer as OrganizerModel } from '@/database/mongodb/Models/Organizer';
+import { CampModel } from '@/database/mongodb/Models/Camp';
 import { errorLogger } from '@/errors/error';
 import { getServerSession } from '@/lib/auth-session';
 import { getFileFinalPrefix } from '@/constants/uploads';
@@ -119,6 +120,33 @@ async function getUploadUserId({
         }
       }
       break;
+
+    case 'camp': {
+      if (!hasPermission('moderation.organizer')) {
+        throw new Error('У вас нет прав для загрузки файлов сбора!');
+      }
+
+      if (mode === 'edit') {
+        const organizer = await OrganizerModel.findOne(
+          { $or: [{ creator: userId }, { moderators: userId }] },
+          { _id: true }
+        ).lean<{ _id: unknown }>();
+
+        if (!organizer) {
+          throw new Error('У вас нет созданного организатора сбора!');
+        }
+
+        const camp = await CampModel.findOne(
+          { urlSlug: scopeId, organizer: organizer._id },
+          { _id: true }
+        ).lean();
+
+        if (!camp) {
+          throw new Error('Сбор не найден или у вас нет доступа к нему!');
+        }
+      }
+      break;
+    }
 
     case 'profile':
       if (mode !== 'edit') {

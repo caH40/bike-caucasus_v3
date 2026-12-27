@@ -1,4 +1,5 @@
 import slugify from 'slugify';
+import { Types } from 'mongoose';
 
 import { CAMP_STATUS_VALUES } from '@/constants/camps';
 import { bikeTypesMap } from '@/constants/trail';
@@ -14,11 +15,14 @@ import {
 import { errorLogger } from '@/errors/error';
 import { getLogoProfile, getUserFullName } from '@/libs/utils/profile';
 import { ErrorCustom } from './Error';
+import { Cloud } from './cloud';
+import { FileUploadService } from './FileUpload';
 import { handlerErrorDB } from './mongodb/error';
-import type { TCamp, TCampManualTransfer, TCampProgramDay } from '@/types/camp';
+import type { TCamp, TCampManualTransfer, TCampProgramDay, TCampTrack } from '@/types/camp';
 import type {
   TCampFormValues,
   TCampProgramDayForm,
+  TCampTrackForm,
   TDtoCampForEdit,
   TDtoCampListItem,
 } from '@/types/camp-form';
@@ -396,12 +400,19 @@ export class CampService {
   public async putProgram({
     urlSlug,
     organizerId,
+    userId,
     program,
   }: {
     urlSlug: string;
     organizerId: string;
+    userId: string;
     program: TCampProgramDayForm[];
   }): Promise<ServerResponse<TCampProgramDayForm[] | null>> {
+    const promotedKeys: string[] = [];
+    const temporaryKeys: string[] = [];
+    let uploadService: FileUploadService | null = null;
+    let cloud: Cloud | null = null;
+
     try {
       const campDB = await CampModel.findOne({ urlSlug, organizer: organizerId }).lean<TCamp>();
 
@@ -419,10 +430,12 @@ export class CampService {
         campDB.program.map((day) => [day.dayNumber, day])
       );
       const usedOriginalDays = new Set<number>();
+      const usedTickets = new Set<string>();
       const startDateKey = campDB.startDate.toISOString().slice(0, 10);
       const endDateKey = campDB.endDate.toISOString().slice(0, 10);
+      const nextProgram: TCampProgramDay[] = [];
 
-      const nextProgram: TCampProgramDay[] = program.map((day, index) => {
+      for (const [index, day] of program.entries()) {
         const dayLabel = `День ${index + 1}`;
         const originalDayNumber = day.originalDayNumber ?? null;
         let existing: TCampProgramDay | undefined;
@@ -469,6 +482,103 @@ export class CampService {
 
         const distance = parseOptionalNumber(day.distance, `Дистанция ${dayLabel.toLowerCase()}`);
         const ascent = parseOptionalNumber(day.ascent, `Набор высоты ${dayLabel.toLowerCase()}`);
+
+        const inputTracks: TCampTrackForm[] = Array.isArray(day.tracks) ? day.tracks : [];
+
+        if (inputTracks.length > 20) {
+          throw new ErrorCustom(`${dayLabel}: в день можно добавить не более 20 треков.`, 400);
+        }
+
+        const oldTracksById = new Map(
+          (existing?.tracks ?? []).map((track) => [track._id.toString(), track])
+        );
+        const usedTrackIds = new Set<string>();
+        const nextTracks: TCampTrack[] = [];
+
+        for (const [trackIndex, track] of inputTracks.entries()) {
+          const trackLabel = `${dayLabel.toLowerCase()}, трек ${trackIndex + 1}`;
+          const originalTrackId = (track.originalTrackId ?? '').trim();
+          let existingTrack: TCampTrack | undefined;
+
+          if (originalTrackId) {
+            if (usedTrackIds.has(originalTrackId)) {
+              throw new ErrorCustom(`${trackLabel}: трек указан несколько раз.`, 400);
+            }
+
+            existingTrack = oldTracksById.get(originalTrackId);
+
+            if (!existingTrack) {
+              throw new ErrorCustom(
+                `${trackLabel}: исходный трек не найден. Обновите страницу и повторите попытку.`,
+                409
+              );
+            }
+
+            usedTrackIds.add(originalTrackId);
+          }
+
+          const title = validateText(
+            track.title ?? '',
+            `Название ${trackLabel}`,
+            1,
+            160
+          );
+          const description = (track.description ?? '').trim();
+
+          if (description.length > 10000) {
+            throw new ErrorCustom(
+              `${trackLabel}: описание не должно превышать 10000 символов.`,
+              400
+            );
+          }
+
+          let trackGPX: string | null = existingTrack?.trackGPX ?? null;
+
+          if (!trackGPX) {
+            trackGPX = (track.trackGPX ?? '').trim() || null;
+          }
+
+          const ticket = (track.trackGPXTicket ?? '').trim();
+
+          if (ticket) {
+            if (usedTickets.has(ticket)) {
+              throw new ErrorCustom('Один upload-ticket передан для нескольких треков.', 400);
+            }
+            usedTickets.add(ticket);
+
+            uploadService ??= new FileUploadService();
+            cloud ??= new Cloud();
+
+            const upload = await uploadService.promoteUpload({
+              ticket,
+              userId,
+              uploadKind: 'gpx',
+              entity: 'camp',
+              mode: 'edit',
+              scopeId: urlSlug,
+            });
+
+            if (!upload.ok || !upload.data) {
+              throw new ErrorCustom(upload.message, 400);
+            }
+
+            promotedKeys.push(upload.data.finalKey);
+            temporaryKeys.push(upload.data.tempKey);
+            trackGPX = upload.data.url;
+          }
+
+          if (!trackGPX) {
+            throw new ErrorCustom(`${trackLabel}: загрузите GPX-файл.`, 400);
+          }
+
+          nextTracks.push({
+            _id: existingTrack?._id ?? new Types.ObjectId(),
+            title,
+            description,
+            trackGPX,
+          });
+        }
+
         const base: TCampProgramDay = existing ?? {
           dayNumber: index + 1,
           date,
@@ -483,7 +593,7 @@ export class CampService {
           cityInfo: [],
         };
 
-        return {
+        nextProgram.push({
           ...base,
           dayNumber: index + 1,
           date,
@@ -491,8 +601,9 @@ export class CampService {
           description,
           distance,
           ascent,
-        };
-      });
+          tracks: nextTracks,
+        });
+      }
 
       await CampModel.updateOne(
         { _id: campDB._id },
@@ -500,12 +611,24 @@ export class CampService {
         { runValidators: true }
       );
 
+      if (temporaryKeys.length > 0 && cloud) {
+        await Promise.all(
+          temporaryKeys.map((prefix) => cloud!.deleteFile({ prefix }))
+        );
+      }
+
       return {
         data: nextProgram.map(dtoCampProgramDayForEdit),
         ok: true,
         message: 'Программа дней сохранена.',
       };
     } catch (error) {
+      if (promotedKeys.length > 0) {
+        const cleanupCloud = cloud ?? new Cloud();
+        await Promise.all(
+          promotedKeys.map((prefix) => cleanupCloud.deleteFile({ prefix }))
+        );
+      }
       this.errorLogger(error);
       return this.handlerErrorDB(error);
     }

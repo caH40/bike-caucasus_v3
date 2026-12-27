@@ -29,6 +29,14 @@ export type TCampFormValues = {
   tags: string;
 };
 
+export type TCampTrackForm = {
+  originalTrackId: string;
+  title: string;
+  description: string;
+  trackGPX: string;
+  trackGPXTicket: string;
+};
+
 export type TCampProgramDayForm = {
   originalDayNumber: number | null;
   date: string;
@@ -36,6 +44,7 @@ export type TCampProgramDayForm = {
   description: string;
   distance: string;
   ascent: string;
+  tracks: TCampTrackForm[];
 };
 
 export type TDtoCampForEdit = TCampFormValues & {

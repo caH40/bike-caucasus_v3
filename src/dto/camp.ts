@@ -1,6 +1,7 @@
-import type { TCamp, TCampProgramDay } from '@/types/camp';
+import type { TCamp, TCampProgramDay, TCampTrack } from '@/types/camp';
 import type {
   TCampProgramDayForm,
+  TCampTrackForm,
   TDtoCampForEdit,
   TDtoCampListItem,
 } from '@/types/camp-form';
@@ -22,6 +23,20 @@ export function dtoCampProgramDayForEdit(
     description: day.description,
     distance: day.distance?.toString() ?? '',
     ascent: day.ascent?.toString() ?? '',
+    tracks: (day.tracks ?? []).map(dtoCampTrackForEdit),
+  };
+}
+
+/**
+ * Преобразует трек дня в данные для формы.
+ */
+export function dtoCampTrackForEdit(track: TCampTrack): TCampTrackForm {
+  return {
+    originalTrackId: track._id.toString(),
+    title: track.title,
+    description: track.description,
+    trackGPX: track.trackGPX ?? '',
+    trackGPXTicket: '',
   };
 }
 
