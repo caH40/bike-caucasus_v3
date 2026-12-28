@@ -305,7 +305,7 @@ export class CampRegistrationService {
     if (camp.registrationDeadline && new Date() > camp.registrationDeadline) {
       return 'deadline';
     }
-    if (camp.price > 0) {
+    if (camp.isCommercial && camp.price > 0) {
       return 'paid';
     }
     if (camp.maxParticipants !== null && participantsCount >= camp.maxParticipants) {

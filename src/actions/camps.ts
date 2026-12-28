@@ -242,8 +242,13 @@ export async function updateCamp({
   data: TCampFormValues;
 }): Promise<ServerResponse<TDtoCampForEdit | null>> {
   try {
-    const { organizerId } = await getCampOrganizerContext();
-    const res = await new CampService().put({ urlSlug, organizerId, data });
+    const { organizerId, userIdDB } = await getCampOrganizerContext();
+    const res = await new CampService().put({
+      urlSlug,
+      organizerId,
+      userId: userIdDB,
+      data,
+    });
 
     if (res.ok) {
       revalidatePath('/moderation/camps');

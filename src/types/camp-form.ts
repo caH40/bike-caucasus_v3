@@ -1,4 +1,5 @@
 import type { TBikeType } from '@/constants/trail';
+import type { TTrailLocationData } from './trail-location';
 import type {
   TCampLegalDocumentType,
   TCampOvernightOptionType,
@@ -26,10 +27,12 @@ export type TCampFormValues = {
   priceIncludes: string;
   priceExcludes: string;
   location: string;
+  locationData: TTrailLocationData | null;
   meetingPlace: string;
   bikeType: TBikeType;
   difficultyLevel: string;
   posterUrl: string;
+  posterTicket: string;
   gallery: string;
   tags: string;
 };

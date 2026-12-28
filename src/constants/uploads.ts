@@ -11,7 +11,7 @@ import type { TImageUploadEntity } from '@/constants/images';
 export const FILE_UPLOAD_KINDS = ['image', 'pdf', 'gpx'] as const;
 
 export type TFileUploadKind = (typeof FILE_UPLOAD_KINDS)[number];
-export const FILE_UPLOAD_ENTITIES = [...IMAGE_UPLOAD_ENTITIES, 'distance', 'camp'] as const;
+export const FILE_UPLOAD_ENTITIES = [...IMAGE_UPLOAD_ENTITIES, 'distance'] as const;
 export type TFileUploadEntity = (typeof FILE_UPLOAD_ENTITIES)[number];
 
 /**

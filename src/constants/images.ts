@@ -39,6 +39,7 @@ export const IMAGE_UPLOAD_ENTITIES = [
   'championship',
   'organizer',
   'profile',
+  'camp',
 ] as const;
 
 export type TImageUploadEntity = (typeof IMAGE_UPLOAD_ENTITIES)[number];
@@ -52,6 +53,7 @@ export const IMAGE_FINAL_PREFIXES: Record<TImageUploadEntity, string> = {
   championship: 'championship_image_',
   organizer: 'organizer_image_',
   profile: 'user_image_',
+  camp: 'camp_poster_',
 };
 
 /**

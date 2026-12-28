@@ -7,6 +7,8 @@ import {
   CAMP_STATUS_VALUES,
 } from '@/constants/camps';
 import { bikeTypesMap } from '@/constants/trail';
+import { fileNameFormUrl } from '@/constants/regex';
+import { getFileFinalPrefix } from '@/constants/uploads';
 import { CampModel } from '@/database/mongodb/Models/Camp';
 import { Organizer } from '@/database/mongodb/Models/Organizer';
 import { TransferModel } from '@/database/mongodb/Models/Transfer';
@@ -20,6 +22,7 @@ import {
 import { errorLogger } from '@/errors/error';
 import { getLogoProfile, getUserFullName } from '@/libs/utils/profile';
 import { ErrorCustom } from './Error';
+import { parseTrailLocationData } from './City';
 import { Cloud } from './cloud';
 import { FileUploadService } from './FileUpload';
 import { handlerErrorDB } from './mongodb/error';
@@ -341,16 +344,50 @@ export class CampService {
     organizerId: string;
     authorId: string;
   }): Promise<ServerResponse<{ _id: string; urlSlug: string } | null>> {
+    let isSaved = false;
+    const promotedKeys: string[] = [];
+    const temporaryKeys: string[] = [];
+    let cloud: Cloud | undefined;
+
     try {
       const normalized = this.normalizeForm(data);
+      const posterTicket = (data.posterTicket ?? '').trim();
+      let posterUrl = normalized.posterUrl;
+
+      if (posterTicket) {
+        const uploadService = new FileUploadService();
+        cloud = new Cloud();
+        const posterUpload = await uploadService.promoteUpload({
+          ticket: posterTicket,
+          userId: authorId,
+          uploadKind: 'image',
+          entity: 'camp',
+          mode: 'create',
+        });
+
+        if (!posterUpload.ok || !posterUpload.data) {
+          throw new ErrorCustom(posterUpload.message, 400);
+        }
+
+        promotedKeys.push(posterUpload.data.finalKey);
+        temporaryKeys.push(posterUpload.data.tempKey);
+        posterUrl = posterUpload.data.url;
+      }
+
       const urlSlug = await this.generateUniqueUrlSlug(normalized.name);
       const campDB = await CampModel.create({
         ...normalized,
+        posterUrl,
         urlSlug,
         organizer: organizerId,
         author: authorId,
         publishedAt: normalized.status === 'published' ? new Date() : null,
       });
+      isSaved = true;
+
+      if (temporaryKeys.length > 0 && cloud) {
+        await Promise.all(temporaryKeys.map((prefix) => cloud!.deleteFile({ prefix })));
+      }
 
       return {
         data: { _id: campDB._id.toString(), urlSlug: campDB.urlSlug },
@@ -358,6 +395,15 @@ export class CampService {
         message: 'Сбор создан.',
       };
     } catch (error) {
+      if (!isSaved && (promotedKeys.length > 0 || temporaryKeys.length > 0)) {
+        const cleanupCloud = cloud ?? new Cloud();
+        await Promise.all(
+          [...promotedKeys, ...temporaryKeys].map((prefix) =>
+            cleanupCloud.deleteFile({ prefix })
+          )
+        );
+      }
+
       this.errorLogger(error);
       return this.handlerErrorDB(error);
     }
@@ -369,12 +415,19 @@ export class CampService {
   public async put({
     urlSlug,
     organizerId,
+    userId,
     data,
   }: {
     urlSlug: string;
     organizerId: string;
+    userId: string;
     data: TCampFormValues;
   }): Promise<ServerResponse<TDtoCampForEdit | null>> {
+    let isSaved = false;
+    const promotedKeys: string[] = [];
+    const temporaryKeys: string[] = [];
+    let cloud: Cloud | undefined;
+
     try {
       const campDB = await CampModel.findOne({ urlSlug, organizer: organizerId }).lean<TCamp>();
 
@@ -383,11 +436,36 @@ export class CampService {
       }
 
       const normalized = this.normalizeForm(data);
+      const posterTicket = (data.posterTicket ?? '').trim();
+      let posterUrl = normalized.posterUrl;
+
+      if (posterTicket) {
+        const uploadService = new FileUploadService();
+        cloud = new Cloud();
+        const posterUpload = await uploadService.promoteUpload({
+          ticket: posterTicket,
+          userId,
+          uploadKind: 'image',
+          entity: 'camp',
+          mode: 'edit',
+          scopeId: urlSlug,
+        });
+
+        if (!posterUpload.ok || !posterUpload.data) {
+          throw new ErrorCustom(posterUpload.message, 400);
+        }
+
+        promotedKeys.push(posterUpload.data.finalKey);
+        temporaryKeys.push(posterUpload.data.tempKey);
+        posterUrl = posterUpload.data.url;
+      }
+
       const updatedCamp = await CampModel.findOneAndUpdate(
         { _id: campDB._id },
         {
           $set: {
             ...normalized,
+            posterUrl,
             publishedAt:
               normalized.status === 'published'
                 ? campDB.publishedAt ?? new Date()
@@ -400,6 +478,25 @@ export class CampService {
       if (!updatedCamp) {
         throw new ErrorCustom('Не удалось обновить сбор.', 500);
       }
+      isSaved = true;
+
+      if (temporaryKeys.length > 0 && cloud) {
+        await Promise.all(temporaryKeys.map((prefix) => cloud!.deleteFile({ prefix })));
+      }
+
+      const campPosterPrefix = getFileFinalPrefix('image', 'camp');
+      if (
+        posterTicket &&
+        campDB.posterUrl &&
+        campDB.posterUrl !== posterUrl &&
+        campPosterPrefix &&
+        campDB.posterUrl.includes(campPosterPrefix) &&
+        cloud
+      ) {
+        await cloud.deleteFile({
+          prefix: campDB.posterUrl.replace(fileNameFormUrl, '$1'),
+        });
+      }
 
       return {
         data: dtoCampForEdit(updatedCamp),
@@ -407,6 +504,15 @@ export class CampService {
         message: 'Сбор сохранён.',
       };
     } catch (error) {
+      if (!isSaved && (promotedKeys.length > 0 || temporaryKeys.length > 0)) {
+        const cleanupCloud = cloud ?? new Cloud();
+        await Promise.all(
+          [...promotedKeys, ...temporaryKeys].map((prefix) =>
+            cleanupCloud.deleteFile({ prefix })
+          )
+        );
+      }
+
       this.errorLogger(error);
       return this.handlerErrorDB(error);
     }
@@ -1045,21 +1151,33 @@ export class CampService {
       throw new ErrorCustom('Максимум участников не может быть меньше минимума.', 400);
     }
 
-    const price = parseNumber(data.price, 'Стоимость', { defaultValue: 0 });
-    const prepayment = parseNumber(data.prepayment, 'Предоплата', { defaultValue: 0 });
+    const isCommercial = data.isCommercial === true;
+    const price = isCommercial
+      ? parseNumber(data.price, 'Стоимость', { defaultValue: 0 })
+      : 0;
+    const prepayment = isCommercial
+      ? parseNumber(data.prepayment, 'Предоплата', { defaultValue: 0 })
+      : 0;
 
     if (prepayment > price) {
       throw new ErrorCustom('Предоплата не может быть больше стоимости.', 400);
     }
 
     const difficultyLevel = data.difficultyLevel.trim() || 'Лёгкий';
+    const parsedLocationData = parseTrailLocationData(data.locationData);
+
+    if (!parsedLocationData?.city) {
+      throw new ErrorCustom('Выберите локацию из списка или укажите точку на карте.', 400);
+    }
+
+    const location = data.location.trim() || parsedLocationData.city.locality;
 
     return {
       name,
       shortDescription,
       description,
       status,
-      isCommercial: data.isCommercial === true,
+      isCommercial,
       startDate,
       endDate,
       registrationDeadline,
@@ -1069,9 +1187,10 @@ export class CampService {
       maxParticipants,
       price,
       prepayment,
-      priceIncludes: splitLines(data.priceIncludes),
+      priceIncludes: isCommercial ? splitLines(data.priceIncludes) : [],
       priceExcludes: splitLines(data.priceExcludes),
-      location: data.location.trim(),
+      location,
+      locationData: parsedLocationData,
       meetingPlace: data.meetingPlace.trim() || null,
       bikeType: data.bikeType,
       difficultyLevel,

@@ -1,25 +1,31 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from '@/components/RouteLoading/NavigationLink';
 import { useRouter } from 'next/navigation';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { createCamp, updateCamp } from '@/actions/camps';
+import BlockUploadImage from '@/components/UI/BlockUploadImage/BlockUploadImage';
 import BoxInput from '@/components/UI/BoxInput/BoxInput';
 import BoxSelectNew from '@/components/UI/BoxSelect/BoxSelectNew';
 import BoxTextarea from '@/components/UI/BoxTextarea/BoxTextarea';
 import CheckboxRounded from '@/components/UI/CheckboxRounded/CheckboxRounded';
+import CityAutocomplete from '@/components/UI/CityAutocomplete/CityAutocomplete';
+import LocationMapPicker from '@/components/UI/LocationMapPicker/LocationMapPicker';
 import {
   CAMP_COMMERCIAL_LABELS,
   CAMP_STATUS_LABELS,
   CAMP_STATUS_VALUES,
 } from '@/constants/camps';
 import { lcSuffixCampModeration } from '@/constants/local-storage';
-import { bikeTypes, difficultyLevel } from '@/constants/trail';
+import { bikeTypes, defaultTrailMapCenter, difficultyLevel } from '@/constants/trail';
+import { useFileUpload } from '@/hooks/useFileUpload';
 import { useFormDraft } from '@/hooks/useFormDraft';
 import type { TCampFormValues, TDtoCampForEdit } from '@/types/camp-form';
+import type { TCityData } from '@/types/city';
+import type { TGeoPoint, TTrailLocationData } from '@/types/trail-location';
 import styles from './FormCamp.module.css';
 
 type Props = {
@@ -45,10 +51,12 @@ const EMPTY_CAMP_FORM: TCampFormValues = {
   priceIncludes: '',
   priceExcludes: '',
   location: '',
+  locationData: null,
   meetingPlace: '',
   bikeType: 'road',
   difficultyLevel: difficultyLevel[0]?.translation ?? 'Лёгкий',
   posterUrl: '',
+  posterTicket: '',
   gallery: '',
   tags: '',
 };
@@ -99,10 +107,12 @@ function getCampFormDefaults(initialValues?: TDtoCampForEdit): TCampFormValues {
     priceIncludes: initialValues.priceIncludes,
     priceExcludes: initialValues.priceExcludes,
     location: initialValues.location,
+    locationData: initialValues.locationData ?? null,
     meetingPlace: initialValues.meetingPlace,
     bikeType: initialValues.bikeType,
     difficultyLevel: initialValues.difficultyLevel,
     posterUrl: initialValues.posterUrl,
+    posterTicket: initialValues.posterTicket,
     gallery: initialValues.gallery,
     tags: initialValues.tags,
   };
@@ -121,6 +131,9 @@ export default function FormCamp({ mode, initialValues }: Props) {
   const {
     register,
     control,
+    getValues,
+    setValue,
+    reset,
     trigger,
     handleSubmit,
     formState: { errors },
@@ -130,12 +143,68 @@ export default function FormCamp({ mode, initialValues }: Props) {
   }-main`;
   const { clearDraft } = useFormDraft({ key: draftKey, form: methods });
   const isCommercial = useWatch({ control, name: 'isCommercial' });
+  const posterUrl = useWatch({ control, name: 'posterUrl' }) ?? '';
+  const posterTicket = useWatch({ control, name: 'posterTicket' }) ?? '';
+  const currentLocationData =
+    (useWatch({ control, name: 'locationData' }) as
+      | TTrailLocationData
+      | null
+      | undefined) ?? null;
+  const [isMapPickerOpen, setIsMapPickerOpen] = useState(false);
+  const { uploadFile: uploadPoster, isUploadingFiles: isUploadingPoster } = useFileUpload({
+    uploadKind: 'image',
+    entity: 'camp',
+    mode,
+    scopeId: initialValues?.urlSlug,
+  });
+  const closeMapPicker = useCallback(() => setIsMapPickerOpen(false), []);
+
+  const updateLocationData = (value: string, city: TCityData | null) => {
+    const previous = getValues('locationData') ?? null;
+
+    if (city) {
+      const cityChanged = previous?.city?.uri !== city.uri;
+      setValue(
+        'locationData',
+        {
+          ...(previous ?? {}),
+          city,
+          ...(cityChanged ? { point: null } : {}),
+        },
+        { shouldDirty: true }
+      );
+      return;
+    }
+
+    if (!value.trim()) {
+      setValue('locationData', null, { shouldDirty: true });
+    }
+  };
+
+  const handleMapPointSelect = (point: TGeoPoint, city: TCityData) => {
+    setValue('locationData', { city, point }, { shouldDirty: true, shouldValidate: true });
+    setValue('location', city.locality, { shouldDirty: true, shouldValidate: true });
+    setIsMapPickerOpen(false);
+  };
+
+  const mapPickerPoint = currentLocationData?.point ?? null;
+  const mapPickerCity = currentLocationData?.city ?? null;
+  const mapPickerCenter: TGeoPoint =
+    mapPickerPoint ??
+    (mapPickerCity ? { lat: mapPickerCity.lat, lon: mapPickerCity.lon } : null) ??
+    defaultTrailMapCenter;
+  const mapPickerZoom = mapPickerPoint ? 13 : mapPickerCity ? 12 : 8;
 
   useEffect(() => {
     void trigger();
   }, [trigger]);
 
   const onSubmit = handleSubmit(async (data) => {
+    if (isUploadingPoster) {
+      toast.error('Дождитесь завершения загрузки постера.');
+      return;
+    }
+
     setIsBusy(true);
 
     try {
@@ -169,6 +238,11 @@ export default function FormCamp({ mode, initialValues }: Props) {
         return;
       }
 
+      if (response.data) {
+        reset(getCampFormDefaults(response.data));
+      } else {
+        setValue('posterTicket', '', { shouldDirty: false });
+      }
       clearDraft();
       toast.success(response.message);
       router.refresh();
@@ -393,13 +467,34 @@ export default function FormCamp({ mode, initialValues }: Props) {
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Локация и формат</h2>
         <div className={styles.fields}>
-          <BoxInput
-            id="camp-location"
-            label="Локация"
-            type="text"
-            autoComplete="off"
-            register={register('location')}
-            validationText={errors.location?.message ?? ''}
+          <Controller
+            control={control}
+            name="location"
+            rules={{
+              validate: () =>
+                getValues('locationData')?.city
+                  ? true
+                  : 'Выберите локацию из списка или укажите точку на карте.',
+            }}
+            render={({ field, fieldState }) => (
+              <CityAutocomplete
+                id="camp-location"
+                label="Локация"
+                value={field.value}
+                cityData={currentLocationData?.city ?? null}
+                onChange={(value, city) => {
+                  updateLocationData(value, city);
+                  field.onChange(value);
+                  void trigger('location');
+                }}
+                onBlur={field.onBlur}
+                onMapClick={() => setIsMapPickerOpen(true)}
+                mapButtonLabel="Выбрать локацию на карте"
+                placeholder="Город или населённый пункт"
+                loading={isBusy}
+                validationText={fieldState.error?.message ?? ''}
+              />
+            )}
           />
 
           <BoxInput
@@ -433,15 +528,24 @@ export default function FormCamp({ mode, initialValues }: Props) {
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Публикация</h2>
+        <input type="hidden" {...register('posterUrl')} />
+        <input type="hidden" {...register('posterTicket')} />
         <div className={styles.fields}>
-          <BoxInput
-            id="camp-poster"
-            label="Ссылка на постер"
-            type="url"
-            autoComplete="off"
-            register={register('posterUrl')}
-            validationText={errors.posterUrl?.message ?? ''}
-          />
+          <div className={styles.fieldFull}>
+            <BlockUploadImage
+              title="Постер"
+              existingUrl={posterUrl || null}
+              ticket={posterTicket || null}
+              setTicket={(ticket) =>
+                setValue('posterTicket', ticket ?? '', {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+              uploadImage={uploadPoster}
+              isLoading={isBusy || isUploadingPoster}
+            />
+          </div>
 
           <BoxInput
             id="camp-tags"
@@ -476,6 +580,18 @@ export default function FormCamp({ mode, initialValues }: Props) {
           К списку сборов
         </Link>
       </div>
+
+      {isMapPickerOpen && (
+        <LocationMapPicker
+          title="Локация сбора"
+          center={mapPickerCenter}
+          zoom={mapPickerZoom}
+          initialPoint={mapPickerPoint}
+          initialCity={mapPickerCity}
+          onClose={closeMapPicker}
+          onSelect={handleMapPointSelect}
+        />
+      )}
     </form>
   );
 }
