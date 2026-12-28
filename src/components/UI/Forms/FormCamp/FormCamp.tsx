@@ -197,6 +197,7 @@ export default function FormCamp({ mode, initialValues }: Props) {
             options={CAMP_STATUS_OPTIONS}
             register={register('status')}
             validationText={errors.status?.message}
+            defaultValue={initialValues?.status ?? 'draft'}
             showEmptyOption={false}
           />
 
@@ -231,7 +232,7 @@ export default function FormCamp({ mode, initialValues }: Props) {
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Даты и регистрация</h2>
-        <div className={styles.fields}>
+        <div className={`${styles.fields} ${styles.fieldsWide}`}>
           <BoxInput
             id="camp-start-date"
             label="Дата начала"

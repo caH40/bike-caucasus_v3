@@ -994,7 +994,9 @@ export class CampService {
       500
     );
     const description = validateText(data.description, 'Описание', 10, 30000);
-    const status = CAMP_STATUS_VALUES.find((value) => value === data.status);
+    const status = CAMP_STATUS_VALUES.find(
+      (value) => value === (data.status || 'draft')
+    );
 
     if (!status) {
       throw new ErrorCustom('Некорректный статус сбора.', 400);
