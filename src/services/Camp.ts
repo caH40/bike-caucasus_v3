@@ -1,7 +1,11 @@
 import slugify from 'slugify';
 import { Types } from 'mongoose';
 
-import { CAMP_STATUS_VALUES } from '@/constants/camps';
+import {
+  CAMP_LEGAL_DOCUMENT_TYPES,
+  CAMP_OVERNIGHT_OPTION_TYPES,
+  CAMP_STATUS_VALUES,
+} from '@/constants/camps';
 import { bikeTypesMap } from '@/constants/trail';
 import { CampModel } from '@/database/mongodb/Models/Camp';
 import { Organizer } from '@/database/mongodb/Models/Organizer';
@@ -9,6 +13,7 @@ import { TransferModel } from '@/database/mongodb/Models/Transfer';
 import { User } from '@/database/mongodb/Models/User';
 import {
   dtoCampForEdit,
+  dtoCampLegalDocumentForEdit,
   dtoCampListItem,
   dtoCampProgramDayForEdit,
 } from '@/dto/camp';
@@ -18,9 +23,22 @@ import { ErrorCustom } from './Error';
 import { Cloud } from './cloud';
 import { FileUploadService } from './FileUpload';
 import { handlerErrorDB } from './mongodb/error';
-import type { TCamp, TCampManualTransfer, TCampProgramDay, TCampTrack } from '@/types/camp';
 import type {
+  TCamp,
+  TCampCityInfo,
+  TCampLegalDocument,
+  TCampManualTransfer,
+  TCampOvernight,
+  TCampOvernightOption,
+  TCampProgramDay,
+  TCampTrack,
+} from '@/types/camp';
+import type {
+  TCampAttractionForm,
+  TCampCityInfoForm,
   TCampFormValues,
+  TCampLegalDocumentForm,
+  TCampOvernightForm,
   TCampProgramDayForm,
   TCampTrackForm,
   TDtoCampForEdit,
@@ -579,6 +597,150 @@ export class CampService {
           });
         }
 
+        const existingCitiesByName = new Map(
+          (existing?.cityInfo ?? []).map((city) => [city.name, city])
+        );
+        const inputCities: TCampCityInfoForm[] = Array.isArray(day.cityInfo)
+          ? day.cityInfo
+          : [];
+        const nextCityInfo: TCampCityInfo[] = inputCities.map((city, cityIndex) => {
+          const cityLabel = `День ${index + 1}, город ${cityIndex + 1}`;
+          const name = validateText(city.name ?? '', `Название ${cityLabel.toLowerCase()}`, 1, 160);
+          const description = (city.description ?? '').trim();
+
+          if (description.length > 10000) {
+            throw new ErrorCustom(
+              `${cityLabel}: описание не должно превышать 10000 символов.`,
+              400
+            );
+          }
+
+          const inputAttractions: TCampAttractionForm[] = Array.isArray(city.attractions)
+            ? city.attractions
+            : [];
+          const attractions = inputAttractions.map((attraction, attractionIndex) => {
+            const attractionLabel = `${cityLabel.toLowerCase()}, достопримечательность ${attractionIndex + 1}`;
+            const attractionTitle = validateText(
+              attraction.title ?? '',
+              `Название ${attractionLabel}`,
+              1,
+              200
+            );
+            const attractionDescription = (attraction.description ?? '').trim();
+
+            if (attractionDescription.length > 5000) {
+              throw new ErrorCustom(
+                `${attractionLabel}: описание не должно превышать 5000 символов.`,
+                400
+              );
+            }
+
+            return {
+              title: attractionTitle,
+              description: attractionDescription,
+              imageUrl: (attraction.imageUrl ?? '').trim() || null,
+              url: (attraction.url ?? '').trim() || null,
+            };
+          });
+
+          return {
+            name,
+            cityData: existingCitiesByName.get(name)?.cityData ?? null,
+            description,
+            attractions,
+            photos: splitLines(city.photos ?? ''),
+          };
+        });
+
+        const inputOvernight: TCampOvernightForm | null = day.overnight ?? null;
+        let nextOvernight: TCampOvernight | null = null;
+
+        if (inputOvernight) {
+          const overnightDescription = (inputOvernight.description ?? '').trim();
+
+          if (overnightDescription.length > 5000) {
+            throw new ErrorCustom(
+              `${dayLabel}: описание ночёвки не должно превышать 5000 символов.`,
+              400
+            );
+          }
+
+          const oldOptionsById = new Map(
+            (existing?.overnight?.options ?? []).map((option) => [
+              option._id.toString(),
+              option,
+            ])
+          );
+          const usedOptionIds = new Set<string>();
+          const inputOptions = Array.isArray(inputOvernight.options)
+            ? inputOvernight.options
+            : [];
+          const options = inputOptions.map((option, optionIndex) => {
+            const optionLabel = `День ${index + 1}, ночёвка ${optionIndex + 1}`;
+            const originalId = (option.originalId ?? '').trim();
+            let oldOption: TCampOvernightOption | undefined;
+
+            if (originalId) {
+              if (usedOptionIds.has(originalId)) {
+                throw new ErrorCustom(`${optionLabel}: вариант указан несколько раз.`, 400);
+              }
+
+              oldOption = oldOptionsById.get(originalId);
+
+              if (!oldOption) {
+                throw new ErrorCustom(
+                  `${optionLabel}: исходный вариант не найден. Обновите страницу и повторите попытку.`,
+                  409
+                );
+              }
+
+              usedOptionIds.add(originalId);
+            }
+
+            const type = CAMP_OVERNIGHT_OPTION_TYPES.find((value) => value === option.type);
+
+            if (!type) {
+              throw new ErrorCustom(`${optionLabel}: некорректный тип ночёвки.`, 400);
+            }
+
+            const title = validateText(
+              option.title ?? '',
+              `Название ${optionLabel.toLowerCase()}`,
+              1,
+              200
+            );
+            const description = (option.description ?? '').trim();
+
+            if (description.length > 5000) {
+              throw new ErrorCustom(
+                `${optionLabel}: описание не должно превышать 5000 символов.`,
+                400
+              );
+            }
+
+            return {
+              _id: oldOption?._id ?? new Types.ObjectId(),
+              type,
+              title,
+              description,
+              address: (option.address ?? '').trim(),
+              locationData: oldOption?.locationData ?? null,
+              website: (option.website ?? '').trim() || null,
+              phone: (option.phone ?? '').trim() || null,
+              bookingUrl: (option.bookingUrl ?? '').trim() || null,
+              price: parseOptionalNumber(
+                option.price ?? '',
+                `Стоимость ${optionLabel.toLowerCase()}`
+              ),
+              photos: splitLines(option.photos ?? ''),
+              amenities: splitTags(option.amenities ?? ''),
+              isRecommended: Boolean(option.isRecommended),
+            };
+          });
+
+          nextOvernight = { description: overnightDescription, options };
+        }
+
         const base: TCampProgramDay = existing ?? {
           dayNumber: index + 1,
           date,
@@ -602,6 +764,8 @@ export class CampService {
           distance,
           ascent,
           tracks: nextTracks,
+          cityInfo: nextCityInfo,
+          overnight: nextOvernight,
         });
       }
 
@@ -629,6 +793,115 @@ export class CampService {
           promotedKeys.map((prefix) => cleanupCloud.deleteFile({ prefix }))
         );
       }
+      this.errorLogger(error);
+      return this.handlerErrorDB(error);
+    }
+  }
+
+  /**
+   * Сохраняет правовые документы сбора.
+   */
+  public async putLegalDocuments({
+    urlSlug,
+    organizerId,
+    documents,
+  }: {
+    urlSlug: string;
+    organizerId: string;
+    documents: TCampLegalDocumentForm[];
+  }): Promise<ServerResponse<TCampLegalDocumentForm[] | null>> {
+    try {
+      const campDB = await CampModel.findOne({ urlSlug, organizer: organizerId }).lean<TCamp>();
+
+      if (!campDB) {
+        throw new ErrorCustom('Сбор не найден или у вас нет доступа к нему.', 404);
+      }
+      if (!Array.isArray(documents)) {
+        throw new ErrorCustom('Некорректный формат правовых документов.', 400);
+      }
+      if (documents.length > 50) {
+        throw new ErrorCustom('К сбору можно привязать не более 50 документов.', 400);
+      }
+
+      const oldDocumentsById = new Map(
+        campDB.legalDocuments.map((document) => [document._id.toString(), document])
+      );
+      const usedDocumentIds = new Set<string>();
+      const nextDocuments: TCampLegalDocument[] = documents.map((document, index) => {
+        const label = `Документ ${index + 1}`;
+        const originalId = (document.originalId ?? '').trim();
+        let oldDocument: TCampLegalDocument | undefined;
+
+        if (originalId) {
+          if (usedDocumentIds.has(originalId)) {
+            throw new ErrorCustom(`${label}: документ указан несколько раз.`, 400);
+          }
+
+          oldDocument = oldDocumentsById.get(originalId);
+
+          if (!oldDocument) {
+            throw new ErrorCustom(
+              `${label}: исходный документ не найден. Обновите страницу и повторите попытку.`,
+              409
+            );
+          }
+
+          usedDocumentIds.add(originalId);
+        }
+
+        const type = CAMP_LEGAL_DOCUMENT_TYPES.find((value) => value === document.type);
+
+        if (!type) {
+          throw new ErrorCustom(`${label}: некорректный тип документа.`, 400);
+        }
+
+        const title = validateText(
+          document.title ?? '',
+          `Название ${label.toLowerCase()}`,
+          1,
+          200
+        );
+        const url = (document.url ?? '').trim();
+
+        if (!url) {
+          throw new ErrorCustom(`${label}: укажите ссылку на документ.`, 400);
+        }
+        if (url.length > 1000) {
+          throw new ErrorCustom(`${label}: ссылка не должна превышать 1000 символов.`, 400);
+        }
+
+        const description = (document.description ?? '').trim();
+
+        if (description.length > 5000) {
+          throw new ErrorCustom(
+            `${label}: описание не должно превышать 5000 символов.`,
+            400
+          );
+        }
+
+        return {
+          _id: oldDocument?._id ?? new Types.ObjectId(),
+          type,
+          title,
+          url,
+          description,
+          version: (document.version ?? '').trim() || null,
+          isRequired: Boolean(document.isRequired),
+        };
+      });
+
+      await CampModel.updateOne(
+        { _id: campDB._id },
+        { $set: { legalDocuments: nextDocuments } },
+        { runValidators: true }
+      );
+
+      return {
+        data: nextDocuments.map(dtoCampLegalDocumentForEdit),
+        ok: true,
+        message: 'Правовые документы сохранены.',
+      };
+    } catch (error) {
       this.errorLogger(error);
       return this.handlerErrorDB(error);
     }

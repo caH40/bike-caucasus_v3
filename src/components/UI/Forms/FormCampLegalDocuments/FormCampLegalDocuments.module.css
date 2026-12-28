@@ -1,0 +1,180 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 1100px;
+  margin-top: 0.5rem;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.count {
+  color: var(--main-color-muted);
+  font-size: 0.85rem;
+}
+
+.help {
+  margin: 0;
+  color: var(--main-color-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.empty {
+  margin: 0;
+  color: var(--main-color-muted);
+}
+
+.documents {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.document {
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--white-20);
+  border-radius: 0.65rem;
+  background-color: var(--white-12);
+}
+
+.documentHeader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.65rem;
+}
+
+.documentTitle {
+  margin: 0;
+  color: var(--color-orange);
+  font-size: 1rem;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.fieldFull {
+  grid-column: 1 / -1;
+}
+
+.field label {
+  color: var(--main-color-muted);
+  font-size: 0.8rem;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--white-20);
+  border-radius: 0.4rem;
+  background-color: rgba(0, 0, 0, 0.18);
+  color: var(--main-color);
+  font: inherit;
+}
+
+.field textarea {
+  min-height: 3rem;
+  resize: vertical;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: 1px solid var(--color-orange);
+  border-color: var(--color-orange);
+}
+
+.checkboxField {
+  display: flex;
+  align-items: flex-end;
+  color: var(--main-color-muted);
+  font-size: 0.82rem;
+}
+
+.checkboxField label {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.checkboxField input {
+  accent-color: var(--color-orange);
+}
+
+.error {
+  color: var(--error-color);
+  font-size: 0.78rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.addButton,
+.deleteButton,
+.submit {
+  border: 1px solid var(--white-20);
+  border-radius: 0.4rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.addButton {
+  padding: 0.6rem 0.9rem;
+  background-color: var(--white-12);
+  color: var(--main-color);
+}
+
+.deleteButton {
+  padding: 0.3rem 0.55rem;
+  background-color: transparent;
+  color: var(--error-color);
+  font-size: 0.78rem;
+}
+
+.submit {
+  padding: 0.6rem 1rem;
+  border-color: transparent;
+  background-color: var(--btn-bg);
+  color: var(--main-color);
+  font-weight: 600;
+}
+
+.submit:hover {
+  background-color: var(--btn-bg-hover);
+}
+
+.submit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}

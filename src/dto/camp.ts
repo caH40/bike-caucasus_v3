@@ -1,5 +1,15 @@
-import type { TCamp, TCampProgramDay, TCampTrack } from '@/types/camp';
 import type {
+  TCamp,
+  TCampCityInfo,
+  TCampLegalDocument,
+  TCampOvernight,
+  TCampProgramDay,
+  TCampTrack,
+} from '@/types/camp';
+import type {
+  TCampCityInfoForm,
+  TCampLegalDocumentForm,
+  TCampOvernightForm,
   TCampProgramDayForm,
   TCampTrackForm,
   TDtoCampForEdit,
@@ -24,6 +34,65 @@ export function dtoCampProgramDayForEdit(
     distance: day.distance?.toString() ?? '',
     ascent: day.ascent?.toString() ?? '',
     tracks: (day.tracks ?? []).map(dtoCampTrackForEdit),
+    cityInfo: (day.cityInfo ?? []).map(dtoCampCityInfoForEdit),
+    overnight: day.overnight ? dtoCampOvernightForEdit(day.overnight) : null,
+  };
+}
+
+/**
+ * Преобразует город и достопримечательности в данные для формы.
+ */
+export function dtoCampCityInfoForEdit(city: TCampCityInfo): TCampCityInfoForm {
+  return {
+    name: city.name,
+    description: city.description,
+    photos: city.photos.join('\n'),
+    attractions: city.attractions.map((attraction) => ({
+      title: attraction.title,
+      description: attraction.description,
+      imageUrl: attraction.imageUrl ?? '',
+      url: attraction.url ?? '',
+    })),
+  };
+}
+
+/**
+ * Преобразует варианты ночёвки в данные для формы.
+ */
+export function dtoCampOvernightForEdit(overnight: TCampOvernight): TCampOvernightForm {
+  return {
+    description: overnight.description,
+    options: overnight.options.map((option) => ({
+      originalId: option._id.toString(),
+      type: option.type,
+      title: option.title,
+      description: option.description,
+      address: option.address,
+      website: option.website ?? '',
+      phone: option.phone ?? '',
+      bookingUrl: option.bookingUrl ?? '',
+      price: option.price?.toString() ?? '',
+      photos: option.photos.join('\n'),
+      amenities: option.amenities.join(', '),
+      isRecommended: option.isRecommended,
+    })),
+  };
+}
+
+/**
+ * Преобразует правовой документ в данные для формы.
+ */
+export function dtoCampLegalDocumentForEdit(
+  document: TCampLegalDocument
+): TCampLegalDocumentForm {
+  return {
+    originalId: document._id.toString(),
+    type: document.type,
+    title: document.title,
+    url: document.url,
+    description: document.description,
+    version: document.version ?? '',
+    isRequired: document.isRequired,
   };
 }
 
@@ -71,6 +140,7 @@ export function dtoCampForEdit(camp: TCamp): TDtoCampForEdit {
     tags: camp.tags.join(', '),
     programDays: camp.program.length,
     program: camp.program.map(dtoCampProgramDayForEdit),
+    legalDocuments: camp.legalDocuments.map(dtoCampLegalDocumentForEdit),
     publishedAt: camp.publishedAt ? dateToInput(camp.publishedAt) : null,
   };
 }

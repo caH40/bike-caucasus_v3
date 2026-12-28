@@ -4,6 +4,7 @@ import IconEdit from '@/components/Icons/IconEdit';
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import FormCamp from '@/components/UI/Forms/FormCamp/FormCamp';
 import FormCampProgram from '@/components/UI/Forms/FormCampProgram/FormCampProgram';
+import FormCampLegalDocuments from '@/components/UI/Forms/FormCampLegalDocuments/FormCampLegalDocuments';
 import { getCampForOrganizerEdit } from '@/actions/camps';
 import styles from '../../ModerationCamps.module.css';
 
@@ -44,6 +45,28 @@ export default async function CampEditPage({ params }: Props) {
         urlSlug={campRes.data.urlSlug}
         initialProgram={campRes.data.program}
       />
+      <FormCampLegalDocuments
+        urlSlug={campRes.data.urlSlug}
+        initialDocuments={campRes.data.legalDocuments}
+      />
+
+      <section className={styles.stub}>
+        <h2 className={styles.stubTitle}>Тренеры и трансферы</h2>
+        <p className={styles.lead}>
+          Выбор тренеров из пользователей и трансферов из будущего сервиса появится
+          после запуска соответствующих сервисов.
+        </p>
+        <div className={styles.stubGrid}>
+          <div className={styles.stubCard}>
+            <h3>Тренеры</h3>
+            <p>Сервис тренеров пока не подключён.</p>
+          </div>
+          <div className={styles.stubCard}>
+            <h3>Трансферы</h3>
+            <p>Сервис трансферов пока не подключён.</p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -1,5 +1,9 @@
 import type { TBikeType } from '@/constants/trail';
-import type { TCampStatus } from './camp';
+import type {
+  TCampLegalDocumentType,
+  TCampOvernightOptionType,
+  TCampStatus,
+} from './camp';
 
 /**
  * Значения полей формы сбора.
@@ -37,6 +41,50 @@ export type TCampTrackForm = {
   trackGPXTicket: string;
 };
 
+export type TCampAttractionForm = {
+  title: string;
+  description: string;
+  imageUrl: string;
+  url: string;
+};
+
+export type TCampCityInfoForm = {
+  name: string;
+  description: string;
+  photos: string;
+  attractions: TCampAttractionForm[];
+};
+
+export type TCampOvernightOptionForm = {
+  originalId: string;
+  type: TCampOvernightOptionType;
+  title: string;
+  description: string;
+  address: string;
+  website: string;
+  phone: string;
+  bookingUrl: string;
+  price: string;
+  photos: string;
+  amenities: string;
+  isRecommended: boolean;
+};
+
+export type TCampOvernightForm = {
+  description: string;
+  options: TCampOvernightOptionForm[];
+};
+
+export type TCampLegalDocumentForm = {
+  originalId: string;
+  type: TCampLegalDocumentType;
+  title: string;
+  url: string;
+  description: string;
+  version: string;
+  isRequired: boolean;
+};
+
 export type TCampProgramDayForm = {
   originalDayNumber: number | null;
   date: string;
@@ -45,6 +93,8 @@ export type TCampProgramDayForm = {
   distance: string;
   ascent: string;
   tracks: TCampTrackForm[];
+  cityInfo: TCampCityInfoForm[];
+  overnight: TCampOvernightForm | null;
 };
 
 export type TDtoCampForEdit = TCampFormValues & {
@@ -52,6 +102,7 @@ export type TDtoCampForEdit = TCampFormValues & {
   urlSlug: string;
   programDays: number;
   program: TCampProgramDayForm[];
+  legalDocuments: TCampLegalDocumentForm[];
   publishedAt: string | null;
 };
 

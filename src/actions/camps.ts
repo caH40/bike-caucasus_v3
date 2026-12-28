@@ -10,6 +10,7 @@ import { parseError } from '@/errors/parse';
 import { handlerErrorDB } from '@/services/mongodb/error';
 import type {
   TCampFormValues,
+  TCampLegalDocumentForm,
   TCampProgramDayForm,
   TDtoCampForEdit,
   TDtoCampListItem,
@@ -185,6 +186,38 @@ export async function updateCampProgram({
       organizerId,
       userId: userIdDB,
       program,
+    });
+
+    if (res.ok) {
+      revalidatePath('/moderation/camps');
+      revalidatePath(`/moderation/camps/edit/${urlSlug}`);
+      revalidatePath('/camps');
+      revalidatePath(`/camps/${urlSlug}`);
+    }
+
+    return res;
+  } catch (error) {
+    errorHandlerClient(parseError(error));
+    return handlerErrorDB(error);
+  }
+}
+
+/**
+ * Сохраняет правовые документы сбора.
+ */
+export async function updateCampLegalDocuments({
+  urlSlug,
+  documents,
+}: {
+  urlSlug: string;
+  documents: TCampLegalDocumentForm[];
+}): Promise<ServerResponse<TCampLegalDocumentForm[] | null>> {
+  try {
+    const { organizerId } = await getCampOrganizerContext();
+    const res = await new CampService().putLegalDocuments({
+      urlSlug,
+      organizerId,
+      documents,
     });
 
     if (res.ok) {
