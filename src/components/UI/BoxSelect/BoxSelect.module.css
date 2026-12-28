@@ -22,7 +22,7 @@
 
   font-family: inherit;
   color: inherit;
-  background-color: var(--white-12);
+  background-color: var(--field-bg);
   border: 1px solid var(--line);
   border-radius: 0.5rem;
   padding: 0.6rem 3rem 0.6rem 1rem;
@@ -44,9 +44,12 @@
   outline: none;
 }
 .select:disabled {
-  background-color: var(--loading);
-  color: var(--line);
-  cursor: default;
+  background-color: var(--field-bg-disabled);
+  color: var(--gray);
+  cursor: not-allowed;
+}
+.select:disabled ~ .checkmark {
+  opacity: 0.35;
 }
 .checkmark {
   overflow: hidden;

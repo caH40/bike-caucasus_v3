@@ -181,7 +181,7 @@ export default function FormCamp({ mode, initialValues }: Props) {
     <form className={styles.form} onSubmit={onSubmit} noValidate>
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Основные сведения</h2>
-        <div className={styles.fields}>
+        <div className={`${styles.fields} ${styles.fieldsWide}`}>
           <BoxInput
             id="camp-name"
             label="Название сбора"
@@ -287,7 +287,7 @@ export default function FormCamp({ mode, initialValues }: Props) {
 
         </div>
 
-        <div className={styles.checkboxBlock}>
+        <div className={styles.checkboxRow}>
             <Controller
               control={control}
               name="registrationEnabled"

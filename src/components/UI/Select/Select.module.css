@@ -19,7 +19,7 @@
   appearance: none;
   font-family: inherit;
   color: inherit;
-  background-color: var(--white-12);
+  background-color: var(--field-bg);
   border: 1px solid var(--line);
   border-radius: 0.5rem;
   padding: 0 1rem;
@@ -39,8 +39,9 @@
   outline: none;
 }
 .select:disabled {
-  background-color: var(--loading);
-  color: var(--line);
+  background-color: var(--field-bg-disabled);
+  color: var(--gray);
+  cursor: not-allowed;
 }
 
 /* ====================================================================== */

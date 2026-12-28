@@ -79,6 +79,8 @@
 
   /* Цвета для форм */
   --focus-within: rgba(0, 179, 255, 0.236);
+  --field-bg: #0a0a0a57;
+  --field-bg-disabled: #0a0a0a99;
 }
 
 * {

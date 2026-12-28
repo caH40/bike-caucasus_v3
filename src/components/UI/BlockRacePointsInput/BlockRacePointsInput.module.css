@@ -10,7 +10,7 @@
 }
 .input {
   color: var(--main-color);
-  background-color: var(--white-12);
+  background-color: var(--field-bg);
   margin: 0;
   padding: 0.8rem 1rem;
   flex: 0 1 100px;
@@ -25,7 +25,7 @@
   border-right: none;
 }
 .input:disabled {
-  background-color: var(--white-50);
+  background-color: var(--field-bg-disabled);
 }
 .input:focus {
   outline: none;

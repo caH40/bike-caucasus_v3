@@ -29,7 +29,7 @@
   padding: 0.6rem 1rem;
   font-family: inherit;
   color: inherit;
-  background-color: var(--white-12);
+  background-color: var(--field-bg);
   border: 1px solid var(--line);
   border-radius: 0.5rem;
 }
@@ -40,9 +40,9 @@
 }
 
 .input:disabled {
-  background-color: var(--loading);
+  background-color: var(--field-bg-disabled);
   color: var(--gray);
-  cursor: default;
+  cursor: not-allowed;
 }
 
 .hasError {

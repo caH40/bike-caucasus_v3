@@ -26,6 +26,10 @@
   gap: 0.9rem;
 }
 
+.fieldsWide {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -66,24 +70,19 @@
   resize: vertical;
 }
 
-.checkboxBlock {
+.checkboxRow {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 0.5rem 1.25rem;
   margin-top: 1rem;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--white-20);
-  border-radius: 0.75rem;
-  background-color: rgba(0, 0, 0, 0.14);
   color: var(--main-color-muted);
   font-size: 0.85rem;
 }
 
 @media (max-width: 375px) {
-  .checkboxBlock {
+  .checkboxRow {
     grid-template-columns: 1fr;
     gap: 0.75rem;
-    padding: 0.75rem;
   }
 }
 

@@ -18,7 +18,7 @@
 .textarea {
   font-family: inherit;
   color: inherit;
-  background-color: var(--white-12);
+  background-color: var(--field-bg);
   border: 1px solid var(--line);
   border-radius: 0.5rem;
   padding: 0.6rem 3rem 0.6rem 0.5rem;
@@ -36,8 +36,12 @@
   outline: none;
 }
 .textarea:disabled {
-  background-color: var(--loading);
-  color: var(--line);
+  background-color: var(--field-bg-disabled);
+  color: var(--gray);
+  cursor: not-allowed;
+}
+.textarea:disabled ~ .checkmark {
+  opacity: 0.35;
 }
 .checkmark {
   overflow: hidden;
