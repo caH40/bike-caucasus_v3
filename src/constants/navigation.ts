@@ -311,3 +311,21 @@ export const getNavLinksChampionshipPopup = (
       classes: [],
     },
   ].filter((item) => !hiddenItemNames.includes(item.name));
+
+/**
+ * Меню навигации для управления сбором в меню Popup.
+ */
+export const getNavLinksCampPopup = ({
+  urlSlug,
+}: {
+  urlSlug: string;
+}): TMenuOnPage[] => [
+  {
+    id: 0,
+    name: 'Редактирование',
+    href: `/moderation/camps/edit/${urlSlug}`,
+    permission: 'moderation.organizer',
+    icon: IconEditOld,
+    classes: [],
+  },
+];

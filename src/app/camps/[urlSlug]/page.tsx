@@ -11,8 +11,11 @@ import CampRegistrationPanel from '@/components/CampRegistrationPanel/CampRegist
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import CampProgram from '@/components/CampProgram/CampProgram';
 import CampContacts from '@/components/CampContacts/CampContacts';
+import MenuEllipsisControl from '@/components/UI/Menu/MenuControl/MenuEllipsisControl';
+import PermissionCheck from '@/hoc/permission-check';
 import { CAMP_LEGAL_DOCUMENT_LABELS } from '@/constants/camps';
 import { CAMP_COMMERCIAL_LABELS } from '@/constants/camps';
+import { getNavLinksCampPopup } from '@/constants/navigation';
 import { RECOMMENDATION_TAGS } from '@/constants/recommendations';
 import { bikeTypesMap } from '@/constants/trail';
 import { formatDateInterval, getFullDaysFromDates } from '@/libs/utils/calendar';
@@ -109,7 +112,22 @@ export default async function CampPage({ params }: Props) {
         </div>
 
         <div className={styles.heroInfo}>
-          <p className={styles.date}>{period}</p>
+          <div className={styles.heroTop}>
+            <p className={styles.date}>{period}</p>
+            <PermissionCheck
+              permission={'moderation.organizer'}
+              moderatorIds={camp.moderatorIds}
+            >
+              <div className={styles.ellipsis} id="popup-control-menu-camp">
+                <MenuEllipsisControl
+                  urlSlug={camp.urlSlug}
+                  id="#popup-control-menu-camp"
+                  getMenuItems={getNavLinksCampPopup}
+                  messageTooltip="Управление сбором"
+                />
+              </div>
+            </PermissionCheck>
+          </div>
           <h1 className={styles.title}>{camp.name}</h1>
           <p className={styles.lead}>{camp.shortDescription}</p>
 

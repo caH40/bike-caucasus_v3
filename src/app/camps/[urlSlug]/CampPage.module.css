@@ -50,6 +50,18 @@
   background-color: var(--white-12);
 }
 
+.heroTop {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ellipsis {
+  position: relative;
+  flex-shrink: 0;
+}
+
 .date {
   color: var(--color-orange);
   font-size: 0.9rem;

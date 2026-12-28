@@ -79,4 +79,5 @@ export type TCampPublic = TCamp & {
   organizerContact: TCampContactView;
   trainerContacts: TCampTrainerView[];
   transferContacts: TCampTransferView[];
+  moderatorIds: string[];
 };

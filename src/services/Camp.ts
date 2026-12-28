@@ -62,7 +62,10 @@ import type { IUserModel, TOrganizer } from '@/types/models.interface';
 import type { TTransfer } from '@/types/transfer';
 import type { ServerResponse } from '@/types/index.interface';
 
-type TOrganizerPublic = Pick<TOrganizer, '_id' | 'name' | 'urlSlug' | 'logoUrl' | 'contactInfo'>;
+type TOrganizerPublic = Pick<
+  TOrganizer,
+  '_id' | 'name' | 'urlSlug' | 'logoUrl' | 'contactInfo' | 'creator' | 'moderators'
+>;
 
 type TTrainerUserPublic = Pick<
   IUserModel,
@@ -1277,7 +1280,14 @@ export class CampService {
   private async buildPublicCamp(camp: TCamp): Promise<TCampPublic> {
     const organizerDB = await Organizer.findOne(
       { _id: camp.organizer },
-      { name: 1, urlSlug: 1, logoUrl: 1, contactInfo: 1 }
+      {
+        name: 1,
+        urlSlug: 1,
+        logoUrl: 1,
+        contactInfo: 1,
+        creator: 1,
+        moderators: 1,
+      }
     ).lean<TOrganizerPublic>();
 
     const trainersDB = await User.find(
@@ -1335,6 +1345,11 @@ export class CampService {
       transferContacts.push(toManualTransferContact(manualTransfer));
     }
 
+    const moderatorIds = [
+      organizerDB?.creator,
+      ...(organizerDB?.moderators ?? []),
+    ].flatMap((id) => (id ? [id.toString()] : []));
+
     return {
       ...camp,
       isCommercial: camp.isCommercial ?? false,
@@ -1343,6 +1358,7 @@ export class CampService {
       organizerContact,
       trainerContacts,
       transferContacts,
+      moderatorIds,
     };
   }
 
