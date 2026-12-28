@@ -102,6 +102,7 @@ export function toCampProgramDayView(day: TCampProgramDay): TCampProgramDayView 
   return {
     ...toCampProgramDaySummary(day),
     description: day.description,
+    culturalProgram: day.culturalProgram ?? '',
     tracks,
     cityInfo: day.cityInfo,
     overnight: day.overnight

@@ -55,6 +55,10 @@
   background-color: var(--focus-within);
 }
 
+.day[hidden] {
+  display: none;
+}
+
 .dayHeader {
   display: flex;
   flex-wrap: wrap;

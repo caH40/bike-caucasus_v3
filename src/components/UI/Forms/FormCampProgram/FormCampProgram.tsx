@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Controller,
+  type FieldErrors,
   FormProvider,
   useFieldArray,
   useForm,
@@ -21,6 +22,7 @@ import BoxTextarea from '@/components/UI/BoxTextarea/BoxTextarea';
 import CheckboxRounded from '@/components/UI/CheckboxRounded/CheckboxRounded';
 import CityAutocomplete from '@/components/UI/CityAutocomplete/CityAutocomplete';
 import LocationMapPicker from '@/components/UI/LocationMapPicker/LocationMapPicker';
+import TabLabels from '@/components/UI/TabLabels/TabLabels';
 import {
   CAMP_OVERNIGHT_OPTION_LABELS,
   CAMP_OVERNIGHT_OPTION_TYPES,
@@ -105,6 +107,7 @@ const EMPTY_DAY: TCampProgramDayForm = {
   date: '',
   title: '',
   description: '',
+  culturalProgram: '',
   distance: '',
   ascent: '',
   tracks: [],
@@ -116,6 +119,7 @@ type DayEditorProps = {
   dayIndex: number;
   totalDays: number;
   urlSlug: string;
+  isActive: boolean;
   onMoveUp: () => void;
   onMoveDown: () => void;
   onRemove: () => void;
@@ -742,6 +746,7 @@ function ProgramDayEditor({
   dayIndex,
   totalDays,
   urlSlug,
+  isActive,
   onMoveUp,
   onMoveDown,
   onRemove,
@@ -787,7 +792,13 @@ function ProgramDayEditor({
   };
 
   return (
-    <li className={styles.day}>
+    <li
+      className={styles.day}
+      id={`camp-day-panel-${dayIndex}`}
+      role="tabpanel"
+      aria-labelledby={`camp-day-tab-${dayIndex}`}
+      hidden={!isActive}
+    >
       <input
         type="hidden"
         {...register(`program.${dayIndex}.originalDayNumber`, {
@@ -855,6 +866,18 @@ function ProgramDayEditor({
             type="text"
             autoComplete="off"
             register={register(`program.${dayIndex}.description`)}
+          />
+        </div>
+
+        <div className={styles.fieldFull}>
+          <BoxTextarea
+            id={`program-${dayIndex}-cultural-program`}
+            label="Культурная программа"
+            type="text"
+            autoComplete="off"
+            minRows={2}
+            placeholder="Экскурсии, прогулки и другие культурные активности дня"
+            register={register(`program.${dayIndex}.culturalProgram`)}
           />
         </div>
 
@@ -978,6 +1001,7 @@ function ProgramDayEditor({
 export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
   const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
+  const [activeDayIndex, setActiveDayIndex] = useState(0);
   const methods = useForm<FormValues>({
     defaultValues: { program: initialProgram },
     mode: 'all',
@@ -1002,25 +1026,58 @@ export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
     void trigger();
   }, [trigger]);
 
-  const onSubmit = handleSubmit(async ({ program }) => {
-    setIsBusy(true);
+  const activeIndex = fields.length > 0 ? Math.min(activeDayIndex, fields.length - 1) : 0;
 
-    try {
-      const response = await updateCampProgram({ urlSlug, program });
+  const addDay = () => {
+    append({ ...EMPTY_DAY, tracks: [] });
+    setActiveDayIndex(fields.length);
+    window.setTimeout(() => {
+      void trigger();
+    }, 0);
+  };
 
-      if (!response.ok || !response.data) {
-        toast.error(response.message);
-        return;
+  const removeDay = (index: number) => {
+    remove(index);
+    setActiveDayIndex(Math.max(0, Math.min(index, fields.length - 2)));
+  };
+
+  const moveDay = (from: number, to: number) => {
+    move(from, to);
+    setActiveDayIndex(to);
+  };
+
+  const onSubmit = handleSubmit(
+    async ({ program }) => {
+      setIsBusy(true);
+
+      try {
+        const response = await updateCampProgram({ urlSlug, program });
+
+        if (!response.ok || !response.data) {
+          toast.error(response.message);
+          return;
+        }
+
+        reset({ program: response.data });
+        clearDraft();
+        toast.success(response.message);
+        router.refresh();
+      } finally {
+        setIsBusy(false);
       }
+    },
+    (formErrors: FieldErrors<FormValues>) => {
+      const dayErrors = formErrors.program;
 
-      reset({ program: response.data });
-      clearDraft();
-      toast.success(response.message);
-      router.refresh();
-    } finally {
-      setIsBusy(false);
+      if (Array.isArray(dayErrors)) {
+        const firstErrorIndex = dayErrors.findIndex(Boolean);
+
+        if (firstErrorIndex >= 0) {
+          setActiveDayIndex(firstErrorIndex);
+        }
+      }
     }
-  });
+  );
 
   return (
     <FormProvider {...methods}>
@@ -1031,27 +1088,42 @@ export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
         </div>
 
         <p className={styles.help}>
-          Порядок карточек определяет номера дней. Города, ночёвки и правовые
-          данные уже существующих дней сохраняются. В каждом дне можно добавить
-          несколько треков и загрузить для них GPX-файлы.
+          Каждый день открывается в отдельной вкладке. Порядок вкладок определяет
+          номера дней. Города, ночёвки и правовые данные уже существующих дней
+          сохраняются. В каждом дне можно добавить несколько треков и загрузить
+          для них GPX-файлы.
         </p>
 
         {fields.length === 0 ? (
           <p className={styles.empty}>Программа пока не заполнена.</p>
         ) : (
-          <ol className={styles.days}>
-            {fields.map((field, index) => (
-              <ProgramDayEditor
-                key={field.id}
-                dayIndex={index}
-                totalDays={fields.length}
-                urlSlug={urlSlug}
-                onMoveUp={() => move(index, index - 1)}
-                onMoveDown={() => move(index, index + 1)}
-                onRemove={() => remove(index)}
-              />
-            ))}
-          </ol>
+          <TabLabels
+            activeIdBtn={activeIndex}
+            setActiveIdBtn={setActiveDayIndex}
+            buttons={fields.map((_, index) => ({
+              id: index,
+              name: String(index),
+              translation: `День ${index + 1}`,
+            }))}
+            ariaLabel="Дни программы"
+            idPrefix="camp-day"
+          >
+
+            <ol className={styles.days}>
+              {fields.map((field, index) => (
+                <ProgramDayEditor
+                  key={field.id}
+                  dayIndex={index}
+                  totalDays={fields.length}
+                  urlSlug={urlSlug}
+                  isActive={index === activeIndex}
+                  onMoveUp={() => moveDay(index, index - 1)}
+                  onMoveDown={() => moveDay(index, index + 1)}
+                  onRemove={() => removeDay(index)}
+                />
+              ))}
+            </ol>
+          </TabLabels>
         )}
 
         {errors.program?.root?.message && (
@@ -1062,12 +1134,7 @@ export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
           <button
             type="button"
             className={styles.addButton}
-            onClick={() => {
-              append({ ...EMPTY_DAY, tracks: [] });
-              window.setTimeout(() => {
-                void trigger();
-              }, 0);
-            }}
+            onClick={addDay}
           >
             Добавить день
           </button>

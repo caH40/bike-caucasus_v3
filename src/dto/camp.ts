@@ -31,6 +31,7 @@ export function dtoCampProgramDayForEdit(
     date: dateToInput(day.date),
     title: day.title,
     description: day.description,
+    culturalProgram: day.culturalProgram ?? '',
     distance: day.distance?.toString() ?? '',
     ascent: day.ascent?.toString() ?? '',
     tracks: (day.tracks ?? []).map(dtoCampTrackForEdit),

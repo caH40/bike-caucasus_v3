@@ -50,6 +50,13 @@ export default function CampDayDetails({
         <p className={styles.description}>{day.description}</p>
       </section>
 
+      {day.culturalProgram && (
+        <section>
+          <TitleAndLine hSize={2} title="Культурная программа" />
+          <p className={styles.description}>{day.culturalProgram}</p>
+        </section>
+      )}
+
       <section>
         <TitleAndLine hSize={2} title={day.tracks.length > 1 ? 'Треки дня' : 'Трек дня'} />
         {day.tracks.length > 0 ? (

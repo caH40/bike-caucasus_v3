@@ -1,0 +1,89 @@
+.root {
+  --tab-panel-bg: #0b2029;
+
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tabList {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 3px;
+  align-items: flex-end;
+  padding: 0 14px;
+}
+
+.tab {
+  margin: 0 0 -1px;
+  padding: 9px 18px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px 4px 0 0;
+  background-color: #ffffff38;
+  color: rgba(192, 192, 192, 0.62);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.tab:hover {
+  background-color: rgba(255, 255, 255, 0.3);
+  color: var(--main-color-muted);
+}
+
+.tabActive {
+  position: relative;
+  z-index: 1;
+  border-color: var(--white-20);
+  border-bottom-color: var(--tab-panel-bg);
+  background-color: var(--tab-panel-bg);
+  color: var(--main-color);
+  font-weight: 600;
+}
+
+.tabActive:hover {
+  background-color: var(--tab-panel-bg);
+}
+
+.labelShort {
+  display: none;
+}
+
+.panels {
+  min-width: 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--white-20);
+  border-radius: 0 10px 10px 10px;
+  background-color: var(--tab-panel-bg);
+}
+
+@media (max-width: 600px) {
+  .labelFull {
+    display: none;
+  }
+
+  .labelShort {
+    display: inline;
+  }
+
+  .tabList {
+    padding: 0 6px;
+  }
+
+  .tab {
+    padding: 8px 7px 9px;
+    font-size: 0.8rem;
+  }
+
+  .panels {
+    padding: 0.85rem 0.6rem;
+  }
+}

@@ -74,6 +74,7 @@ export type TCampProgramDay = {
   date: Date;
   title: string;
   description: string;
+  culturalProgram: string;
   distance: number | null;
   ascent: number | null;
   trail: Types.ObjectId | null;

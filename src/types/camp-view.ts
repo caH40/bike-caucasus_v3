@@ -58,6 +58,7 @@ export type TCampProgramDayView = {
   dateLabel: string;
   title: string;
   description: string;
+  culturalProgram: string;
   distance: number | null;
   ascent: number | null;
   tracks: TCampTrackView[];

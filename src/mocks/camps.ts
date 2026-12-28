@@ -588,6 +588,7 @@ const programDay = (
   date: date(dateValue),
   title,
   description,
+  culturalProgram: '',
   distance,
   ascent,
   trail: null,

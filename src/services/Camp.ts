@@ -719,10 +719,17 @@ export class CampService {
 
         const title = validateText(day.title, `Название ${dayLabel.toLowerCase()}`, 1, 200);
         const description = day.description.trim();
+        const culturalProgram = (day.culturalProgram ?? '').trim();
 
         if (description.length > 20000) {
           throw new ErrorCustom(
             `${dayLabel}: описание не должно превышать 20000 символов.`,
+            400
+          );
+        }
+        if (culturalProgram.length > 20000) {
+          throw new ErrorCustom(
+            `${dayLabel}: культурная программа не должна превышать 20000 символов.`,
             400
           );
         }
@@ -1021,6 +1028,7 @@ export class CampService {
           date,
           title,
           description,
+          culturalProgram: '',
           distance: null,
           ascent: null,
           trail: null,
@@ -1036,6 +1044,7 @@ export class CampService {
           date,
           title,
           description,
+          culturalProgram,
           distance,
           ascent,
           tracks: nextTracks,

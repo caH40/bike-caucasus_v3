@@ -1,0 +1,32 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.panel {
+  min-width: 0;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.stub {
+  padding: 1rem 1.1rem;
+  border: 1px dashed var(--white-20);
+  border-radius: 0.65rem;
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.stubTitle {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.stubText {
+  margin: 0;
+  color: var(--main-color-muted);
+  line-height: 1.55;
+}

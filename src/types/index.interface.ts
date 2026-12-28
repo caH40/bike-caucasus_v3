@@ -131,6 +131,7 @@ export type PropsSelect<T> = {
 export type TOptions<T = string> = {
   id: number;
   translation: string;
+  shortTranslation?: string;
   name: T;
   icon?: React.ComponentType<TIconProps>;
 };

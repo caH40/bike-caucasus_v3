@@ -125,6 +125,7 @@ const campProgramDaySchema = new Schema<TCampProgramDay>(
     date: { type: Date, required: true },
     title: { type: String, required: true, trim: true },
     description: { type: String, default: '' },
+    culturalProgram: { type: String, default: '' },
     distance: { type: Number, min: 0, default: null }, // Дистанция дня, км.
     ascent: { type: Number, min: 0, default: null }, // Набор высоты, м.
     trail: { type: Schema.Types.ObjectId, ref: 'Trail', default: null },

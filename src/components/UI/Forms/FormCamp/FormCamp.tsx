@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from '@/components/RouteLoading/NavigationLink';
 import { useRouter } from 'next/navigation';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch, type FieldErrors } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { createCamp, updateCamp } from '@/actions/camps';
@@ -15,6 +15,7 @@ import BoxTextarea from '@/components/UI/BoxTextarea/BoxTextarea';
 import CheckboxRounded from '@/components/UI/CheckboxRounded/CheckboxRounded';
 import CityAutocomplete from '@/components/UI/CityAutocomplete/CityAutocomplete';
 import LocationMapPicker from '@/components/UI/LocationMapPicker/LocationMapPicker';
+import TabLabels from '@/components/UI/TabLabels/TabLabels';
 import {
   CAMP_COMMERCIAL_LABELS,
   CAMP_STATUS_LABELS,
@@ -24,11 +25,7 @@ import { lcSuffixCampModeration } from '@/constants/local-storage';
 import { bikeTypes, defaultTrailMapCenter, difficultyLevel } from '@/constants/trail';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useFormDraft } from '@/hooks/useFormDraft';
-import type {
-  TCampFormValues,
-  TCampGalleryItemForm,
-  TDtoCampForEdit,
-} from '@/types/camp-form';
+import type { TCampFormValues, TCampGalleryItemForm, TDtoCampForEdit } from '@/types/camp-form';
 import type { TCityData } from '@/types/city';
 import type { TGeoPoint, TTrailLocationData } from '@/types/trail-location';
 import styles from './FormCamp.module.css';
@@ -37,6 +34,14 @@ type Props = {
   mode: 'create' | 'edit';
   initialValues?: TDtoCampForEdit;
 };
+
+type TCampFormTab = 'main' | 'registration' | 'publication';
+
+const CAMP_FORM_TABS: Array<{ key: TCampFormTab; label: string; shortLabel: string }> = [
+  { key: 'main', label: 'Основное', shortLabel: 'Основное' },
+  { key: 'registration', label: 'Регистрация и стоимость', shortLabel: 'Условия' },
+  { key: 'publication', label: 'Публикация и галерея', shortLabel: 'Публикация' },
+];
 
 const EMPTY_CAMP_FORM: TCampFormValues = {
   name: '',
@@ -89,6 +94,34 @@ const CAMP_DIFFICULTY_OPTIONS = difficultyLevel.map((value, index) => ({
   translation: value.translation,
 }));
 
+const CAMP_FIELD_TABS: Record<keyof TCampFormValues, TCampFormTab> = {
+  name: 'main',
+  shortDescription: 'main',
+  description: 'main',
+  status: 'main',
+  isCommercial: 'registration',
+  startDate: 'main',
+  endDate: 'main',
+  registrationDeadline: 'registration',
+  registrationEnabled: 'registration',
+  requiresApproval: 'registration',
+  minParticipants: 'registration',
+  maxParticipants: 'registration',
+  price: 'registration',
+  prepayment: 'registration',
+  priceIncludes: 'registration',
+  priceExcludes: 'registration',
+  location: 'main',
+  locationData: 'main',
+  meetingPlace: 'registration',
+  bikeType: 'registration',
+  difficultyLevel: 'registration',
+  posterUrl: 'publication',
+  posterTicket: 'publication',
+  gallery: 'publication',
+  tags: 'publication',
+};
+
 function getCampFormDefaults(initialValues?: TDtoCampForEdit): TCampFormValues {
   if (!initialValues) {
     return EMPTY_CAMP_FORM;
@@ -129,6 +162,7 @@ function getCampFormDefaults(initialValues?: TDtoCampForEdit): TCampFormValues {
 export default function FormCamp({ mode, initialValues }: Props) {
   const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
+  const [activeTab, setActiveTab] = useState<TCampFormTab>('main');
   const methods = useForm<TCampFormValues>({
     defaultValues: getCampFormDefaults(initialValues),
     mode: 'all',
@@ -153,10 +187,8 @@ export default function FormCamp({ mode, initialValues }: Props) {
   const galleryValue = useWatch({ control, name: 'gallery' });
   const gallery: TCampGalleryItemForm[] = Array.isArray(galleryValue) ? galleryValue : [];
   const currentLocationData =
-    (useWatch({ control, name: 'locationData' }) as
-      | TTrailLocationData
-      | null
-      | undefined) ?? null;
+    (useWatch({ control, name: 'locationData' }) as TTrailLocationData | null | undefined) ??
+    null;
   const [isMapPickerOpen, setIsMapPickerOpen] = useState(false);
   const { uploadFile: uploadPoster, isUploadingFiles: isUploadingPoster } = useFileUpload({
     uploadKind: 'image',
@@ -205,6 +237,15 @@ export default function FormCamp({ mode, initialValues }: Props) {
   useEffect(() => {
     void trigger();
   }, [trigger]);
+
+  const handleInvalidSubmit = (formErrors: FieldErrors<TCampFormValues>) => {
+    const firstField = Object.keys(formErrors)[0] as keyof TCampFormValues | undefined;
+    const tab = firstField ? CAMP_FIELD_TABS[firstField] : undefined;
+
+    if (tab) {
+      setActiveTab(tab);
+    }
+  };
 
   const onSubmit = handleSubmit(async (data) => {
     if (isUploadingPoster) {
@@ -256,120 +297,198 @@ export default function FormCamp({ mode, initialValues }: Props) {
     } finally {
       setIsBusy(false);
     }
-  });
+  }, handleInvalidSubmit);
+
+  const activeTabIndex = Math.max(
+    0,
+    CAMP_FORM_TABS.findIndex((tab) => tab.key === activeTab)
+  );
+  const tabButtons = CAMP_FORM_TABS.map((tab, index) => ({
+    id: index,
+    name: tab.key,
+    translation: tab.label,
+    shortTranslation: tab.shortLabel,
+  }));
 
   return (
     <form className={styles.form} onSubmit={onSubmit} noValidate>
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Основные сведения</h2>
-        <div className={`${styles.fields} ${styles.fieldsWide}`}>
-          <BoxInput
-            id="camp-name"
-            label="Название сбора"
-            type="text"
-            autoComplete="off"
-            register={register('name', { required: 'Укажите название сбора.' })}
-            validationText={errors.name?.message ?? ''}
-          />
+      <TabLabels
+        activeIdBtn={activeTabIndex}
+        setActiveIdBtn={(nextId) => {
+          const nextIndex =
+            typeof nextId === 'function' ? nextId(activeTabIndex) : nextId;
+          const nextTab = CAMP_FORM_TABS[nextIndex];
 
-          <BoxSelectNew
-            id="camp-status"
-            label="Статус"
-            options={CAMP_STATUS_OPTIONS}
-            register={register('status')}
-            validationText={errors.status?.message}
-            defaultValue={initialValues?.status ?? 'draft'}
-            showEmptyOption={false}
-          />
+          if (nextTab) {
+            setActiveTab(nextTab.key);
+          }
+        }}
+        buttons={tabButtons}
+        ariaLabel="Разделы формы сбора"
+        idPrefix="camp-form"
+      >
 
-          <div className={styles.fieldFull}>
-            <BoxTextarea
-              id="camp-short-description"
-              label="Краткое описание"
+      <div
+        className={styles.panel}
+        id="camp-form-panel-main"
+        role="tabpanel"
+        aria-labelledby="camp-form-tab-main"
+        hidden={activeTab !== 'main'}
+      >
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Основные сведения</h2>
+          <div className={`${styles.fields} ${styles.fieldsWide}`}>
+            <BoxInput
+              id="camp-name"
+              label="Название сбора"
               type="text"
               autoComplete="off"
-              register={register('shortDescription', {
-                required: 'Укажите краткое описание сбора.',
+              register={register('name', { required: 'Укажите название сбора.' })}
+              validationText={errors.name?.message ?? ''}
+            />
+
+            <BoxSelectNew
+              id="camp-status"
+              label="Статус"
+              options={CAMP_STATUS_OPTIONS}
+              register={register('status')}
+              validationText={errors.status?.message}
+              defaultValue={initialValues?.status ?? 'draft'}
+              showEmptyOption={false}
+            />
+
+            <div className={styles.fieldFull}>
+              <BoxTextarea
+                id="camp-short-description"
+                label="Краткое описание"
+                type="text"
+                autoComplete="off"
+                register={register('shortDescription', {
+                  required: 'Укажите краткое описание сбора.',
+                })}
+                validationText={errors.shortDescription?.message ?? ''}
+              />
+            </div>
+
+            <div className={styles.fieldFull}>
+              <BoxTextarea
+                id="camp-description"
+                label="Описание сбора"
+                type="text"
+                autoComplete="off"
+                minRows={4}
+                register={register('description', {
+                  required: 'Укажите описание сбора.',
+                })}
+                validationText={errors.description?.message ?? ''}
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Даты сбора</h2>
+          <div className={`${styles.fields} ${styles.fieldsWide}`}>
+            <BoxInput
+              id="camp-start-date"
+              label="Дата начала"
+              type="date"
+              autoComplete="off"
+              register={register('startDate', {
+                required: 'Укажите дату начала.',
               })}
-              validationText={errors.shortDescription?.message ?? ''}
+              validationText={errors.startDate?.message ?? ''}
+            />
+
+            <BoxInput
+              id="camp-end-date"
+              label="Дата окончания"
+              type="date"
+              autoComplete="off"
+              register={register('endDate', {
+                required: 'Укажите дату окончания.',
+              })}
+              validationText={errors.endDate?.message ?? ''}
+            />
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Локация</h2>
+          <div className={styles.fields}>
+            <Controller
+              control={control}
+              name="location"
+              rules={{
+                validate: () => (getValues('locationData')?.city ? true : 'Выберите локацию.'),
+              }}
+              render={({ field, fieldState }) => (
+                <CityAutocomplete
+                  id="camp-location"
+                  label="Локация"
+                  value={field.value}
+                  cityData={currentLocationData?.city ?? null}
+                  onChange={(value, city) => {
+                    updateLocationData(value, city);
+                    field.onChange(value);
+                    void trigger('location');
+                  }}
+                  onBlur={field.onBlur}
+                  onMapClick={() => setIsMapPickerOpen(true)}
+                  mapButtonLabel="Выбрать локацию на карте"
+                  placeholder="Город или населённый пункт"
+                  loading={isBusy}
+                  validationText={fieldState.error?.message ?? ''}
+                />
+              )}
+            />
+          </div>
+        </section>
+      </div>
+
+      <div
+        className={styles.panel}
+        id="camp-form-panel-registration"
+        role="tabpanel"
+        aria-labelledby="camp-form-tab-registration"
+        hidden={activeTab !== 'registration'}
+      >
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Даты и регистрация</h2>
+          <div className={`${styles.fields} ${styles.fieldsWide}`}>
+            <BoxInput
+              id="camp-registration-deadline"
+              label="Дедлайн регистрации"
+              type="date"
+              autoComplete="off"
+              register={register('registrationDeadline')}
+              validationText={errors.registrationDeadline?.message ?? ''}
+            />
+
+            <BoxInput
+              id="camp-min-participants"
+              label="Минимум участников"
+              type="number"
+              autoComplete="off"
+              min={1}
+              step={1}
+              register={register('minParticipants')}
+              validationText={errors.minParticipants?.message ?? ''}
+            />
+
+            <BoxInput
+              id="camp-max-participants"
+              label="Максимум участников"
+              type="number"
+              autoComplete="off"
+              min={1}
+              step={1}
+              register={register('maxParticipants')}
+              validationText={errors.maxParticipants?.message ?? ''}
             />
           </div>
 
-          <div className={styles.fieldFull}>
-            <BoxTextarea
-              id="camp-description"
-              label="Описание сбора"
-              type="text"
-              autoComplete="off"
-              minRows={4}
-              register={register('description', {
-                required: 'Укажите описание сбора.',
-              })}
-              validationText={errors.description?.message ?? ''}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Даты и регистрация</h2>
-        <div className={`${styles.fields} ${styles.fieldsWide}`}>
-          <BoxInput
-            id="camp-start-date"
-            label="Дата начала"
-            type="date"
-            autoComplete="off"
-            register={register('startDate', {
-              required: 'Укажите дату начала.',
-            })}
-            validationText={errors.startDate?.message ?? ''}
-          />
-
-          <BoxInput
-            id="camp-end-date"
-            label="Дата окончания"
-            type="date"
-            autoComplete="off"
-            register={register('endDate', {
-              required: 'Укажите дату окончания.',
-            })}
-            validationText={errors.endDate?.message ?? ''}
-          />
-
-          <BoxInput
-            id="camp-registration-deadline"
-            label="Дедлайн регистрации"
-            type="date"
-            autoComplete="off"
-            register={register('registrationDeadline')}
-            validationText={errors.registrationDeadline?.message ?? ''}
-          />
-
-          <BoxInput
-            id="camp-min-participants"
-            label="Минимум участников"
-            type="number"
-            autoComplete="off"
-            min={1}
-            step={1}
-            register={register('minParticipants')}
-            validationText={errors.minParticipants?.message ?? ''}
-          />
-
-          <BoxInput
-            id="camp-max-participants"
-            label="Максимум участников"
-            type="number"
-            autoComplete="off"
-            min={1}
-            step={1}
-            register={register('maxParticipants')}
-            validationText={errors.maxParticipants?.message ?? ''}
-          />
-
-        </div>
-
-        <div className={styles.checkboxRow}>
+          <div className={styles.checkboxRow}>
             <Controller
               control={control}
               name="registrationEnabled"
@@ -396,194 +515,177 @@ export default function FormCamp({ mode, initialValues }: Props) {
                 />
               )}
             />
-        </div>
-      </section>
+          </div>
+        </section>
 
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Стоимость</h2>
-        <div className={styles.fields}>
-          <BoxSelectNew
-            id="camp-is-commercial"
-            label="Тип сбора"
-            options={CAMP_COMMERCIAL_OPTIONS}
-            register={register('isCommercial', {
-              setValueAs: (value) => value === 'true' || value === true,
-            })}
-            validationText={errors.isCommercial?.message}
-            showEmptyOption={false}
-          />
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Стоимость</h2>
+          <div className={styles.fields}>
+            <BoxSelectNew
+              id="camp-is-commercial"
+              label="Тип сбора"
+              options={CAMP_COMMERCIAL_OPTIONS}
+              register={register('isCommercial', {
+                setValueAs: (value) => value === 'true' || value === true,
+              })}
+              validationText={errors.isCommercial?.message}
+              showEmptyOption={false}
+            />
 
-          <BoxInput
-            id="camp-price"
-            label="Стоимость, ₽"
-            type="number"
-            autoComplete="off"
-            min={0}
-            step={1}
-            disabled={!isCommercial}
-            register={register('price')}
-            validationText={errors.price?.message ?? ''}
-          />
-
-          <BoxInput
-            id="camp-prepayment"
-            label="Предоплата, ₽"
-            type="number"
-            autoComplete="off"
-            min={0}
-            step={1}
-            disabled={!isCommercial}
-            register={register('prepayment')}
-            validationText={errors.prepayment?.message ?? ''}
-          />
-
-          <div className={styles.fieldFull}>
-            <BoxTextarea
-              id="camp-price-includes"
-              label="В стоимость входит"
-              type="text"
+            <BoxInput
+              id="camp-price"
+              label="Стоимость, ₽"
+              type="number"
               autoComplete="off"
-              placeholder="Каждый пункт с новой строки"
-              minRows={3}
+              min={0}
+              step={1}
               disabled={!isCommercial}
-              register={register('priceIncludes')}
-              validationText={errors.priceIncludes?.message ?? ''}
+              register={register('price')}
+              validationText={errors.price?.message ?? ''}
             />
-          </div>
 
-          <div className={styles.fieldFull}>
-            <BoxTextarea
-              id="camp-price-excludes"
-              label="Не входит в стоимость"
+            <BoxInput
+              id="camp-prepayment"
+              label="Предоплата, ₽"
+              type="number"
+              autoComplete="off"
+              min={0}
+              step={1}
+              disabled={!isCommercial}
+              register={register('prepayment')}
+              validationText={errors.prepayment?.message ?? ''}
+            />
+
+            <div className={styles.fieldFull}>
+              <BoxTextarea
+                id="camp-price-includes"
+                label="В стоимость входит"
+                type="text"
+                autoComplete="off"
+                placeholder="Каждый пункт с новой строки"
+                minRows={3}
+                disabled={!isCommercial}
+                register={register('priceIncludes')}
+                validationText={errors.priceIncludes?.message ?? ''}
+              />
+            </div>
+
+            <div className={styles.fieldFull}>
+              <BoxTextarea
+                id="camp-price-excludes"
+                label="Не входит в стоимость"
+                type="text"
+                autoComplete="off"
+                placeholder="Каждый пункт с новой строки"
+                minRows={3}
+                register={register('priceExcludes')}
+                validationText={errors.priceExcludes?.message ?? ''}
+              />
+            </div>
+
+            <p className={`${styles.note} ${styles.fieldFull}`}>
+              Онлайн-оплата пока не подключена. Регистрация на сбор доступна только при
+              стоимости 0 ₽.
+            </p>
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Формат</h2>
+          <div className={styles.fields}>
+            <BoxInput
+              id="camp-meeting-place"
+              label="Место встречи"
               type="text"
               autoComplete="off"
-              placeholder="Каждый пункт с новой строки"
-              minRows={3}
-              register={register('priceExcludes')}
-              validationText={errors.priceExcludes?.message ?? ''}
+              register={register('meetingPlace')}
+              validationText={errors.meetingPlace?.message ?? ''}
+            />
+
+            <BoxSelectNew
+              id="camp-bike-type"
+              label="Тип велосипеда"
+              options={CAMP_BIKE_TYPE_OPTIONS}
+              register={register('bikeType')}
+              validationText={errors.bikeType?.message}
+              showEmptyOption={false}
+            />
+
+            <BoxSelectNew
+              id="camp-difficulty"
+              label="Сложность"
+              options={CAMP_DIFFICULTY_OPTIONS}
+              register={register('difficultyLevel')}
+              validationText={errors.difficultyLevel?.message}
+              showEmptyOption={false}
             />
           </div>
+        </section>
+      </div>
 
-          <p className={`${styles.note} ${styles.fieldFull}`}>
-            Онлайн-оплата пока не подключена. Регистрация на сбор доступна только
-            при стоимости 0 ₽.
-          </p>
-        </div>
-      </section>
-
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Локация и формат</h2>
-        <div className={styles.fields}>
-          <Controller
-            control={control}
-            name="location"
-            rules={{
-              validate: () =>
-                getValues('locationData')?.city
-                  ? true
-                  : 'Выберите локацию из списка или укажите точку на карте.',
-            }}
-            render={({ field, fieldState }) => (
-              <CityAutocomplete
-                id="camp-location"
-                label="Локация"
-                value={field.value}
-                cityData={currentLocationData?.city ?? null}
-                onChange={(value, city) => {
-                  updateLocationData(value, city);
-                  field.onChange(value);
-                  void trigger('location');
-                }}
-                onBlur={field.onBlur}
-                onMapClick={() => setIsMapPickerOpen(true)}
-                mapButtonLabel="Выбрать локацию на карте"
-                placeholder="Город или населённый пункт"
-                loading={isBusy}
-                validationText={fieldState.error?.message ?? ''}
+      <div
+        className={styles.panel}
+        id="camp-form-panel-publication"
+        role="tabpanel"
+        aria-labelledby="camp-form-tab-publication"
+        hidden={activeTab !== 'publication'}
+      >
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Публикация</h2>
+          <input type="hidden" {...register('posterUrl')} />
+          <input type="hidden" {...register('posterTicket')} />
+          <div className={styles.fields}>
+            <div className={styles.fieldFull}>
+              <BlockUploadImage
+                title="Постер"
+                existingUrl={posterUrl || null}
+                ticket={posterTicket || null}
+                setTicket={(ticket) =>
+                  setValue('posterTicket', ticket ?? '', {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
+                uploadImage={uploadPoster}
+                isLoading={isBusy || isUploadingPoster}
               />
-            )}
-          />
+            </div>
 
-          <BoxInput
-            id="camp-meeting-place"
-            label="Место встречи"
-            type="text"
-            autoComplete="off"
-            register={register('meetingPlace')}
-            validationText={errors.meetingPlace?.message ?? ''}
-          />
-
-          <BoxSelectNew
-            id="camp-bike-type"
-            label="Тип велосипеда"
-            options={CAMP_BIKE_TYPE_OPTIONS}
-            register={register('bikeType')}
-            validationText={errors.bikeType?.message}
-            showEmptyOption={false}
-          />
-
-          <BoxSelectNew
-            id="camp-difficulty"
-            label="Сложность"
-            options={CAMP_DIFFICULTY_OPTIONS}
-            register={register('difficultyLevel')}
-            validationText={errors.difficultyLevel?.message}
-            showEmptyOption={false}
-          />
-        </div>
-      </section>
-
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Публикация</h2>
-        <input type="hidden" {...register('posterUrl')} />
-        <input type="hidden" {...register('posterTicket')} />
-        <div className={styles.fields}>
-          <div className={styles.fieldFull}>
-            <BlockUploadImage
-              title="Постер"
-              existingUrl={posterUrl || null}
-              ticket={posterTicket || null}
-              setTicket={(ticket) =>
-                setValue('posterTicket', ticket ?? '', {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                })
-              }
-              uploadImage={uploadPoster}
-              isLoading={isBusy || isUploadingPoster}
+            <BoxInput
+              id="camp-tags"
+              label="Теги"
+              type="text"
+              autoComplete="off"
+              placeholder="Через запятую"
+              register={register('tags')}
+              validationText={errors.tags?.message ?? ''}
             />
           </div>
+        </section>
 
-          <BoxInput
-            id="camp-tags"
-            label="Теги"
-            type="text"
-            autoComplete="off"
-            placeholder="Через запятую"
-            register={register('tags')}
-            validationText={errors.tags?.message ?? ''}
-          />
-
-        </div>
-      </section>
-
-      <section className={styles.section}>
-        <CampGalleryEditor
-          items={gallery}
-          onChange={(items) =>
-            setValue('gallery', items, {
-              shouldDirty: true,
-              shouldValidate: true,
-            })
-          }
-          uploadImage={uploadPoster}
-          isLoading={isBusy || isUploadingPoster}
+        <section className={styles.section}>
+          <CampGalleryEditor
+            items={gallery}
+            onChange={(items) =>
+              setValue('gallery', items, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+            uploadImage={uploadPoster}
+            isLoading={isBusy || isUploadingPoster}
         />
       </section>
+      </div>
+      </TabLabels>
 
       <div className={styles.actions}>
         <button type="submit" className={styles.submit} disabled={isBusy}>
-          {isBusy ? 'Сохранение...' : mode === 'create' ? 'Создать сбор' : 'Сохранить изменения'}
+          {isBusy
+            ? 'Сохранение...'
+            : mode === 'create'
+              ? 'Создать сбор'
+              : 'Сохранить изменения'}
         </button>
         <Link href="/moderation/camps" className={styles.cancelLink}>
           К списку сборов

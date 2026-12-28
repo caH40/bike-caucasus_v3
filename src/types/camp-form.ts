@@ -106,6 +106,7 @@ export type TCampProgramDayForm = {
   date: string;
   title: string;
   description: string;
+  culturalProgram: string;
   distance: string;
   ascent: string;
   tracks: TCampTrackForm[];

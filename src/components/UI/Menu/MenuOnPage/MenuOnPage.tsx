@@ -38,6 +38,24 @@ export default function MenuOnPage({ buttons, buttonAdditional }: Props) {
     icon: IconBack,
   };
 
+  // Самый длинный подходящий href: вложенный пункт меню важнее родительского.
+  // /championships добавлено как исключение при проверке по префиксу.
+  const activeHref = buttons.reduce<string | null>((longestHref, button) => {
+    if (!button.href) {
+      return longestHref;
+    }
+
+    const isExactMatch = currentPath === button.href;
+    const isPrefixMatch =
+      currentPath.startsWith(button.href + '/') && button.href !== '/championships';
+
+    if (!isExactMatch && !isPrefixMatch) {
+      return longestHref;
+    }
+
+    return !longestHref || button.href.length > longestHref.length ? button.href : longestHref;
+  }, null);
+
   // Меню с добавлением кнопки Вернуться назад.
   const buttonList = [...buttons, buttonBack]
     .filter((button) => button.id !== 100 || (button.id === 100 && buttonAdditional))
@@ -47,16 +65,7 @@ export default function MenuOnPage({ buttons, buttonAdditional }: Props) {
         return button;
       }
 
-      // Проверка, является ли путь точным совпадением.
-      const isExactMatch = currentPath === button.href;
-
-      // Проверка, начинается ли текущий путь с href.
-      // /championships добавлено как исключение.
-      const isPrefixMatch =
-        currentPath.startsWith(button.href + '/') && button.href !== '/championships';
-
-      // Учитываем корневой маршрут, чтобы он не активировал дочерние ссылки.
-      const isActive = isExactMatch || isPrefixMatch;
+      const isActive = button.href === activeHref;
 
       if (isActive && !button.classes.includes('active')) {
         return { ...button, classes: [...button.classes, 'active'] };
