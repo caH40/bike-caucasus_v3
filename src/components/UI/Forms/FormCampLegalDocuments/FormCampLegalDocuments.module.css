@@ -43,10 +43,13 @@
 }
 
 .document {
-  padding: 0.95rem 1rem;
-  border: 1px solid var(--white-20);
-  border-radius: 0.65rem;
+  padding: 1rem 1.4rem 1.4rem;
+  border-radius: 1rem;
   background-color: var(--white-12);
+}
+
+.document:focus-within {
+  background-color: var(--focus-within);
 }
 
 .documentHeader {
@@ -115,17 +118,6 @@
   align-items: flex-end;
   color: var(--main-color-muted);
   font-size: 0.82rem;
-}
-
-.checkboxField label {
-  display: flex;
-  gap: 0.4rem;
-  align-items: center;
-  cursor: pointer;
-}
-
-.checkboxField input {
-  accent-color: var(--color-orange);
 }
 
 .error {

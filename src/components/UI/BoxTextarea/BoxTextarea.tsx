@@ -17,8 +17,14 @@ export default function BoxTextarea({
   register,
   loading,
   tooltip,
+  minRows = 2,
+  maxRows,
   ...props
-}: PropsBoxInput) {
+}: PropsBoxInput & {
+  minRows?: number;
+  maxRows?: number;
+  placeholder?: string;
+}) {
   return (
     <div className={styles.wrapper}>
       <label className={styles.label} htmlFor={id}>
@@ -34,7 +40,8 @@ export default function BoxTextarea({
           {...register}
           className={cx('textarea', { loading })}
           disabled={loading}
-          minRows={2} // Минимальное количество строк
+          minRows={minRows}
+          maxRows={maxRows}
         />
         <div className={styles.checkmark}>
           <Checkmark isCompleted={!validationText} />

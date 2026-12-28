@@ -1,11 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { updateCampLegalDocuments } from '@/actions/camps';
+import BoxInput from '@/components/UI/BoxInput/BoxInput';
+import BoxSelectNew from '@/components/UI/BoxSelect/BoxSelectNew';
+import BoxTextarea from '@/components/UI/BoxTextarea/BoxTextarea';
+import CheckboxRounded from '@/components/UI/CheckboxRounded/CheckboxRounded';
 import {
   CAMP_LEGAL_DOCUMENT_LABELS,
   CAMP_LEGAL_DOCUMENT_TYPES,
@@ -34,6 +38,14 @@ const EMPTY_DOCUMENT: TCampLegalDocumentForm = {
   isRequired: true,
 };
 
+const CAMP_LEGAL_DOCUMENT_OPTIONS = CAMP_LEGAL_DOCUMENT_TYPES.map(
+  (value, index) => ({
+    id: index + 1,
+    name: value,
+    translation: CAMP_LEGAL_DOCUMENT_LABELS[value],
+  })
+);
+
 /**
  * Редактор правовых документов сбора.
  */
@@ -51,6 +63,7 @@ export default function FormCampLegalDocuments({
     register,
     control,
     handleSubmit,
+    trigger,
     reset,
     formState: { errors },
   } = methods;
@@ -62,6 +75,10 @@ export default function FormCampLegalDocuments({
     key: `${lcSuffixCampModeration}edit-${urlSlug}-legal-documents`,
     form: methods,
   });
+
+  useEffect(() => {
+    void trigger();
+  }, [trigger]);
 
   const onSubmit = handleSubmit(async ({ documents }) => {
     setIsBusy(true);
@@ -117,75 +134,70 @@ export default function FormCampLegalDocuments({
               </div>
 
               <div className={styles.fields}>
-                <div className={styles.field}>
-                  <label htmlFor={`document-${index}-type`}>Тип документа</label>
-                  <select id={`document-${index}-type`} {...register(`documents.${index}.type`)}>
-                    {CAMP_LEGAL_DOCUMENT_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {CAMP_LEGAL_DOCUMENT_LABELS[type]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <BoxSelectNew
+                  id={`document-${index}-type`}
+                  label="Тип документа"
+                  options={CAMP_LEGAL_DOCUMENT_OPTIONS}
+                  register={register(`documents.${index}.type`)}
+                  showEmptyOption={false}
+                />
 
-                <div className={styles.field}>
-                  <label htmlFor={`document-${index}-version`}>Версия</label>
-                  <input
-                    id={`document-${index}-version`}
-                    type="text"
-                    {...register(`documents.${index}.version`)}
-                  />
-                </div>
+                <BoxInput
+                  id={`document-${index}-version`}
+                  label="Версия"
+                  type="text"
+                  autoComplete="off"
+                  register={register(`documents.${index}.version`)}
+                />
 
-                <div className={styles.field}>
-                  <label htmlFor={`document-${index}-title`}>Название</label>
-                  <input
-                    id={`document-${index}-title`}
-                    type="text"
-                    {...register(`documents.${index}.title`, {
-                      required: 'Укажите название документа.',
-                    })}
-                  />
-                  {errors.documents?.[index]?.title?.message && (
-                    <span className={styles.error}>
-                      {errors.documents[index]?.title?.message}
-                    </span>
-                  )}
-                </div>
+                <BoxInput
+                  id={`document-${index}-title`}
+                  label="Название"
+                  type="text"
+                  autoComplete="off"
+                  register={register(`documents.${index}.title`, {
+                    required: 'Укажите название документа.',
+                  })}
+                  validationText={errors.documents?.[index]?.title?.message ?? ''}
+                />
 
-                <div className={`${styles.field} ${styles.fieldFull}`}>
-                  <label htmlFor={`document-${index}-url`}>Ссылка на документ</label>
-                  <input
+                <div className={styles.fieldFull}>
+                  <BoxInput
                     id={`document-${index}-url`}
+                    label="Ссылка на документ"
                     type="text"
-                    {...register(`documents.${index}.url`, {
+                    autoComplete="off"
+                    register={register(`documents.${index}.url`, {
                       required: 'Укажите ссылку на документ.',
                     })}
+                    validationText={errors.documents?.[index]?.url?.message ?? ''}
                   />
-                  {errors.documents?.[index]?.url?.message && (
-                    <span className={styles.error}>
-                      {errors.documents[index]?.url?.message}
-                    </span>
-                  )}
                 </div>
 
-                <div className={`${styles.field} ${styles.fieldFull}`}>
-                  <label htmlFor={`document-${index}-description`}>Описание</label>
-                  <textarea
+                <div className={styles.fieldFull}>
+                  <BoxTextarea
                     id={`document-${index}-description`}
-                    rows={2}
-                    {...register(`documents.${index}.description`)}
+                    label="Описание"
+                    type="text"
+                    autoComplete="off"
+                    register={register(`documents.${index}.description`)}
                   />
                 </div>
 
                 <div className={styles.checkboxField}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      {...register(`documents.${index}.isRequired`)}
-                    />
-                    <span>Обязательный документ</span>
-                  </label>
+                  <Controller
+                    control={control}
+                    name={`documents.${index}.isRequired`}
+                    render={({ field }) => (
+                      <CheckboxRounded
+                        id={`document-${index}-required`}
+                        label="Обязательный документ"
+                        value={field.value}
+                        setValue={field.onChange}
+                        functional={false}
+                      />
+                    )}
+                  />
                 </div>
               </div>
             </div>
@@ -197,7 +209,12 @@ export default function FormCampLegalDocuments({
         <button
           type="button"
           className={styles.addButton}
-          onClick={() => append({ ...EMPTY_DOCUMENT })}
+          onClick={() => {
+            append({ ...EMPTY_DOCUMENT });
+            window.setTimeout(() => {
+              void trigger();
+            }, 0);
+          }}
         >
           Добавить документ
         </button>

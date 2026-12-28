@@ -1,12 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from '@/components/RouteLoading/NavigationLink';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { createCamp, updateCamp } from '@/actions/camps';
+import BoxInput from '@/components/UI/BoxInput/BoxInput';
+import BoxSelectNew from '@/components/UI/BoxSelect/BoxSelectNew';
+import BoxTextarea from '@/components/UI/BoxTextarea/BoxTextarea';
+import CheckboxRounded from '@/components/UI/CheckboxRounded/CheckboxRounded';
 import {
   CAMP_COMMERCIAL_LABELS,
   CAMP_STATUS_LABELS,
@@ -48,6 +52,29 @@ const EMPTY_CAMP_FORM: TCampFormValues = {
   gallery: '',
   tags: '',
 };
+
+const CAMP_STATUS_OPTIONS = CAMP_STATUS_VALUES.map((value, index) => ({
+  id: index + 1,
+  name: value,
+  translation: CAMP_STATUS_LABELS[value],
+}));
+
+const CAMP_COMMERCIAL_OPTIONS = [
+  { id: 1, name: 'false', translation: CAMP_COMMERCIAL_LABELS.nonCommercial },
+  { id: 2, name: 'true', translation: CAMP_COMMERCIAL_LABELS.commercial },
+];
+
+const CAMP_BIKE_TYPE_OPTIONS = bikeTypes.map((value, index) => ({
+  id: index + 1,
+  name: value.name,
+  translation: value.translation,
+}));
+
+const CAMP_DIFFICULTY_OPTIONS = difficultyLevel.map((value, index) => ({
+  id: index + 1,
+  name: value.translation,
+  translation: value.translation,
+}));
 
 function getCampFormDefaults(initialValues?: TDtoCampForEdit): TCampFormValues {
   if (!initialValues) {
@@ -93,6 +120,8 @@ export default function FormCamp({ mode, initialValues }: Props) {
   });
   const {
     register,
+    control,
+    trigger,
     handleSubmit,
     formState: { errors },
   } = methods;
@@ -100,6 +129,10 @@ export default function FormCamp({ mode, initialValues }: Props) {
     mode === 'create' ? 'create' : `edit-${initialValues?.urlSlug ?? 'unknown'}`
   }-main`;
   const { clearDraft } = useFormDraft({ key: draftKey, form: methods });
+
+  useEffect(() => {
+    void trigger();
+  }, [trigger]);
 
   const onSubmit = handleSubmit(async (data) => {
     setIsBusy(true);
@@ -148,55 +181,49 @@ export default function FormCamp({ mode, initialValues }: Props) {
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Основные сведения</h2>
         <div className={styles.fields}>
-          <div className={styles.field}>
-            <label htmlFor="camp-name">Название сбора</label>
-            <input
-              id="camp-name"
-              type="text"
-              {...register('name', { required: 'Укажите название сбора.' })}
-            />
-            {errors.name?.message && (
-              <span className={styles.error}>{errors.name.message}</span>
-            )}
-          </div>
+          <BoxInput
+            id="camp-name"
+            label="Название сбора"
+            type="text"
+            autoComplete="off"
+            register={register('name', { required: 'Укажите название сбора.' })}
+            validationText={errors.name?.message ?? ''}
+          />
 
-          <div className={styles.field}>
-            <label htmlFor="camp-status">Статус</label>
-            <select id="camp-status" {...register('status')}>
-              {CAMP_STATUS_VALUES.map((status) => (
-                <option key={status} value={status}>
-                  {CAMP_STATUS_LABELS[status]}
-                </option>
-              ))}
-            </select>
-          </div>
+          <BoxSelectNew
+            id="camp-status"
+            label="Статус"
+            options={CAMP_STATUS_OPTIONS}
+            register={register('status')}
+            validationText={errors.status?.message}
+            showEmptyOption={false}
+          />
 
-          <div className={`${styles.field} ${styles.fieldFull}`}>
-            <label htmlFor="camp-short-description">Краткое описание</label>
-            <textarea
+          <div className={styles.fieldFull}>
+            <BoxTextarea
               id="camp-short-description"
-              rows={2}
-              {...register('shortDescription', {
+              label="Краткое описание"
+              type="text"
+              autoComplete="off"
+              register={register('shortDescription', {
                 required: 'Укажите краткое описание сбора.',
               })}
+              validationText={errors.shortDescription?.message ?? ''}
             />
-            {errors.shortDescription?.message && (
-              <span className={styles.error}>{errors.shortDescription.message}</span>
-            )}
           </div>
 
-          <div className={`${styles.field} ${styles.fieldFull}`}>
-            <label htmlFor="camp-description">Описание сбора</label>
-            <textarea
+          <div className={styles.fieldFull}>
+            <BoxTextarea
               id="camp-description"
-              rows={6}
-              {...register('description', {
+              label="Описание сбора"
+              type="text"
+              autoComplete="off"
+              minRows={4}
+              register={register('description', {
                 required: 'Укажите описание сбора.',
               })}
+              validationText={errors.description?.message ?? ''}
             />
-            {errors.description?.message && (
-              <span className={styles.error}>{errors.description.message}</span>
-            )}
           </div>
         </div>
       </section>
@@ -204,68 +231,86 @@ export default function FormCamp({ mode, initialValues }: Props) {
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Даты и регистрация</h2>
         <div className={styles.fields}>
-          <div className={styles.field}>
-            <label htmlFor="camp-start-date">Дата начала</label>
-            <input
-              id="camp-start-date"
-              type="date"
-              {...register('startDate', { required: 'Укажите дату начала.' })}
-            />
-            {errors.startDate?.message && (
-              <span className={styles.error}>{errors.startDate.message}</span>
-            )}
-          </div>
+          <BoxInput
+            id="camp-start-date"
+            label="Дата начала"
+            type="date"
+            autoComplete="off"
+            register={register('startDate', {
+              required: 'Укажите дату начала.',
+            })}
+            validationText={errors.startDate?.message ?? ''}
+          />
 
-          <div className={styles.field}>
-            <label htmlFor="camp-end-date">Дата окончания</label>
-            <input
-              id="camp-end-date"
-              type="date"
-              {...register('endDate', { required: 'Укажите дату окончания.' })}
-            />
-            {errors.endDate?.message && (
-              <span className={styles.error}>{errors.endDate.message}</span>
-            )}
-          </div>
+          <BoxInput
+            id="camp-end-date"
+            label="Дата окончания"
+            type="date"
+            autoComplete="off"
+            register={register('endDate', {
+              required: 'Укажите дату окончания.',
+            })}
+            validationText={errors.endDate?.message ?? ''}
+          />
 
-          <div className={styles.field}>
-            <label htmlFor="camp-registration-deadline">Дедлайн регистрации</label>
-            <input
-              id="camp-registration-deadline"
-              type="date"
-              {...register('registrationDeadline')}
-            />
-          </div>
+          <BoxInput
+            id="camp-registration-deadline"
+            label="Дедлайн регистрации"
+            type="date"
+            autoComplete="off"
+            register={register('registrationDeadline')}
+            validationText={errors.registrationDeadline?.message ?? ''}
+          />
 
-          <div className={styles.field}>
-            <label htmlFor="camp-min-participants">Минимум участников</label>
-            <input
-              id="camp-min-participants"
-              type="number"
-              min={1}
-              {...register('minParticipants')}
-            />
-          </div>
+          <BoxInput
+            id="camp-min-participants"
+            label="Минимум участников"
+            type="number"
+            autoComplete="off"
+            min={1}
+            step={1}
+            register={register('minParticipants')}
+            validationText={errors.minParticipants?.message ?? ''}
+          />
 
-          <div className={styles.field}>
-            <label htmlFor="camp-max-participants">Максимум участников</label>
-            <input
-              id="camp-max-participants"
-              type="number"
-              min={1}
-              {...register('maxParticipants')}
-            />
-          </div>
+          <BoxInput
+            id="camp-max-participants"
+            label="Максимум участников"
+            type="number"
+            autoComplete="off"
+            min={1}
+            step={1}
+            register={register('maxParticipants')}
+            validationText={errors.maxParticipants?.message ?? ''}
+          />
 
           <div className={styles.checkboxField}>
-            <label>
-              <input type="checkbox" {...register('registrationEnabled')} />
-              <span>Регистрация открыта</span>
-            </label>
-            <label>
-              <input type="checkbox" {...register('requiresApproval')} />
-              <span>Требуется подтверждение организатора</span>
-            </label>
+            <Controller
+              control={control}
+              name="registrationEnabled"
+              render={({ field }) => (
+                <CheckboxRounded
+                  id="camp-registration-enabled"
+                  label="Регистрация открыта"
+                  value={field.value}
+                  setValue={field.onChange}
+                  functional={false}
+                />
+              )}
+            />
+            <Controller
+              control={control}
+              name="requiresApproval"
+              render={({ field }) => (
+                <CheckboxRounded
+                  id="camp-requires-approval"
+                  label="Требуется подтверждение организатора"
+                  value={field.value}
+                  setValue={field.onChange}
+                  functional={false}
+                />
+              )}
+            />
           </div>
         </div>
       </section>
@@ -273,51 +318,62 @@ export default function FormCamp({ mode, initialValues }: Props) {
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Стоимость</h2>
         <div className={styles.fields}>
-          <div className={styles.field}>
-            <label htmlFor="camp-price">Стоимость, ₽</label>
-            <input id="camp-price" type="number" min={0} {...register('price')} />
-          </div>
+          <BoxInput
+            id="camp-price"
+            label="Стоимость, ₽"
+            type="number"
+            autoComplete="off"
+            min={0}
+            step={1}
+            register={register('price')}
+            validationText={errors.price?.message ?? ''}
+          />
 
-          <div className={styles.field}>
-            <label htmlFor="camp-prepayment">Предоплата, ₽</label>
-            <input
-              id="camp-prepayment"
-              type="number"
-              min={0}
-              {...register('prepayment')}
-            />
-          </div>
+          <BoxInput
+            id="camp-prepayment"
+            label="Предоплата, ₽"
+            type="number"
+            autoComplete="off"
+            min={0}
+            step={1}
+            register={register('prepayment')}
+            validationText={errors.prepayment?.message ?? ''}
+          />
 
-          <div className={styles.field}>
-            <label htmlFor="camp-is-commercial">Тип сбора</label>
-            <select
-              id="camp-is-commercial"
-              {...register('isCommercial', {
-                setValueAs: (value) => value === 'true' || value === true,
-              })}
-            >
-              <option value="false">{CAMP_COMMERCIAL_LABELS.nonCommercial}</option>
-              <option value="true">{CAMP_COMMERCIAL_LABELS.commercial}</option>
-            </select>
-          </div>
+          <BoxSelectNew
+            id="camp-is-commercial"
+            label="Тип сбора"
+            options={CAMP_COMMERCIAL_OPTIONS}
+            register={register('isCommercial', {
+              setValueAs: (value) => value === 'true' || value === true,
+            })}
+            validationText={errors.isCommercial?.message}
+            showEmptyOption={false}
+          />
 
-          <div className={`${styles.field} ${styles.fieldFull}`}>
-            <label htmlFor="camp-price-includes">В стоимость входит</label>
-            <textarea
+          <div className={styles.fieldFull}>
+            <BoxTextarea
               id="camp-price-includes"
-              rows={4}
+              label="В стоимость входит"
+              type="text"
+              autoComplete="off"
               placeholder="Каждый пункт с новой строки"
-              {...register('priceIncludes')}
+              minRows={3}
+              register={register('priceIncludes')}
+              validationText={errors.priceIncludes?.message ?? ''}
             />
           </div>
 
-          <div className={`${styles.field} ${styles.fieldFull}`}>
-            <label htmlFor="camp-price-excludes">Не входит в стоимость</label>
-            <textarea
+          <div className={styles.fieldFull}>
+            <BoxTextarea
               id="camp-price-excludes"
-              rows={4}
+              label="Не входит в стоимость"
+              type="text"
+              autoComplete="off"
               placeholder="Каждый пункт с новой строки"
-              {...register('priceExcludes')}
+              minRows={3}
+              register={register('priceExcludes')}
+              validationText={errors.priceExcludes?.message ?? ''}
             />
           </div>
 
@@ -331,65 +387,76 @@ export default function FormCamp({ mode, initialValues }: Props) {
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Локация и формат</h2>
         <div className={styles.fields}>
-          <div className={styles.field}>
-            <label htmlFor="camp-location">Локация</label>
-            <input id="camp-location" type="text" {...register('location')} />
-          </div>
+          <BoxInput
+            id="camp-location"
+            label="Локация"
+            type="text"
+            autoComplete="off"
+            register={register('location')}
+            validationText={errors.location?.message ?? ''}
+          />
 
-          <div className={styles.field}>
-            <label htmlFor="camp-meeting-place">Место встречи</label>
-            <input id="camp-meeting-place" type="text" {...register('meetingPlace')} />
-          </div>
+          <BoxInput
+            id="camp-meeting-place"
+            label="Место встречи"
+            type="text"
+            autoComplete="off"
+            register={register('meetingPlace')}
+            validationText={errors.meetingPlace?.message ?? ''}
+          />
 
-          <div className={styles.field}>
-            <label htmlFor="camp-bike-type">Тип велосипеда</label>
-            <select id="camp-bike-type" {...register('bikeType')}>
-              {bikeTypes.map((bikeType) => (
-                <option key={bikeType.name} value={bikeType.name}>
-                  {bikeType.translation}
-                </option>
-              ))}
-            </select>
-          </div>
+          <BoxSelectNew
+            id="camp-bike-type"
+            label="Тип велосипеда"
+            options={CAMP_BIKE_TYPE_OPTIONS}
+            register={register('bikeType')}
+            validationText={errors.bikeType?.message}
+            showEmptyOption={false}
+          />
 
-          <div className={styles.field}>
-            <label htmlFor="camp-difficulty">Сложность</label>
-            <select id="camp-difficulty" {...register('difficultyLevel')}>
-              {difficultyLevel.map((level) => (
-                <option key={level.name} value={level.translation}>
-                  {level.translation}
-                </option>
-              ))}
-            </select>
-          </div>
+          <BoxSelectNew
+            id="camp-difficulty"
+            label="Сложность"
+            options={CAMP_DIFFICULTY_OPTIONS}
+            register={register('difficultyLevel')}
+            validationText={errors.difficultyLevel?.message}
+            showEmptyOption={false}
+          />
         </div>
       </section>
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Публикация</h2>
         <div className={styles.fields}>
-          <div className={styles.field}>
-            <label htmlFor="camp-poster">Ссылка на постер</label>
-            <input id="camp-poster" type="url" {...register('posterUrl')} />
-          </div>
+          <BoxInput
+            id="camp-poster"
+            label="Ссылка на постер"
+            type="url"
+            autoComplete="off"
+            register={register('posterUrl')}
+            validationText={errors.posterUrl?.message ?? ''}
+          />
 
-          <div className={styles.field}>
-            <label htmlFor="camp-tags">Теги</label>
-            <input
-              id="camp-tags"
-              type="text"
-              placeholder="Через запятую"
-              {...register('tags')}
-            />
-          </div>
+          <BoxInput
+            id="camp-tags"
+            label="Теги"
+            type="text"
+            autoComplete="off"
+            placeholder="Через запятую"
+            register={register('tags')}
+            validationText={errors.tags?.message ?? ''}
+          />
 
-          <div className={`${styles.field} ${styles.fieldFull}`}>
-            <label htmlFor="camp-gallery">Галерея</label>
-            <textarea
+          <div className={styles.fieldFull}>
+            <BoxTextarea
               id="camp-gallery"
-              rows={4}
+              label="Галерея"
+              type="text"
+              autoComplete="off"
               placeholder="Ссылки на изображения, каждая с новой строки"
-              {...register('gallery')}
+              minRows={3}
+              register={register('gallery')}
+              validationText={errors.gallery?.message ?? ''}
             />
           </div>
         </div>

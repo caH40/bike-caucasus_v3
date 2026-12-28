@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  Controller,
   FormProvider,
   useFieldArray,
   useForm,
@@ -13,6 +14,10 @@ import { toast } from 'sonner';
 
 import { updateCampProgram } from '@/actions/camps';
 import BlockUploadTrack from '@/components/UI/BlockUploadTrack/BlockUploadTrack';
+import BoxInput from '@/components/UI/BoxInput/BoxInput';
+import BoxSelectNew from '@/components/UI/BoxSelect/BoxSelectNew';
+import BoxTextarea from '@/components/UI/BoxTextarea/BoxTextarea';
+import CheckboxRounded from '@/components/UI/CheckboxRounded/CheckboxRounded';
 import {
   CAMP_OVERNIGHT_OPTION_LABELS,
   CAMP_OVERNIGHT_OPTION_TYPES,
@@ -74,6 +79,14 @@ const EMPTY_OVERNIGHT_OPTION = {
   isRecommended: false,
 };
 
+const CAMP_OVERNIGHT_TYPE_OPTIONS = CAMP_OVERNIGHT_OPTION_TYPES.map(
+  (value, index) => ({
+    id: index + 1,
+    name: value,
+    translation: CAMP_OVERNIGHT_OPTION_LABELS[value],
+  })
+);
+
 const EMPTY_DAY: TCampProgramDayForm = {
   originalDayNumber: null,
   date: '',
@@ -102,6 +115,7 @@ function CityInfoEditor({ dayIndex }: { dayIndex: number }) {
   const {
     register,
     control,
+    trigger,
     setValue,
     formState: { errors },
   } = useFormContext<FormValues>();
@@ -118,7 +132,12 @@ function CityInfoEditor({ dayIndex }: { dayIndex: number }) {
     });
   };
 
-  const addCity = () => setCities([...cities, { ...EMPTY_CITY, attractions: [] }]);
+  const addCity = () => {
+    setCities([...cities, { ...EMPTY_CITY, attractions: [] }]);
+    window.setTimeout(() => {
+      void trigger();
+    }, 0);
+  };
   const removeCity = (cityIndex: number) =>
     setCities(cities.filter((_, index) => index !== cityIndex));
 
@@ -130,6 +149,9 @@ function CityInfoEditor({ dayIndex }: { dayIndex: number }) {
           : city
       )
     );
+    window.setTimeout(() => {
+      void trigger();
+    }, 0);
   };
 
   const removeAttraction = (cityIndex: number, attractionIndex: number) => {
@@ -174,44 +196,39 @@ function CityInfoEditor({ dayIndex }: { dayIndex: number }) {
                 </div>
 
                 <div className={styles.fields}>
-                  <div className={styles.field}>
-                    <label htmlFor={`city-${dayIndex}-${cityIndex}-name`}>
-                      Название города
-                    </label>
-                    <input
-                      id={`city-${dayIndex}-${cityIndex}-name`}
-                      type="text"
-                      {...register(`${cityPath}.name`, {
-                        required: 'Укажите название города.',
-                      })}
-                    />
-                    {errors.program?.[dayIndex]?.cityInfo?.[cityIndex]?.name?.message && (
-                      <span className={styles.error}>
-                        {errors.program[dayIndex]?.cityInfo?.[cityIndex]?.name?.message}
-                      </span>
-                    )}
-                  </div>
+                  <BoxInput
+                    id={`city-${dayIndex}-${cityIndex}-name`}
+                    label="Название города"
+                    type="text"
+                    autoComplete="off"
+                    register={register(`${cityPath}.name`, {
+                      required: 'Укажите название города.',
+                    })}
+                    validationText={
+                      errors.program?.[dayIndex]?.cityInfo?.[cityIndex]?.name?.message ??
+                      ''
+                    }
+                  />
 
-                  <div className={`${styles.field} ${styles.fieldFull}`}>
-                    <label htmlFor={`city-${dayIndex}-${cityIndex}-description`}>
-                      Описание города
-                    </label>
-                    <textarea
+                  <div className={styles.fieldFull}>
+                    <BoxTextarea
                       id={`city-${dayIndex}-${cityIndex}-description`}
-                      rows={3}
-                      {...register(`${cityPath}.description`)}
+                      label="Описание города"
+                      type="text"
+                      autoComplete="off"
+                      minRows={2}
+                      register={register(`${cityPath}.description`)}
                     />
                   </div>
 
-                  <div className={`${styles.field} ${styles.fieldFull}`}>
-                    <label htmlFor={`city-${dayIndex}-${cityIndex}-photos`}>
-                      Фотографии города
-                    </label>
-                    <textarea
+                  <div className={styles.fieldFull}>
+                    <BoxTextarea
                       id={`city-${dayIndex}-${cityIndex}-photos`}
-                      rows={2}
+                      label="Фотографии города"
+                      type="text"
+                      autoComplete="off"
                       placeholder="Ссылки на изображения, каждая с новой строки"
-                      {...register(`${cityPath}.photos`)}
+                      register={register(`${cityPath}.photos`)}
                     />
                   </div>
                 </div>
@@ -259,66 +276,43 @@ function CityInfoEditor({ dayIndex }: { dayIndex: number }) {
                             </div>
 
                             <div className={styles.fields}>
-                              <div className={styles.field}>
-                                <label
-                                  htmlFor={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-title`}
-                                >
-                                  Название
-                                </label>
-                                <input
-                                  id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-title`}
-                                  type="text"
-                                  {...register(`${attractionPath}.title`, {
-                                    required: 'Укажите название достопримечательности.',
-                                  })}
-                                />
-                                {errors.program?.[dayIndex]?.cityInfo?.[cityIndex]
-                                  ?.attractions?.[attractionIndex]?.title?.message && (
-                                  <span className={styles.error}>
-                                    {
-                                      errors.program[dayIndex]?.cityInfo?.[cityIndex]
-                                        ?.attractions?.[attractionIndex]?.title?.message
-                                    }
-                                  </span>
-                                )}
-                              </div>
+                              <BoxInput
+                                id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-title`}
+                                label="Название"
+                                type="text"
+                                autoComplete="off"
+                                register={register(`${attractionPath}.title`, {
+                                  required: 'Укажите название достопримечательности.',
+                                })}
+                                validationText={
+                                  errors.program?.[dayIndex]?.cityInfo?.[cityIndex]
+                                    ?.attractions?.[attractionIndex]?.title?.message ?? ''
+                                }
+                              />
 
-                              <div className={styles.field}>
-                                <label
-                                  htmlFor={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-image`}
-                                >
-                                  Ссылка на изображение
-                                </label>
-                                <input
-                                  id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-image`}
-                                  type="text"
-                                  {...register(`${attractionPath}.imageUrl`)}
-                                />
-                              </div>
+                              <BoxInput
+                                id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-image`}
+                                label="Ссылка на изображение"
+                                type="text"
+                                autoComplete="off"
+                                register={register(`${attractionPath}.imageUrl`)}
+                              />
 
-                              <div className={styles.field}>
-                                <label
-                                  htmlFor={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-url`}
-                                >
-                                  Ссылка на страницу
-                                </label>
-                                <input
-                                  id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-url`}
-                                  type="text"
-                                  {...register(`${attractionPath}.url`)}
-                                />
-                              </div>
+                              <BoxInput
+                                id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-url`}
+                                label="Ссылка на страницу"
+                                type="text"
+                                autoComplete="off"
+                                register={register(`${attractionPath}.url`)}
+                              />
 
-                              <div className={`${styles.field} ${styles.fieldFull}`}>
-                                <label
-                                  htmlFor={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-description`}
-                                >
-                                  Описание
-                                </label>
-                                <textarea
+                              <div className={styles.fieldFull}>
+                                <BoxTextarea
                                   id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-description`}
-                                  rows={2}
-                                  {...register(`${attractionPath}.description`)}
+                                  label="Описание"
+                                  type="text"
+                                  autoComplete="off"
+                                  register={register(`${attractionPath}.description`)}
                                 />
                               </div>
                             </div>
@@ -348,8 +342,10 @@ function OvernightEditor({ dayIndex }: { dayIndex: number }) {
   const {
     register,
     control,
+    trigger,
     getValues,
     setValue,
+    formState: { errors },
   } = useFormContext<FormValues>();
   const overnight =
     (useWatch({
@@ -375,6 +371,9 @@ function OvernightEditor({ dayIndex }: { dayIndex: number }) {
       ...current,
       options: [...current.options, { ...EMPTY_OVERNIGHT_OPTION }],
     });
+    window.setTimeout(() => {
+      void trigger();
+    }, 0);
   };
 
   const removeOption = (optionIndex: number) => {
@@ -407,14 +406,13 @@ function OvernightEditor({ dayIndex }: { dayIndex: number }) {
         </>
       ) : (
         <>
-          <div className={`${styles.field} ${styles.fieldFull}`}>
-            <label htmlFor={`overnight-${dayIndex}-description`}>
-              Общее описание ночёвки
-            </label>
-            <textarea
+          <div className={styles.fieldFull}>
+            <BoxTextarea
               id={`overnight-${dayIndex}-description`}
-              rows={2}
-              {...register(`program.${dayIndex}.overnight.description`)}
+              label="Общее описание ночёвки"
+              type="text"
+              autoComplete="off"
+              register={register(`program.${dayIndex}.overnight.description`)}
             />
           </div>
 
@@ -447,136 +445,114 @@ function OvernightEditor({ dayIndex }: { dayIndex: number }) {
                     </div>
 
                     <div className={styles.fields}>
-                      <div className={styles.field}>
-                        <label htmlFor={`overnight-${dayIndex}-${optionIndex}-type`}>
-                          Тип
-                        </label>
-                        <select
-                          id={`overnight-${dayIndex}-${optionIndex}-type`}
-                          {...register(`${optionPath}.type`)}
-                        >
-                          {CAMP_OVERNIGHT_OPTION_TYPES.map((type) => (
-                            <option key={type} value={type}>
-                              {CAMP_OVERNIGHT_OPTION_LABELS[type]}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                      <BoxSelectNew
+                        id={`overnight-${dayIndex}-${optionIndex}-type`}
+                        label="Тип"
+                        options={CAMP_OVERNIGHT_TYPE_OPTIONS}
+                        register={register(`${optionPath}.type`)}
+                        showEmptyOption={false}
+                      />
 
-                      <div className={styles.field}>
-                        <label htmlFor={`overnight-${dayIndex}-${optionIndex}-title`}>
-                          Название
-                        </label>
-                        <input
-                          id={`overnight-${dayIndex}-${optionIndex}-title`}
-                          type="text"
-                          {...register(`${optionPath}.title`, {
-                            required: 'Укажите название варианта ночёвки.',
-                          })}
-                        />
-                      </div>
+                      <BoxInput
+                        id={`overnight-${dayIndex}-${optionIndex}-title`}
+                        label="Название"
+                        type="text"
+                        autoComplete="off"
+                        register={register(`${optionPath}.title`, {
+                          required: 'Укажите название варианта ночёвки.',
+                        })}
+                        validationText={
+                          errors.program?.[dayIndex]?.overnight?.options?.[optionIndex]
+                            ?.title?.message ?? ''
+                        }
+                      />
 
-                      <div className={`${styles.field} ${styles.fieldFull}`}>
-                        <label
-                          htmlFor={`overnight-${dayIndex}-${optionIndex}-description`}
-                        >
-                          Описание
-                        </label>
-                        <textarea
+                      <div className={styles.fieldFull}>
+                        <BoxTextarea
                           id={`overnight-${dayIndex}-${optionIndex}-description`}
-                          rows={2}
-                          {...register(`${optionPath}.description`)}
-                        />
-                      </div>
-
-                      <div className={styles.field}>
-                        <label htmlFor={`overnight-${dayIndex}-${optionIndex}-address`}>
-                          Адрес
-                        </label>
-                        <input
-                          id={`overnight-${dayIndex}-${optionIndex}-address`}
+                          label="Описание"
                           type="text"
-                          {...register(`${optionPath}.address`)}
+                          autoComplete="off"
+                          register={register(`${optionPath}.description`)}
                         />
                       </div>
 
-                      <div className={styles.field}>
-                        <label htmlFor={`overnight-${dayIndex}-${optionIndex}-price`}>
-                          Стоимость, ₽ за ночь
-                        </label>
-                        <input
-                          id={`overnight-${dayIndex}-${optionIndex}-price`}
-                          type="number"
-                          min={0}
-                          {...register(`${optionPath}.price`)}
-                        />
-                      </div>
+                      <BoxInput
+                        id={`overnight-${dayIndex}-${optionIndex}-address`}
+                        label="Адрес"
+                        type="text"
+                        autoComplete="off"
+                        register={register(`${optionPath}.address`)}
+                      />
 
-                      <div className={styles.field}>
-                        <label htmlFor={`overnight-${dayIndex}-${optionIndex}-phone`}>
-                          Телефон
-                        </label>
-                        <input
-                          id={`overnight-${dayIndex}-${optionIndex}-phone`}
-                          type="text"
-                          {...register(`${optionPath}.phone`)}
-                        />
-                      </div>
+                      <BoxInput
+                        id={`overnight-${dayIndex}-${optionIndex}-price`}
+                        label="Стоимость, ₽ за ночь"
+                        type="number"
+                        autoComplete="off"
+                        min={0}
+                        step={1}
+                        register={register(`${optionPath}.price`)}
+                      />
 
-                      <div className={styles.field}>
-                        <label htmlFor={`overnight-${dayIndex}-${optionIndex}-website`}>
-                          Сайт
-                        </label>
-                        <input
-                          id={`overnight-${dayIndex}-${optionIndex}-website`}
-                          type="text"
-                          {...register(`${optionPath}.website`)}
-                        />
-                      </div>
+                      <BoxInput
+                        id={`overnight-${dayIndex}-${optionIndex}-phone`}
+                        label="Телефон"
+                        type="text"
+                        autoComplete="off"
+                        register={register(`${optionPath}.phone`)}
+                      />
 
-                      <div className={styles.field}>
-                        <label htmlFor={`overnight-${dayIndex}-${optionIndex}-booking`}>
-                          Ссылка на бронирование
-                        </label>
-                        <input
-                          id={`overnight-${dayIndex}-${optionIndex}-booking`}
-                          type="text"
-                          {...register(`${optionPath}.bookingUrl`)}
-                        />
-                      </div>
+                      <BoxInput
+                        id={`overnight-${dayIndex}-${optionIndex}-website`}
+                        label="Сайт"
+                        type="text"
+                        autoComplete="off"
+                        register={register(`${optionPath}.website`)}
+                      />
 
-                      <div className={`${styles.field} ${styles.fieldFull}`}>
-                        <label htmlFor={`overnight-${dayIndex}-${optionIndex}-photos`}>
-                          Фотографии
-                        </label>
-                        <textarea
+                      <BoxInput
+                        id={`overnight-${dayIndex}-${optionIndex}-booking`}
+                        label="Ссылка на бронирование"
+                        type="text"
+                        autoComplete="off"
+                        register={register(`${optionPath}.bookingUrl`)}
+                      />
+
+                      <div className={styles.fieldFull}>
+                        <BoxTextarea
                           id={`overnight-${dayIndex}-${optionIndex}-photos`}
-                          rows={2}
+                          label="Фотографии"
+                          type="text"
+                          autoComplete="off"
                           placeholder="Ссылки на изображения, каждая с новой строки"
-                          {...register(`${optionPath}.photos`)}
+                          register={register(`${optionPath}.photos`)}
                         />
                       </div>
 
-                      <div className={`${styles.field} ${styles.fieldFull}`}>
-                        <label htmlFor={`overnight-${dayIndex}-${optionIndex}-amenities`}>
-                          Удобства
-                        </label>
-                        <input
-                          id={`overnight-${dayIndex}-${optionIndex}-amenities`}
-                          type="text"
-                          placeholder="Через запятую"
-                          {...register(`${optionPath}.amenities`)}
-                        />
-                      </div>
+                      <BoxInput
+                        id={`overnight-${dayIndex}-${optionIndex}-amenities`}
+                        label="Удобства"
+                        type="text"
+                        autoComplete="off"
+                        placeholder="Через запятую"
+                        register={register(`${optionPath}.amenities`)}
+                      />
 
                       <div className={styles.checkboxField}>
-                        <label>
-                          <input
-                            type="checkbox"
-                            {...register(`${optionPath}.isRecommended`)}
-                          />
-                          <span>Рекомендуемый вариант</span>
-                        </label>
+                        <Controller
+                          control={control}
+                          name={`${optionPath}.isRecommended`}
+                          render={({ field }) => (
+                            <CheckboxRounded
+                              id={`overnight-${dayIndex}-${optionIndex}-recommended`}
+                              label="Рекомендуемый вариант"
+                              value={field.value}
+                              setValue={field.onChange}
+                              functional={false}
+                            />
+                          )}
+                        />
                       </div>
                     </div>
                   </div>
@@ -621,6 +597,7 @@ function ProgramDayEditor({
   const {
     register,
     control,
+    trigger,
     getValues,
     setValue,
     formState: { errors },
@@ -643,6 +620,9 @@ function ProgramDayEditor({
       shouldDirty: true,
       shouldValidate: true,
     });
+    window.setTimeout(() => {
+      void trigger();
+    }, 0);
   };
 
   const removeTrack = (trackIndex: number) => {
@@ -694,67 +674,57 @@ function ProgramDayEditor({
       </div>
 
       <div className={styles.fields}>
-        <div className={styles.field}>
-          <label htmlFor={`program-${dayIndex}-date`}>Дата</label>
-          <input
-            id={`program-${dayIndex}-date`}
-            type="date"
-            {...register(`program.${dayIndex}.date`, {
-              required: 'Укажите дату дня.',
-            })}
-          />
-          {errors.program?.[dayIndex]?.date?.message && (
-            <span className={styles.error}>
-              {errors.program[dayIndex]?.date?.message}
-            </span>
-          )}
-        </div>
+        <BoxInput
+          id={`program-${dayIndex}-date`}
+          label="Дата"
+          type="date"
+          autoComplete="off"
+          register={register(`program.${dayIndex}.date`, {
+            required: 'Укажите дату дня.',
+          })}
+          validationText={errors.program?.[dayIndex]?.date?.message ?? ''}
+        />
 
-        <div className={styles.field}>
-          <label htmlFor={`program-${dayIndex}-title`}>Название дня</label>
-          <input
-            id={`program-${dayIndex}-title`}
-            type="text"
-            {...register(`program.${dayIndex}.title`, {
-              required: 'Укажите название дня.',
-            })}
-          />
-          {errors.program?.[dayIndex]?.title?.message && (
-            <span className={styles.error}>
-              {errors.program[dayIndex]?.title?.message}
-            </span>
-          )}
-        </div>
+        <BoxInput
+          id={`program-${dayIndex}-title`}
+          label="Название дня"
+          type="text"
+          autoComplete="off"
+          register={register(`program.${dayIndex}.title`, {
+            required: 'Укажите название дня.',
+          })}
+          validationText={errors.program?.[dayIndex]?.title?.message ?? ''}
+        />
 
-        <div className={`${styles.field} ${styles.fieldFull}`}>
-          <label htmlFor={`program-${dayIndex}-description`}>Описание дня</label>
-          <textarea
+        <div className={styles.fieldFull}>
+          <BoxTextarea
             id={`program-${dayIndex}-description`}
-            rows={3}
-            {...register(`program.${dayIndex}.description`)}
+            label="Описание дня"
+            type="text"
+            autoComplete="off"
+            register={register(`program.${dayIndex}.description`)}
           />
         </div>
 
-        <div className={styles.field}>
-          <label htmlFor={`program-${dayIndex}-distance`}>Дистанция, км</label>
-          <input
-            id={`program-${dayIndex}-distance`}
-            type="number"
-            min={0}
-            step={0.1}
-            {...register(`program.${dayIndex}.distance`)}
-          />
-        </div>
+        <BoxInput
+          id={`program-${dayIndex}-distance`}
+          label="Дистанция, км"
+          type="number"
+          autoComplete="off"
+          min={0}
+          step={0.1}
+          register={register(`program.${dayIndex}.distance`)}
+        />
 
-        <div className={styles.field}>
-          <label htmlFor={`program-${dayIndex}-ascent`}>Набор высоты, м</label>
-          <input
-            id={`program-${dayIndex}-ascent`}
-            type="number"
-            min={0}
-            {...register(`program.${dayIndex}.ascent`)}
-          />
-        </div>
+        <BoxInput
+          id={`program-${dayIndex}-ascent`}
+          label="Набор высоты, м"
+          type="number"
+          autoComplete="off"
+          min={0}
+          step={1}
+          register={register(`program.${dayIndex}.ascent`)}
+        />
       </div>
 
       <div className={styles.tracks}>
@@ -790,31 +760,28 @@ function ProgramDayEditor({
                   </div>
 
                   <div className={styles.fields}>
-                    <div className={styles.field}>
-                      <label htmlFor={`${trackPath}-title`}>Название варианта</label>
-                      <input
-                        id={`${trackPath}-title`}
-                        type="text"
-                        placeholder="Например, Хард или Лайт"
-                        {...register(`${trackPath}.title`, {
-                          required: 'Укажите название трека.',
-                        })}
-                      />
-                      {errors.program?.[dayIndex]?.tracks?.[trackIndex]?.title?.message && (
-                        <span className={styles.error}>
-                          {errors.program[dayIndex]?.tracks?.[trackIndex]?.title?.message}
-                        </span>
-                      )}
-                    </div>
+                    <BoxInput
+                      id={`${trackPath}-title`}
+                      label="Название варианта"
+                      type="text"
+                      autoComplete="off"
+                      placeholder="Например, Хард или Лайт"
+                      register={register(`${trackPath}.title`, {
+                        required: 'Укажите название трека.',
+                      })}
+                      validationText={
+                        errors.program?.[dayIndex]?.tracks?.[trackIndex]?.title?.message ??
+                        ''
+                      }
+                    />
 
-                    <div className={`${styles.field} ${styles.fieldFull}`}>
-                      <label htmlFor={`${trackPath}-description`}>
-                        Описание варианта
-                      </label>
-                      <textarea
+                    <div className={styles.fieldFull}>
+                      <BoxTextarea
                         id={`${trackPath}-description`}
-                        rows={2}
-                        {...register(`${trackPath}.description`)}
+                        label="Описание варианта"
+                        type="text"
+                        autoComplete="off"
+                        register={register(`${trackPath}.description`)}
                       />
                     </div>
                   </div>
@@ -867,6 +834,7 @@ export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
     handleSubmit,
     reset,
     control,
+    trigger,
     formState: { errors },
   } = methods;
   const { fields, append, remove, move } = useFieldArray({
@@ -877,6 +845,10 @@ export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
     key: `${lcSuffixCampModeration}edit-${urlSlug}-program`,
     form: methods,
   });
+
+  useEffect(() => {
+    void trigger();
+  }, [trigger]);
 
   const onSubmit = handleSubmit(async ({ program }) => {
     setIsBusy(true);
@@ -938,7 +910,12 @@ export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
           <button
             type="button"
             className={styles.addButton}
-            onClick={() => append({ ...EMPTY_DAY, tracks: [] })}
+            onClick={() => {
+              append({ ...EMPTY_DAY, tracks: [] });
+              window.setTimeout(() => {
+                void trigger();
+              }, 0);
+            }}
           >
             Добавить день
           </button>

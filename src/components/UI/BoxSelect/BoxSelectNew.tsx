@@ -9,6 +9,10 @@ import IconInfo from '@/components/Icons/IconInfo';
 
 const cx = cn.bind(styles);
 
+type Props = PropsBoxSelect & {
+  showEmptyOption?: boolean;
+};
+
 export default function BoxSelectNew({
   id,
   label,
@@ -18,8 +22,9 @@ export default function BoxSelectNew({
   options,
   tooltip,
   hideCheckmark,
+  showEmptyOption = true,
   ...props
-}: PropsBoxSelect) {
+}: Props) {
   return (
     <div className={styles.wrapper}>
       <label className={styles.label} htmlFor={id}>
@@ -37,7 +42,7 @@ export default function BoxSelectNew({
           {...props}
           {...register}
         >
-          <option value=""></option> {/* <-- пустая опция */}
+          {showEmptyOption && <option value=""></option>}
           {options.map((elm) => (
             <option key={elm.id} value={elm.name} className={styles.option}>
               {elm.translation}

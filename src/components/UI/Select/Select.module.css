@@ -24,11 +24,12 @@
   border-radius: 0.5rem;
   padding: 0 1rem;
 }
-.option {
+.option,
+.select option {
   font-size: inherit;
   font-weight: inherit;
   color: inherit;
-  background-color: green;
+  background-color: var(--green-dark);
 }
 .wrapper__relative {
   position: relative;

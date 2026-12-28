@@ -29,11 +29,12 @@
   width: 100%;
   /* min-width: 250px; */
 }
-.option {
+.option,
+.select option {
   font-size: inherit;
   font-weight: inherit;
   color: inherit;
-  background-color: green;
+  background-color: var(--green-dark);
 }
 .wrapper__relative {
   position: relative;
