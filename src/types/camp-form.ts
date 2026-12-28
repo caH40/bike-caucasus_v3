@@ -1,4 +1,5 @@
 import type { TBikeType } from '@/constants/trail';
+import type { TCityData } from './city';
 import type { TTrailLocationData } from './trail-location';
 import type {
   TCampLegalDocumentType,
@@ -33,8 +34,14 @@ export type TCampFormValues = {
   difficultyLevel: string;
   posterUrl: string;
   posterTicket: string;
-  gallery: string;
+  gallery: TCampGalleryItemForm[];
   tags: string;
+};
+
+export type TCampGalleryItemForm = {
+  id: string;
+  url: string;
+  ticket: string;
 };
 
 export type TCampTrackForm = {
@@ -49,13 +56,16 @@ export type TCampAttractionForm = {
   title: string;
   description: string;
   imageUrl: string;
+  imageTicket: string;
   url: string;
 };
 
 export type TCampCityInfoForm = {
   name: string;
+  cityData: TCityData | null;
   description: string;
-  photos: string;
+  photoUrl: string;
+  photoTicket: string;
   attractions: TCampAttractionForm[];
 };
 
@@ -69,7 +79,9 @@ export type TCampOvernightOptionForm = {
   phone: string;
   bookingUrl: string;
   price: string;
-  photos: string;
+  photoUrl: string;
+  photoTicket: string;
+  locationData: TTrailLocationData | null;
   amenities: string;
   isRecommended: boolean;
 };

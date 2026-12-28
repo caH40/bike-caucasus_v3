@@ -152,6 +152,18 @@ export default function CampDayDetails({
                     )}
                   </div>
 
+                  {option.photos[0] && (
+                    <div className={styles.optionPhoto}>
+                      <Image
+                        src={option.photos[0]}
+                        alt={`${option.title} — фото`}
+                        fill
+                        sizes="(max-width: 760px) 100vw, 320px"
+                        className={styles.optionImage}
+                      />
+                    </div>
+                  )}
+
                   <h3 className={styles.optionTitle}>{option.title}</h3>
 
                   {option.description && (

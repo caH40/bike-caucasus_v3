@@ -7,6 +7,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { createCamp, updateCamp } from '@/actions/camps';
+import CampGalleryEditor from '@/components/CampGalleryEditor/CampGalleryEditor';
 import BlockUploadImage from '@/components/UI/BlockUploadImage/BlockUploadImage';
 import BoxInput from '@/components/UI/BoxInput/BoxInput';
 import BoxSelectNew from '@/components/UI/BoxSelect/BoxSelectNew';
@@ -23,7 +24,11 @@ import { lcSuffixCampModeration } from '@/constants/local-storage';
 import { bikeTypes, defaultTrailMapCenter, difficultyLevel } from '@/constants/trail';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useFormDraft } from '@/hooks/useFormDraft';
-import type { TCampFormValues, TDtoCampForEdit } from '@/types/camp-form';
+import type {
+  TCampFormValues,
+  TCampGalleryItemForm,
+  TDtoCampForEdit,
+} from '@/types/camp-form';
 import type { TCityData } from '@/types/city';
 import type { TGeoPoint, TTrailLocationData } from '@/types/trail-location';
 import styles from './FormCamp.module.css';
@@ -57,7 +62,7 @@ const EMPTY_CAMP_FORM: TCampFormValues = {
   difficultyLevel: difficultyLevel[0]?.translation ?? 'Лёгкий',
   posterUrl: '',
   posterTicket: '',
-  gallery: '',
+  gallery: [],
   tags: '',
 };
 
@@ -145,6 +150,8 @@ export default function FormCamp({ mode, initialValues }: Props) {
   const isCommercial = useWatch({ control, name: 'isCommercial' });
   const posterUrl = useWatch({ control, name: 'posterUrl' }) ?? '';
   const posterTicket = useWatch({ control, name: 'posterTicket' }) ?? '';
+  const galleryValue = useWatch({ control, name: 'gallery' });
+  const gallery: TCampGalleryItemForm[] = Array.isArray(galleryValue) ? galleryValue : [];
   const currentLocationData =
     (useWatch({ control, name: 'locationData' }) as
       | TTrailLocationData
@@ -201,7 +208,7 @@ export default function FormCamp({ mode, initialValues }: Props) {
 
   const onSubmit = handleSubmit(async (data) => {
     if (isUploadingPoster) {
-      toast.error('Дождитесь завершения загрузки постера.');
+      toast.error('Дождитесь завершения загрузки изображений.');
       return;
     }
 
@@ -557,19 +564,21 @@ export default function FormCamp({ mode, initialValues }: Props) {
             validationText={errors.tags?.message ?? ''}
           />
 
-          <div className={styles.fieldFull}>
-            <BoxTextarea
-              id="camp-gallery"
-              label="Галерея"
-              type="text"
-              autoComplete="off"
-              placeholder="Ссылки на изображения, каждая с новой строки"
-              minRows={3}
-              register={register('gallery')}
-              validationText={errors.gallery?.message ?? ''}
-            />
-          </div>
         </div>
+      </section>
+
+      <section className={styles.section}>
+        <CampGalleryEditor
+          items={gallery}
+          onChange={(items) =>
+            setValue('gallery', items, {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+          uploadImage={uploadPoster}
+          isLoading={isBusy || isUploadingPoster}
+        />
       </section>
 
       <div className={styles.actions}>

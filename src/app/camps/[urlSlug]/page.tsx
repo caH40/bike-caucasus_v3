@@ -171,6 +171,25 @@ export default async function CampPage({ params }: Props) {
             <p className={styles.description}>{camp.description}</p>
           </section>
 
+          {camp.gallery.length > 0 && (
+            <section>
+              <TitleAndLine hSize={2} title="Галерея" />
+              <div className={styles.gallery}>
+                {camp.gallery.map((url, index) => (
+                  <div key={url} className={styles.galleryItem}>
+                    <Image
+                      src={url}
+                      alt={`${camp.name} — фото ${index + 1}`}
+                      fill
+                      sizes="(max-width: 760px) 100vw, 33vw"
+                      className={styles.galleryImage}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section id="program">
             <TitleAndLine hSize={2} title="Программа по дням" />
             <CampProgram program={program} campUrlSlug={camp.urlSlug} />
@@ -267,9 +286,6 @@ export default async function CampPage({ params }: Props) {
               </div>
             )}
 
-            <p className={styles.registrationNote}>
-              Онлайн-регистрация на сборы появится позже.
-            </p>
           </section>
         </aside>
       </div>

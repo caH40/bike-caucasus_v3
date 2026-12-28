@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Controller,
@@ -13,24 +13,32 @@ import {
 import { toast } from 'sonner';
 
 import { updateCampProgram } from '@/actions/camps';
+import BlockUploadImage from '@/components/UI/BlockUploadImage/BlockUploadImage';
 import BlockUploadTrack from '@/components/UI/BlockUploadTrack/BlockUploadTrack';
 import BoxInput from '@/components/UI/BoxInput/BoxInput';
 import BoxSelectNew from '@/components/UI/BoxSelect/BoxSelectNew';
 import BoxTextarea from '@/components/UI/BoxTextarea/BoxTextarea';
 import CheckboxRounded from '@/components/UI/CheckboxRounded/CheckboxRounded';
+import CityAutocomplete from '@/components/UI/CityAutocomplete/CityAutocomplete';
+import LocationMapPicker from '@/components/UI/LocationMapPicker/LocationMapPicker';
 import {
   CAMP_OVERNIGHT_OPTION_LABELS,
   CAMP_OVERNIGHT_OPTION_TYPES,
 } from '@/constants/camps';
 import { lcSuffixCampModeration } from '@/constants/local-storage';
+import { defaultTrailMapCenter } from '@/constants/trail';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useFormDraft } from '@/hooks/useFormDraft';
 import type {
+  TCampAttractionForm,
   TCampCityInfoForm,
+  TCampOvernightOptionForm,
   TCampOvernightForm,
   TCampProgramDayForm,
   TCampTrackForm,
 } from '@/types/camp-form';
+import type { TCityData } from '@/types/city';
+import type { TGeoPoint } from '@/types/trail-location';
 import styles from './FormCampProgram.module.css';
 
 type FormValues = {
@@ -52,8 +60,10 @@ const EMPTY_TRACK: TCampTrackForm = {
 
 const EMPTY_CITY: TCampCityInfoForm = {
   name: '',
+  cityData: null,
   description: '',
-  photos: '',
+  photoUrl: '',
+  photoTicket: '',
   attractions: [],
 };
 
@@ -61,6 +71,7 @@ const EMPTY_ATTRACTION = {
   title: '',
   description: '',
   imageUrl: '',
+  imageTicket: '',
   url: '',
 };
 
@@ -74,7 +85,9 @@ const EMPTY_OVERNIGHT_OPTION = {
   phone: '',
   bookingUrl: '',
   price: '',
-  photos: '',
+  photoUrl: '',
+  photoTicket: '',
+  locationData: null,
   amenities: '',
   isRecommended: false,
 };
@@ -111,7 +124,13 @@ type DayEditorProps = {
 /**
  * Редактор городов и достопримечательностей одного дня.
  */
-function CityInfoEditor({ dayIndex }: { dayIndex: number }) {
+function CityInfoEditor({
+  dayIndex,
+  urlSlug,
+}: {
+  dayIndex: number;
+  urlSlug: string;
+}) {
   const {
     register,
     control,
@@ -124,6 +143,12 @@ function CityInfoEditor({ dayIndex }: { dayIndex: number }) {
       control,
       name: `program.${dayIndex}.cityInfo`,
     }) as TCampCityInfoForm[] | undefined) ?? [];
+  const { uploadFile: uploadImage, isUploadingFiles: isUploadingImages } = useFileUpload({
+    uploadKind: 'image',
+    entity: 'camp',
+    mode: 'edit',
+    scopeId: urlSlug,
+  });
 
   const setCities = (next: TCampCityInfoForm[]) => {
     setValue(`program.${dayIndex}.cityInfo`, next, {
@@ -140,6 +165,35 @@ function CityInfoEditor({ dayIndex }: { dayIndex: number }) {
   };
   const removeCity = (cityIndex: number) =>
     setCities(cities.filter((_, index) => index !== cityIndex));
+
+  const updateCity = (cityIndex: number, updates: Partial<TCampCityInfoForm>) => {
+    setCities(
+      cities.map((city, index) =>
+        index === cityIndex ? { ...city, ...updates } : city
+      )
+    );
+  };
+
+  const updateAttraction = (
+    cityIndex: number,
+    attractionIndex: number,
+    updates: Partial<TCampAttractionForm>
+  ) => {
+    setCities(
+      cities.map((city, index) =>
+        index === cityIndex
+          ? {
+              ...city,
+              attractions: city.attractions.map((attraction, currentIndex) =>
+                currentIndex === attractionIndex
+                  ? { ...attraction, ...updates }
+                  : attraction
+              ),
+            }
+          : city
+      )
+    );
+  };
 
   const addAttraction = (cityIndex: number) => {
     setCities(
@@ -196,17 +250,18 @@ function CityInfoEditor({ dayIndex }: { dayIndex: number }) {
                 </div>
 
                 <div className={styles.fields}>
-                  <BoxInput
+                  <CityAutocomplete
                     id={`city-${dayIndex}-${cityIndex}-name`}
-                    label="Название города"
-                    type="text"
-                    autoComplete="off"
-                    register={register(`${cityPath}.name`, {
-                      required: 'Укажите название города.',
-                    })}
+                    label="Город"
+                    value={city.name}
+                    cityData={city.cityData ?? null}
+                    onChange={(value, cityData) =>
+                      updateCity(cityIndex, { name: value, cityData })
+                    }
+                    placeholder="Например, Нальчик"
+                    loading={isUploadingImages}
                     validationText={
-                      errors.program?.[dayIndex]?.cityInfo?.[cityIndex]?.name?.message ??
-                      ''
+                      city.cityData ? '' : 'Выберите город из списка.'
                     }
                   />
 
@@ -222,13 +277,15 @@ function CityInfoEditor({ dayIndex }: { dayIndex: number }) {
                   </div>
 
                   <div className={styles.fieldFull}>
-                    <BoxTextarea
-                      id={`city-${dayIndex}-${cityIndex}-photos`}
-                      label="Фотографии города"
-                      type="text"
-                      autoComplete="off"
-                      placeholder="Ссылки на изображения, каждая с новой строки"
-                      register={register(`${cityPath}.photos`)}
+                    <BlockUploadImage
+                      title="Фото города"
+                      existingUrl={city.photoUrl || null}
+                      ticket={city.photoTicket || null}
+                      setTicket={(ticket) =>
+                        updateCity(cityIndex, { photoTicket: ticket ?? '' })
+                      }
+                      uploadImage={uploadImage}
+                      isLoading={isUploadingImages}
                     />
                   </div>
                 </div>
@@ -290,13 +347,20 @@ function CityInfoEditor({ dayIndex }: { dayIndex: number }) {
                                 }
                               />
 
-                              <BoxInput
-                                id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-image`}
-                                label="Ссылка на изображение"
-                                type="text"
-                                autoComplete="off"
-                                register={register(`${attractionPath}.imageUrl`)}
-                              />
+                              <div className={styles.fieldFull}>
+                                <BlockUploadImage
+                                  title="Изображение достопримечательности"
+                                  existingUrl={attraction.imageUrl || null}
+                                  ticket={attraction.imageTicket || null}
+                                  setTicket={(ticket) =>
+                                    updateAttraction(cityIndex, attractionIndex, {
+                                      imageTicket: ticket ?? '',
+                                    })
+                                  }
+                                  uploadImage={uploadImage}
+                                  isLoading={isUploadingImages}
+                                />
+                              </div>
 
                               <BoxInput
                                 id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-url`}
@@ -338,7 +402,13 @@ function CityInfoEditor({ dayIndex }: { dayIndex: number }) {
 /**
  * Редактор вариантов ночёвки одного дня.
  */
-function OvernightEditor({ dayIndex }: { dayIndex: number }) {
+function OvernightEditor({
+  dayIndex,
+  urlSlug,
+}: {
+  dayIndex: number;
+  urlSlug: string;
+}) {
   const {
     register,
     control,
@@ -352,6 +422,16 @@ function OvernightEditor({ dayIndex }: { dayIndex: number }) {
       control,
       name: `program.${dayIndex}.overnight`,
     }) as TCampOvernightForm | null | undefined) ?? null;
+  const { uploadFile: uploadImage, isUploadingFiles: isUploadingImages } = useFileUpload({
+    uploadKind: 'image',
+    entity: 'camp',
+    mode: 'edit',
+    scopeId: urlSlug,
+  });
+  const [mapPickerOptionIndex, setMapPickerOptionIndex] = useState<number | null>(
+    null
+  );
+  const closeMapPicker = useCallback(() => setMapPickerOptionIndex(null), []);
 
   const setOvernight = (next: TCampOvernightForm | null) => {
     setValue(`program.${dayIndex}.overnight`, next, {
@@ -385,6 +465,47 @@ function OvernightEditor({ dayIndex }: { dayIndex: number }) {
       ...overnight,
       options: overnight.options.filter((_, index) => index !== optionIndex),
     });
+  };
+
+  const updateOption = (
+    optionIndex: number,
+    updates: Partial<TCampOvernightOptionForm>
+  ) => {
+    if (!overnight) {
+      return;
+    }
+
+    setOvernight({
+      ...overnight,
+      options: overnight.options.map((option, index) =>
+        index === optionIndex ? { ...option, ...updates } : option
+      ),
+    });
+  };
+
+  const mapPickerOption =
+    mapPickerOptionIndex !== null
+      ? overnight?.options[mapPickerOptionIndex] ?? null
+      : null;
+  const mapPickerPoint = mapPickerOption?.locationData?.point ?? null;
+  const mapPickerCity = mapPickerOption?.locationData?.city ?? null;
+  const mapPickerCenter: TGeoPoint =
+    mapPickerPoint ??
+    (mapPickerCity ? { lat: mapPickerCity.lat, lon: mapPickerCity.lon } : null) ??
+    defaultTrailMapCenter;
+  const mapPickerZoom = mapPickerPoint ? 13 : mapPickerCity ? 12 : 8;
+
+  const handleMapPointSelect = (point: TGeoPoint, city: TCityData) => {
+    if (mapPickerOptionIndex === null) {
+      return;
+    }
+
+    const currentOption = overnight?.options[mapPickerOptionIndex];
+    updateOption(mapPickerOptionIndex, {
+      locationData: { city, point },
+      ...(!currentOption?.address?.trim() ? { address: city.locality } : {}),
+    });
+    setMapPickerOptionIndex(null);
   };
 
   return (
@@ -485,6 +606,22 @@ function OvernightEditor({ dayIndex }: { dayIndex: number }) {
                         register={register(`${optionPath}.address`)}
                       />
 
+                      <div className={styles.field}>
+                        <label htmlFor={`overnight-${dayIndex}-${optionIndex}-map`}>
+                          Точка на карте
+                        </label>
+                        <button
+                          type="button"
+                          id={`overnight-${dayIndex}-${optionIndex}-map`}
+                          className={styles.mapButton}
+                          onClick={() => setMapPickerOptionIndex(optionIndex)}
+                        >
+                          {option.locationData?.point
+                            ? `${option.locationData.point.lat.toFixed(4)}, ${option.locationData.point.lon.toFixed(4)}`
+                            : option.locationData?.city?.locality ?? 'Выбрать на карте'}
+                        </button>
+                      </div>
+
                       <BoxInput
                         id={`overnight-${dayIndex}-${optionIndex}-price`}
                         label="Стоимость, ₽ за ночь"
@@ -520,13 +657,17 @@ function OvernightEditor({ dayIndex }: { dayIndex: number }) {
                       />
 
                       <div className={styles.fieldFull}>
-                        <BoxTextarea
-                          id={`overnight-${dayIndex}-${optionIndex}-photos`}
-                          label="Фотографии"
-                          type="text"
-                          autoComplete="off"
-                          placeholder="Ссылки на изображения, каждая с новой строки"
-                          register={register(`${optionPath}.photos`)}
+                        <BlockUploadImage
+                          title="Фото варианта"
+                          existingUrl={option.photoUrl || null}
+                          ticket={option.photoTicket || null}
+                          setTicket={(ticket) =>
+                            updateOption(optionIndex, {
+                              photoTicket: ticket ?? '',
+                            })
+                          }
+                          uploadImage={uploadImage}
+                          isLoading={isUploadingImages}
                         />
                       </div>
 
@@ -578,6 +719,17 @@ function OvernightEditor({ dayIndex }: { dayIndex: number }) {
             </button>
           </div>
         </>
+      )}
+      {mapPickerOption && (
+        <LocationMapPicker
+          title="Точка ночёвки"
+          center={mapPickerCenter}
+          zoom={mapPickerZoom}
+          initialPoint={mapPickerPoint}
+          initialCity={mapPickerCity}
+          onClose={closeMapPicker}
+          onSelect={handleMapPointSelect}
+        />
       )}
     </details>
   );
@@ -814,8 +966,8 @@ function ProgramDayEditor({
         </button>
       </div>
 
-      <CityInfoEditor dayIndex={dayIndex} />
-      <OvernightEditor dayIndex={dayIndex} />
+      <CityInfoEditor dayIndex={dayIndex} urlSlug={urlSlug} />
+      <OvernightEditor dayIndex={dayIndex} urlSlug={urlSlug} />
     </li>
   );
 }

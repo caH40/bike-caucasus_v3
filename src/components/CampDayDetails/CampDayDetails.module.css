@@ -149,6 +149,20 @@
   align-items: center;
 }
 
+.optionPhoto {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+.optionImage {
+  object-fit: cover;
+}
+
 .optionType {
   color: var(--color-orange);
   font-size: 0.72rem;

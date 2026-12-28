@@ -1,0 +1,78 @@
+.wrapper {
+  width: 100%;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.9rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.count,
+.empty {
+  color: var(--main-color-muted);
+  font-size: 0.85rem;
+}
+
+.empty {
+  margin: 0 0 0.75rem;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 0.9rem;
+  margin-bottom: 0.85rem;
+}
+
+.item {
+  min-width: 0;
+}
+
+.photoTitle {
+  margin: 0 0 0.35rem;
+  color: var(--main-color-muted);
+  font-size: 0.8rem;
+}
+
+.preview {
+  width: 180px;
+  max-width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+.previewImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.status {
+  margin: 0 0 0.5rem;
+  color: var(--main-color-muted);
+  font-size: 0.85rem;
+}
+
+.hiddenInput {
+  display: none;
+}
+
+.removeControl {
+  margin-top: 0.4rem;
+}
+
+.addControl {
+  margin-top: 0.2rem;
+}

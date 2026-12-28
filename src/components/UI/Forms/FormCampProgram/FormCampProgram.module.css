@@ -147,6 +147,27 @@
   resize: vertical;
 }
 
+.mapButton {
+  width: 100%;
+  height: 34px;
+  padding: 0 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background-color: var(--field-bg);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mapButton:hover {
+  border-color: var(--color-orange);
+  color: var(--color-orange);
+}
+
 .field input:focus,
 .field select:focus,
 .field textarea:focus {

@@ -22,7 +22,7 @@ import {
 import { errorLogger } from '@/errors/error';
 import { getLogoProfile, getUserFullName } from '@/libs/utils/profile';
 import { ErrorCustom } from './Error';
-import { parseTrailLocationData } from './City';
+import { parseCityData, parseTrailLocationData } from './City';
 import { Cloud } from './cloud';
 import { FileUploadService } from './FileUpload';
 import { handlerErrorDB } from './mongodb/error';
@@ -352,9 +352,11 @@ export class CampService {
     try {
       const normalized = this.normalizeForm(data);
       const posterTicket = (data.posterTicket ?? '').trim();
+      const usedTickets = new Set<string>();
       let posterUrl = normalized.posterUrl;
 
       if (posterTicket) {
+        usedTickets.add(posterTicket);
         const uploadService = new FileUploadService();
         cloud = new Cloud();
         const posterUpload = await uploadService.promoteUpload({
@@ -374,10 +376,44 @@ export class CampService {
         posterUrl = posterUpload.data.url;
       }
 
+      const gallery = [...normalized.gallery];
+      const inputGallery = Array.isArray(data.gallery) ? data.gallery : [];
+
+      for (const item of inputGallery) {
+        const ticket = (item?.ticket ?? '').trim();
+
+        if (!ticket) {
+          continue;
+        }
+        if (usedTickets.has(ticket)) {
+          throw new ErrorCustom('Один upload-ticket передан для нескольких изображений.', 400);
+        }
+        usedTickets.add(ticket);
+
+        const uploadService = new FileUploadService();
+        cloud ??= new Cloud();
+        const galleryUpload = await uploadService.promoteUpload({
+          ticket,
+          userId: authorId,
+          uploadKind: 'image',
+          entity: 'camp',
+          mode: 'create',
+        });
+
+        if (!galleryUpload.ok || !galleryUpload.data) {
+          throw new ErrorCustom(galleryUpload.message, 400);
+        }
+
+        promotedKeys.push(galleryUpload.data.finalKey);
+        temporaryKeys.push(galleryUpload.data.tempKey);
+        gallery.push(galleryUpload.data.url);
+      }
+
       const urlSlug = await this.generateUniqueUrlSlug(normalized.name);
       const campDB = await CampModel.create({
         ...normalized,
         posterUrl,
+        gallery,
         urlSlug,
         organizer: organizerId,
         author: authorId,
@@ -437,9 +473,11 @@ export class CampService {
 
       const normalized = this.normalizeForm(data);
       const posterTicket = (data.posterTicket ?? '').trim();
+      const usedTickets = new Set<string>();
       let posterUrl = normalized.posterUrl;
 
       if (posterTicket) {
+        usedTickets.add(posterTicket);
         const uploadService = new FileUploadService();
         cloud = new Cloud();
         const posterUpload = await uploadService.promoteUpload({
@@ -460,12 +498,47 @@ export class CampService {
         posterUrl = posterUpload.data.url;
       }
 
+      const gallery = [...normalized.gallery];
+      const inputGallery = Array.isArray(data.gallery) ? data.gallery : [];
+
+      for (const item of inputGallery) {
+        const ticket = (item?.ticket ?? '').trim();
+
+        if (!ticket) {
+          continue;
+        }
+        if (usedTickets.has(ticket)) {
+          throw new ErrorCustom('Один upload-ticket передан для нескольких изображений.', 400);
+        }
+        usedTickets.add(ticket);
+
+        const uploadService = new FileUploadService();
+        cloud ??= new Cloud();
+        const galleryUpload = await uploadService.promoteUpload({
+          ticket,
+          userId,
+          uploadKind: 'image',
+          entity: 'camp',
+          mode: 'edit',
+          scopeId: urlSlug,
+        });
+
+        if (!galleryUpload.ok || !galleryUpload.data) {
+          throw new ErrorCustom(galleryUpload.message, 400);
+        }
+
+        promotedKeys.push(galleryUpload.data.finalKey);
+        temporaryKeys.push(galleryUpload.data.tempKey);
+        gallery.push(galleryUpload.data.url);
+      }
+
       const updatedCamp = await CampModel.findOneAndUpdate(
         { _id: campDB._id },
         {
           $set: {
             ...normalized,
             posterUrl,
+            gallery,
             publishedAt:
               normalized.status === 'published'
                 ? campDB.publishedAt ?? new Date()
@@ -484,18 +557,26 @@ export class CampService {
         await Promise.all(temporaryKeys.map((prefix) => cloud!.deleteFile({ prefix })));
       }
 
-      const campPosterPrefix = getFileFinalPrefix('image', 'camp');
-      if (
-        posterTicket &&
-        campDB.posterUrl &&
-        campDB.posterUrl !== posterUrl &&
-        campPosterPrefix &&
-        campDB.posterUrl.includes(campPosterPrefix) &&
-        cloud
-      ) {
-        await cloud.deleteFile({
-          prefix: campDB.posterUrl.replace(fileNameFormUrl, '$1'),
-        });
+      const campImagePrefix = getFileFinalPrefix('image', 'camp');
+      if (campImagePrefix) {
+        const finalGallery = new Set(gallery);
+        const obsoleteUrls = [
+          ...(posterTicket && campDB.posterUrl && campDB.posterUrl !== posterUrl
+            ? [campDB.posterUrl]
+            : []),
+          ...campDB.gallery.filter(
+            (url) => !finalGallery.has(url) && url.includes(campImagePrefix)
+          ),
+        ].filter((url) => url.includes(campImagePrefix));
+
+        if (obsoleteUrls.length > 0) {
+          cloud ??= new Cloud();
+          await Promise.all(
+            obsoleteUrls.map((url) =>
+              cloud!.deleteFile({ prefix: url.replace(fileNameFormUrl, '$1') })
+            )
+          );
+        }
       }
 
       return {
@@ -555,6 +636,48 @@ export class CampService {
       );
       const usedOriginalDays = new Set<number>();
       const usedTickets = new Set<string>();
+      const oldImageUrls = new Set<string>();
+
+      for (const day of campDB.program) {
+        for (const city of day.cityInfo) {
+          city.photos.forEach((photo) => oldImageUrls.add(photo));
+          city.attractions.forEach((attraction) => {
+            if (attraction.imageUrl) {
+              oldImageUrls.add(attraction.imageUrl);
+            }
+          });
+        }
+        day.overnight?.options.forEach((option) => {
+          option.photos.forEach((photo) => oldImageUrls.add(photo));
+        });
+      }
+
+      const promoteImage = async (ticket: string, label: string): Promise<string> => {
+        if (usedTickets.has(ticket)) {
+          throw new ErrorCustom(`${label}: upload-ticket уже используется.`, 400);
+        }
+        usedTickets.add(ticket);
+        uploadService ??= new FileUploadService();
+        cloud ??= new Cloud();
+
+        const upload = await uploadService.promoteUpload({
+          ticket,
+          userId,
+          uploadKind: 'image',
+          entity: 'camp',
+          mode: 'edit',
+          scopeId: urlSlug,
+        });
+
+        if (!upload.ok || !upload.data) {
+          throw new ErrorCustom(`${label}: ${upload.message}`, 400);
+        }
+
+        promotedKeys.push(upload.data.finalKey);
+        temporaryKeys.push(upload.data.tempKey);
+        return upload.data.url;
+      };
+
       const startDateKey = campDB.startDate.toISOString().slice(0, 10);
       const endDateKey = campDB.endDate.toISOString().slice(0, 10);
       const nextProgram: TCampProgramDay[] = [];
@@ -709,7 +832,9 @@ export class CampService {
         const inputCities: TCampCityInfoForm[] = Array.isArray(day.cityInfo)
           ? day.cityInfo
           : [];
-        const nextCityInfo: TCampCityInfo[] = inputCities.map((city, cityIndex) => {
+        const nextCityInfo: TCampCityInfo[] = [];
+
+        for (const [cityIndex, city] of inputCities.entries()) {
           const cityLabel = `День ${index + 1}, город ${cityIndex + 1}`;
           const name = validateText(city.name ?? '', `Название ${cityLabel.toLowerCase()}`, 1, 160);
           const description = (city.description ?? '').trim();
@@ -724,7 +849,9 @@ export class CampService {
           const inputAttractions: TCampAttractionForm[] = Array.isArray(city.attractions)
             ? city.attractions
             : [];
-          const attractions = inputAttractions.map((attraction, attractionIndex) => {
+          const attractions: TCampCityInfo['attractions'] = [];
+
+          for (const [attractionIndex, attraction] of inputAttractions.entries()) {
             const attractionLabel = `${cityLabel.toLowerCase()}, достопримечательность ${attractionIndex + 1}`;
             const attractionTitle = validateText(
               attraction.title ?? '',
@@ -741,22 +868,46 @@ export class CampService {
               );
             }
 
-            return {
+            let imageUrl = (attraction.imageUrl ?? '').trim() || null;
+            const imageTicket = (attraction.imageTicket ?? '').trim();
+
+            if (imageTicket) {
+              imageUrl = await promoteImage(
+                imageTicket,
+                `${attractionLabel}, изображение`
+              );
+            }
+
+            attractions.push({
               title: attractionTitle,
               description: attractionDescription,
-              imageUrl: (attraction.imageUrl ?? '').trim() || null,
+              imageUrl,
               url: (attraction.url ?? '').trim() || null,
-            };
-          });
+            });
+          }
 
-          return {
+          const existingCity = existingCitiesByName.get(name);
+          const cityData = parseCityData(city.cityData) ?? existingCity?.cityData ?? null;
+
+          if (!cityData) {
+            throw new ErrorCustom(`${cityLabel}: выберите город из списка.`, 400);
+          }
+
+          let cityPhoto = (city.photoUrl ?? '').trim() || existingCity?.photos[0] || null;
+          const cityPhotoTicket = (city.photoTicket ?? '').trim();
+
+          if (cityPhotoTicket) {
+            cityPhoto = await promoteImage(cityPhotoTicket, `${cityLabel}, фото города`);
+          }
+
+          nextCityInfo.push({
             name,
-            cityData: existingCitiesByName.get(name)?.cityData ?? null,
+            cityData,
             description,
             attractions,
-            photos: splitLines(city.photos ?? ''),
-          };
-        });
+            photos: cityPhoto ? [cityPhoto] : [],
+          });
+        }
 
         const inputOvernight: TCampOvernightForm | null = day.overnight ?? null;
         let nextOvernight: TCampOvernight | null = null;
@@ -781,7 +932,9 @@ export class CampService {
           const inputOptions = Array.isArray(inputOvernight.options)
             ? inputOvernight.options
             : [];
-          const options = inputOptions.map((option, optionIndex) => {
+          const options: TCampOvernightOption[] = [];
+
+          for (const [optionIndex, option] of inputOptions.entries()) {
             const optionLabel = `День ${index + 1}, ночёвка ${optionIndex + 1}`;
             const originalId = (option.originalId ?? '').trim();
             let oldOption: TCampOvernightOption | undefined;
@@ -824,13 +977,29 @@ export class CampService {
               );
             }
 
-            return {
+            const parsedLocationData = parseTrailLocationData(option.locationData);
+            const locationData =
+              parsedLocationData === undefined
+                ? oldOption?.locationData ?? null
+                : parsedLocationData;
+            let optionPhoto =
+              (option.photoUrl ?? '').trim() || oldOption?.photos[0] || null;
+            const optionPhotoTicket = (option.photoTicket ?? '').trim();
+
+            if (optionPhotoTicket) {
+              optionPhoto = await promoteImage(
+                optionPhotoTicket,
+                `${optionLabel}, фотография`
+              );
+            }
+
+            options.push({
               _id: oldOption?._id ?? new Types.ObjectId(),
               type,
               title,
               description,
               address: (option.address ?? '').trim(),
-              locationData: oldOption?.locationData ?? null,
+              locationData,
               website: (option.website ?? '').trim() || null,
               phone: (option.phone ?? '').trim() || null,
               bookingUrl: (option.bookingUrl ?? '').trim() || null,
@@ -838,11 +1007,11 @@ export class CampService {
                 option.price ?? '',
                 `Стоимость ${optionLabel.toLowerCase()}`
               ),
-              photos: splitLines(option.photos ?? ''),
+              photos: optionPhoto ? [optionPhoto] : [],
               amenities: splitTags(option.amenities ?? ''),
               isRecommended: Boolean(option.isRecommended),
-            };
-          });
+            });
+          }
 
           nextOvernight = { description: overnightDescription, options };
         }
@@ -887,16 +1056,50 @@ export class CampService {
         );
       }
 
+      const campImagePrefix = getFileFinalPrefix('image', 'camp');
+      if (campImagePrefix) {
+        const currentImageUrls = new Set<string>();
+
+        for (const day of nextProgram) {
+          for (const city of day.cityInfo) {
+            city.photos.forEach((photo) => currentImageUrls.add(photo));
+            city.attractions.forEach((attraction) => {
+              if (attraction.imageUrl) {
+                currentImageUrls.add(attraction.imageUrl);
+              }
+            });
+          }
+          day.overnight?.options.forEach((option) => {
+            option.photos.forEach((photo) => currentImageUrls.add(photo));
+          });
+        }
+
+        const obsoleteUrls = [...oldImageUrls].filter(
+          (url) => !currentImageUrls.has(url) && url.includes(campImagePrefix)
+        );
+
+        if (obsoleteUrls.length > 0) {
+          cloud ??= new Cloud();
+          await Promise.all(
+            obsoleteUrls.map((url) =>
+              cloud!.deleteFile({ prefix: url.replace(fileNameFormUrl, '$1') })
+            )
+          );
+        }
+      }
+
       return {
         data: nextProgram.map(dtoCampProgramDayForEdit),
         ok: true,
         message: 'Программа дней сохранена.',
       };
     } catch (error) {
-      if (promotedKeys.length > 0) {
+      if (promotedKeys.length > 0 || temporaryKeys.length > 0) {
         const cleanupCloud = cloud ?? new Cloud();
         await Promise.all(
-          promotedKeys.map((prefix) => cleanupCloud.deleteFile({ prefix }))
+          [...promotedKeys, ...temporaryKeys].map((prefix) =>
+            cleanupCloud.deleteFile({ prefix })
+          )
         );
       }
       this.errorLogger(error);
@@ -1195,7 +1398,9 @@ export class CampService {
       bikeType: data.bikeType,
       difficultyLevel,
       posterUrl: data.posterUrl.trim() || null,
-      gallery: splitLines(data.gallery),
+      gallery: (Array.isArray(data.gallery) ? data.gallery : [])
+        .filter((item) => item && !item.ticket && item.url.trim())
+        .map((item) => item.url.trim()),
       tags: splitTags(data.tags),
     };
   }

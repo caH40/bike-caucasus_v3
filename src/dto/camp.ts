@@ -45,12 +45,15 @@ export function dtoCampProgramDayForEdit(
 export function dtoCampCityInfoForEdit(city: TCampCityInfo): TCampCityInfoForm {
   return {
     name: city.name,
+    cityData: city.cityData ?? null,
     description: city.description,
-    photos: city.photos.join('\n'),
+    photoUrl: city.photos[0] ?? '',
+    photoTicket: '',
     attractions: city.attractions.map((attraction) => ({
       title: attraction.title,
       description: attraction.description,
       imageUrl: attraction.imageUrl ?? '',
+      imageTicket: '',
       url: attraction.url ?? '',
     })),
   };
@@ -72,7 +75,9 @@ export function dtoCampOvernightForEdit(overnight: TCampOvernight): TCampOvernig
       phone: option.phone ?? '',
       bookingUrl: option.bookingUrl ?? '',
       price: option.price?.toString() ?? '',
-      photos: option.photos.join('\n'),
+      photoUrl: option.photos[0] ?? '',
+      photoTicket: '',
+      locationData: option.locationData ?? null,
       amenities: option.amenities.join(', '),
       isRecommended: option.isRecommended,
     })),
@@ -139,7 +144,11 @@ export function dtoCampForEdit(camp: TCamp): TDtoCampForEdit {
     difficultyLevel: camp.difficultyLevel,
     posterUrl: camp.posterUrl ?? '',
     posterTicket: '',
-    gallery: camp.gallery.join('\n'),
+    gallery: camp.gallery.map((url, index) => ({
+      id: `gallery-${index}`,
+      url,
+      ticket: '',
+    })),
     tags: camp.tags.join(', '),
     programDays: camp.program.length,
     program: camp.program.map(dtoCampProgramDayForEdit),
