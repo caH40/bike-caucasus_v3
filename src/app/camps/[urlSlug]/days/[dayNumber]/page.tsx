@@ -7,11 +7,11 @@ import Link from '@/components/RouteLoading/NavigationLink';
 import CampDayDetails from '@/components/CampDayDetails/CampDayDetails';
 import CampProgram from '@/components/CampProgram/CampProgram';
 import { RECOMMENDATION_TAGS } from '@/constants/recommendations';
+import { getCampDayImageUrl, toCampProgramDayView } from '@/libs/utils/camps';
 import {
-  toCampProgramDaySummary,
-  toCampProgramDayView,
-} from '@/libs/utils/camps';
-import { getCampTrackStats } from '@/libs/utils/camp-track';
+  getCampTrackStats,
+  toCampProgramDaySummaryWithStats,
+} from '@/libs/utils/camp-track';
 import styles from './CampDayPage.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -68,16 +68,14 @@ export default async function CampDayPage({ params }: Props) {
 
   const { camp, day } = found;
   const view = toCampProgramDayView(day);
-  const program = camp.program.map(toCampProgramDaySummary);
+  const program = await Promise.all(
+    camp.program.map(toCampProgramDaySummaryWithStats)
+  );
   const trackStats = await Promise.all(
     view.tracks.map((track) => getCampTrackStats(track.trackGPX))
   );
-  const attractionImage = view.cityInfo
-    .flatMap((city) => city.attractions)
-    .find((attraction) => attraction.imageUrl)?.imageUrl;
   const headerImage =
-    attractionImage ??
-    view.cityInfo.flatMap((city) => city.photos).find((photo) => photo) ??
+    getCampDayImageUrl(day) ??
     camp.posterUrl ??
     '/images/og/main.jpg';
 
@@ -97,7 +95,7 @@ export default async function CampDayPage({ params }: Props) {
             src={headerImage}
             alt={
               view.cityInfo.length > 0
-                ? `${view.cityInfo[0].name} — достопримечательность`
+                ? `${view.cityInfo[0].name} — день сбора`
                 : camp.name
             }
             fill

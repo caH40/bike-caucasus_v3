@@ -34,6 +34,25 @@ export function getCampPlaceLabel(
   }
 }
 
+/**
+ * Возвращает основное изображение дня: фото города, затем фото достопримечательности.
+ */
+export function getCampDayImageUrl(day: TCampProgramDay): string | null {
+  const cityPhoto = day.cityInfo
+    .flatMap((city) => city.photos)
+    .find((photo) => Boolean(photo));
+
+  if (cityPhoto) {
+    return cityPhoto;
+  }
+
+  return (
+    day.cityInfo
+      .flatMap((city) => city.attractions)
+      .find((attraction) => Boolean(attraction.imageUrl))?.imageUrl ?? null
+  );
+}
+
 export type TCampDayState = 'upcoming' | 'today' | 'completed';
 
 function getLocalDayStart(date: Date): number {
@@ -95,6 +114,7 @@ export function toCampProgramDaySummary(
     dateLabel: formatCampDayDate(day.date),
     title: day.title,
     cityName: day.cityInfo.map((city) => city.name).join(', ') || null,
+    image: getCampDayImageUrl(day),
     distance: day.distance,
     ascent: day.ascent,
     distanceManual: day.distanceManual ?? true,

@@ -5,11 +5,32 @@
 }
 
 .day {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
   padding: 1.1rem 1.2rem;
   border-left: 3px solid var(--color-orange);
   border-radius: 0.75rem;
   background-color: var(--white-12);
   box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.2);
+}
+
+.dayImageWrap {
+  position: relative;
+  align-self: stretch;
+  min-height: 140px;
+  overflow: hidden;
+  border-radius: 0.55rem;
+  background-color: rgba(0, 0, 0, 0.25);
+}
+
+.dayImage {
+  object-fit: cover;
+}
+
+.dayContent {
+  min-width: 0;
 }
 
 .dayToday {
@@ -186,5 +207,16 @@
 @media (max-width: 480px) {
   .day {
     padding: 0.8rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .day {
+    grid-template-columns: 1fr;
+  }
+
+  .dayImageWrap {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
   }
 }

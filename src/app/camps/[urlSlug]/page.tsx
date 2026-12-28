@@ -19,7 +19,8 @@ import { getNavLinksCampPopup } from '@/constants/navigation';
 import { RECOMMENDATION_TAGS } from '@/constants/recommendations';
 import { bikeTypesMap } from '@/constants/trail';
 import { formatDateInterval, getFullDaysFromDates } from '@/libs/utils/calendar';
-import { getCampPlaceLabel, toCampProgramDaySummary } from '@/libs/utils/camps';
+import { getCampPlaceLabel } from '@/libs/utils/camps';
+import { toCampProgramDaySummaryWithStats } from '@/libs/utils/camp-track';
 import { declineDays } from '@/libs/utils/decline';
 import { blurBase64 } from '@/libs/image';
 import styles from './CampPage.module.css';
@@ -87,7 +88,9 @@ export default async function CampPage({ params }: Props) {
         endDate: camp.registrationDeadline,
       })
     : 'до старта';
-  const program = camp.program.map(toCampProgramDaySummary);
+  const program = await Promise.all(
+    camp.program.map(toCampProgramDaySummaryWithStats)
+  );
 
   return (
     <article className={styles.page}>
@@ -213,7 +216,11 @@ export default async function CampPage({ params }: Props) {
 
           <section id="program">
             <TitleAndLine hSize={2} title="Программа по дням" />
-            <CampProgram program={program} campUrlSlug={camp.urlSlug} />
+            <CampProgram
+              program={program}
+              campUrlSlug={camp.urlSlug}
+              fallbackImageUrl={camp.posterUrl ?? '/images/og/main.jpg'}
+            />
           </section>
 
           {camp.legalDocuments.length > 0 && (

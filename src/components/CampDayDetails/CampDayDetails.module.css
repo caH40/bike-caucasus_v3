@@ -65,10 +65,7 @@
 }
 
 .cityBlock {
-  display: grid;
-  grid-template-columns: 230px minmax(0, 1fr);
-  gap: 1rem;
-  align-items: start;
+  display: block;
 }
 
 .cityList {
@@ -80,18 +77,6 @@
 .cityBlock + .cityBlock {
   padding-top: 1.2rem;
   border-top: 1px solid var(--white-20);
-}
-
-.cityPhoto {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: 0.5rem;
-}
-
-.cityImage {
-  object-fit: cover;
 }
 
 .cityTitle {
@@ -217,14 +202,4 @@
   color: var(--color-orange);
   font-size: 0.78rem;
   text-decoration: underline;
-}
-
-@media (max-width: 760px) {
-  .cityBlock {
-    grid-template-columns: 1fr;
-  }
-
-  .cityPhoto {
-    max-width: 100%;
-  }
 }

@@ -177,7 +177,7 @@ const attraction = (
   title,
   description,
   imageUrl,
-  url: null,
+  locationData: null,
 });
 
 const kislovodskCityInfo: TCampCityInfo = {

@@ -42,6 +42,7 @@ export type TCampProgramDaySummary = {
   dateLabel: string;
   title: string;
   cityName: string | null;
+  image: string | null;
   distance: number | null;
   ascent: number | null;
   distanceManual: boolean;

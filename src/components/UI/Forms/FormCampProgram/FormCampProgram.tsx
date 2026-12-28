@@ -78,7 +78,7 @@ const EMPTY_ATTRACTION = {
   description: '',
   imageUrl: '',
   imageTicket: '',
-  url: '',
+  locationData: null,
 };
 
 const EMPTY_OVERNIGHT_OPTION = {
@@ -159,6 +159,24 @@ function CityInfoEditor({
     mode: 'edit',
     scopeId: urlSlug,
   });
+  const [mapPickerTarget, setMapPickerTarget] = useState<{
+    cityIndex: number;
+    attractionIndex: number;
+  } | null>(null);
+  const closeAttractionMapPicker = useCallback(() => setMapPickerTarget(null), []);
+  const mapPickerAttraction = mapPickerTarget
+    ? cities[mapPickerTarget.cityIndex]?.attractions[mapPickerTarget.attractionIndex] ?? null
+    : null;
+  const mapPickerLocation = mapPickerAttraction?.locationData ?? null;
+  const mapPickerCity =
+    mapPickerLocation?.city ??
+    (mapPickerTarget ? cities[mapPickerTarget.cityIndex]?.cityData ?? null : null);
+  const mapPickerPoint = mapPickerLocation?.point ?? null;
+  const mapPickerCenter: TGeoPoint =
+    mapPickerPoint ??
+    (mapPickerCity ? { lat: mapPickerCity.lat, lon: mapPickerCity.lon } : null) ??
+    defaultTrailMapCenter;
+  const mapPickerZoom = mapPickerPoint ? 15 : mapPickerCity ? 12 : 8;
 
   const setCities = (next: TCampCityInfoForm[]) => {
     setValue(`program.${dayIndex}.cityInfo`, next, {
@@ -233,8 +251,20 @@ function CityInfoEditor({
     );
   };
 
+  const handleAttractionMapPointSelect = (point: TGeoPoint, city: TCityData) => {
+    if (!mapPickerTarget) {
+      return;
+    }
+
+    updateAttraction(mapPickerTarget.cityIndex, mapPickerTarget.attractionIndex, {
+      locationData: { city, point },
+    });
+    setMapPickerTarget(null);
+  };
+
   return (
-    <details className={styles.subsection}>
+    <>
+      <details className={styles.subsection}>
       <summary className={styles.subsectionSummary}>
         Город и достопримечательности · {cities.length}
       </summary>
@@ -372,13 +402,26 @@ function CityInfoEditor({
                                 />
                               </div>
 
-                              <BoxInput
-                                id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-url`}
-                                label="Ссылка на страницу"
-                                type="text"
-                                autoComplete="off"
-                                register={register(`${attractionPath}.url`)}
-                              />
+                              <div className={styles.field}>
+                                <label
+                                  htmlFor={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-map`}
+                                >
+                                  Точка на карте
+                                </label>
+                                <button
+                                  type="button"
+                                  id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-map`}
+                                  className={styles.mapButton}
+                                  onClick={() =>
+                                    setMapPickerTarget({ cityIndex, attractionIndex })
+                                  }
+                                >
+                                  {attraction.locationData?.point
+                                    ? `${attraction.locationData.point.lat.toFixed(4)}, ${attraction.locationData.point.lon.toFixed(4)}`
+                                    : attraction.locationData?.city?.locality ??
+                                      'Выбрать на карте'}
+                                </button>
+                              </div>
 
                               <div className={styles.fieldFull}>
                                 <BoxTextarea
@@ -405,7 +448,22 @@ function CityInfoEditor({
       <button type="button" className={styles.addTrackButton} onClick={addCity}>
         Добавить город
       </button>
-    </details>
+      </details>
+
+      {mapPickerAttraction && (
+        <LocationMapPicker
+          title={`Точка достопримечательности: ${
+            mapPickerAttraction.title.trim() || 'без названия'
+          }`}
+          center={mapPickerCenter}
+          zoom={mapPickerZoom}
+          initialPoint={mapPickerPoint}
+          initialCity={mapPickerCity}
+          onClose={closeAttractionMapPicker}
+          onSelect={handleAttractionMapPointSelect}
+        />
+      )}
+    </>
   );
 }
 

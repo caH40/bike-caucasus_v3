@@ -31,7 +31,7 @@ const campAttractionSchema = new Schema<TCampAttraction>(
     title: { type: String, required: true, trim: true },
     description: { type: String, default: '' },
     imageUrl: { type: String, default: null },
-    url: { type: String, default: null },
+    locationData: { type: TrailLocationDataSchema, default: null },
   },
   { _id: false }
 );

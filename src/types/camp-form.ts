@@ -61,7 +61,7 @@ export type TCampAttractionForm = {
   description: string;
   imageUrl: string;
   imageTicket: string;
-  url: string;
+  locationData: TTrailLocationData | null;
 };
 
 export type TCampCityInfoForm = {

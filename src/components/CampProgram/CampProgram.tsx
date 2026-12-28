@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useSyncExternalStore } from 'react';
 import cn from 'classnames/bind';
 
@@ -34,6 +35,7 @@ type Props = {
   campUrlSlug: string;
   variant?: 'main' | 'aside';
   activeDayNumber?: number;
+  fallbackImageUrl?: string;
 };
 
 /**
@@ -44,6 +46,7 @@ export default function CampProgram({
   campUrlSlug,
   variant = 'main',
   activeDayNumber,
+  fallbackImageUrl = '/images/og/main.jpg',
 }: Props) {
   const nowTimestamp = useSyncExternalStore<number | null>(
     subscribeToDayChange,
@@ -99,12 +102,6 @@ export default function CampProgram({
     <div className={styles.list}>
       {orderedDays.map((day) => {
         const state = now ? getCampDayState(day.dateISO, now) : null;
-        const tracksWithStats = day.tracks.filter(
-          (track) => track.distance !== null || track.ascent !== null
-        );
-        const hasManualStats = day.distanceManual || day.ascentManual;
-        const showTrackVariants =
-          !hasManualStats && day.tracks.length > 1 && tracksWithStats.length > 0;
 
         return (
           <article
@@ -114,6 +111,17 @@ export default function CampProgram({
               dayCompleted: state === 'completed',
             })}
           >
+            <div className={styles.dayImageWrap}>
+              <Image
+                src={day.image ?? fallbackImageUrl}
+                alt={`День ${day.dayNumber}: ${day.title}`}
+                fill
+                sizes="(max-width: 640px) 100vw, 200px"
+                className={styles.dayImage}
+              />
+            </div>
+
+            <div className={styles.dayContent}>
             <div className={styles.dayHeader}>
               <div className={styles.dayMeta}>
                 <span className={styles.dayNumber}>День {day.dayNumber}</span>
@@ -133,8 +141,8 @@ export default function CampProgram({
 
             <div className={styles.daySummary}>
               {day.cityName && <span>{day.cityName}</span>}
-              {showTrackVariants ? (
-                tracksWithStats.map((track, index) => (
+              {day.tracks.length > 1 ? (
+                day.tracks.map((track, index) => (
                   <span key={`${track.title}-${index}`}>
                     <strong className={styles.trackSummaryTitle}>{track.title}</strong>
                     {track.distance !== null && ` — ${track.distance} км`}
@@ -156,6 +164,7 @@ export default function CampProgram({
               >
                 Подробнее о дне <span aria-hidden="true">→</span>
               </Link>
+            </div>
             </div>
           </article>
         );

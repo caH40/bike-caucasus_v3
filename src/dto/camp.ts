@@ -57,7 +57,7 @@ export function dtoCampCityInfoForEdit(city: TCampCityInfo): TCampCityInfoForm {
       description: attraction.description,
       imageUrl: attraction.imageUrl ?? '',
       imageTicket: '',
-      url: attraction.url ?? '',
+      locationData: attraction.locationData ?? null,
     })),
   };
 }

@@ -2,6 +2,7 @@ import Image from 'next/image';
 import dynamic from 'next/dynamic';
 
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
+import CampAttractionMap from '@/components/CampAttractionMap/CampAttractionMap';
 import CampContacts from '@/components/CampContacts/CampContacts';
 import { CAMP_OVERNIGHT_OPTION_LABELS } from '@/constants/camps';
 import type {
@@ -105,18 +106,6 @@ export default function CampDayDetails({
           <div className={styles.cityList}>
             {day.cityInfo.map((city, index) => (
               <div key={`${city.name}-${index}`} className={styles.cityBlock}>
-                {city.photos[0] && (
-                  <div className={styles.cityPhoto}>
-                    <Image
-                      src={city.photos[0]}
-                      alt={`${city.name} — фото города`}
-                      fill
-                      sizes="(max-width: 760px) 100vw, 260px"
-                      className={styles.cityImage}
-                    />
-                  </div>
-                )}
-
                 <div className={styles.cityContent}>
                   <h3 className={styles.cityTitle}>{city.name}</h3>
                   <p className={styles.cityDescription}>{city.description}</p>
@@ -125,7 +114,15 @@ export default function CampDayDetails({
                     <ul className={styles.attractions}>
                       {city.attractions.map((attraction) => (
                         <li key={attraction.title} className={styles.attraction}>
-                          <strong>{attraction.title}</strong> — {attraction.description}
+                          <p className={styles.attractionText}>
+                            <strong>{attraction.title}</strong> — {attraction.description}
+                          </p>
+                          {attraction.locationData?.point && (
+                            <CampAttractionMap
+                              point={attraction.locationData.point}
+                              title={attraction.title}
+                            />
+                          )}
                         </li>
                       ))}
                     </ul>

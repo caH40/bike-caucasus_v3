@@ -914,7 +914,7 @@ export class CampService {
               title: attractionTitle,
               description: attractionDescription,
               imageUrl,
-              url: (attraction.url ?? '').trim() || null,
+              locationData: parseTrailLocationData(attraction.locationData) ?? null,
             });
           }
 

@@ -163,44 +163,44 @@ export default function CampContacts({ organizer, trainers, transfers }: Props) 
           <span className={styles.contactButtonTitle}>Организатор</span>
           <span className={styles.contactButtonSummary}>{organizer.name}</span>
         </button>
-        <button
-          type="button"
-          className={styles.contactButton}
-          aria-haspopup="dialog"
-          onClick={() => setActiveModal('trainers')}
-        >
-          <span className={styles.contactButtonTitleRow}>
-            <span className={styles.contactButtonTitleGroup}>
-              <ButtonLogo src={trainers[0]?.image ?? null} />
-              <span className={styles.contactButtonTitle}>Тренеры</span>
-            </span>
-            {trainers.length > 0 && (
+        {trainers.length > 0 && (
+          <button
+            type="button"
+            className={styles.contactButton}
+            aria-haspopup="dialog"
+            onClick={() => setActiveModal('trainers')}
+          >
+            <span className={styles.contactButtonTitleRow}>
+              <span className={styles.contactButtonTitleGroup}>
+                <ButtonLogo src={trainers[0]?.image ?? null} />
+                <span className={styles.contactButtonTitle}>Тренеры</span>
+              </span>
               <span className={styles.contactCount}>{trainers.length}</span>
-            )}
-          </span>
-          <span className={styles.contactButtonSummary}>
-            {getPeopleSummary(trainers)}
-          </span>
-        </button>
-        <button
-          type="button"
-          className={styles.contactButton}
-          aria-haspopup="dialog"
-          onClick={() => setActiveModal('transfers')}
-        >
-          <span className={styles.contactButtonTitleRow}>
-            <span className={styles.contactButtonTitleGroup}>
-              <ButtonLogo src={transfers[0]?.image ?? null} />
-              <span className={styles.contactButtonTitle}>Трансфер</span>
             </span>
-            {transfers.length > 0 && (
+            <span className={styles.contactButtonSummary}>
+              {getPeopleSummary(trainers)}
+            </span>
+          </button>
+        )}
+        {transfers.length > 0 && (
+          <button
+            type="button"
+            className={styles.contactButton}
+            aria-haspopup="dialog"
+            onClick={() => setActiveModal('transfers')}
+          >
+            <span className={styles.contactButtonTitleRow}>
+              <span className={styles.contactButtonTitleGroup}>
+                <ButtonLogo src={transfers[0]?.image ?? null} />
+                <span className={styles.contactButtonTitle}>Трансфер</span>
+              </span>
               <span className={styles.contactCount}>{transfers.length}</span>
-            )}
-          </span>
-          <span className={styles.contactButtonSummary}>
-            {getPeopleSummary(transfers)}
-          </span>
-        </button>
+            </span>
+            <span className={styles.contactButtonSummary}>
+              {getPeopleSummary(transfers)}
+            </span>
+          </button>
+        )}
       </div>
 
       <dialog
