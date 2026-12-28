@@ -105,7 +105,7 @@ export function dtoCampLegalDocumentForEdit(
 }
 
 /**
- * Преобразует трек дня в данные для формы.
+ * Преобразует заезд дня в данные для формы.
  */
 export function dtoCampTrackForEdit(track: TCampTrack): TCampTrackForm {
   return {

@@ -553,7 +553,7 @@ const overnight = (
 
 const defaultCampTrack = (dayNumber: number): TCampTrack => ({
   _id: objectId(9000 + dayNumber),
-  title: 'Основной трек',
+  title: 'Основной заезд',
   description: '',
   trackGPX: '/mock/tracks/course-382108862.gpx',
 });
@@ -562,7 +562,7 @@ const hardLightCampTracks = (idStart: number): TCampTrack[] => [
   {
     _id: objectId(idStart),
     title: 'Хард',
-    description: 'Полный горный круг по треку «Марафон Бермамыт 2025».',
+    description: 'Полный горный круг по заезду «Марафон Бермамыт 2025».',
     trackGPX: '/mock/tracks/course-382108862.gpx',
   },
   {

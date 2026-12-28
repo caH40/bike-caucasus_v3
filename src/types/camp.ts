@@ -88,7 +88,7 @@ export type TCampProgramDay = {
   distanceManual: boolean;
   ascentManual: boolean;
   trail: Types.ObjectId | null;
-  /** Устаревшее поле одиночного трека. Для новых данных используется tracks. */
+  /** Устаревшее поле одиночного заезда. Для новых данных используется tracks. */
   trackGPX: string | null;
   tracks: TCampTrack[];
   overnight: TCampOvernight | null;

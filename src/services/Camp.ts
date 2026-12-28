@@ -754,7 +754,7 @@ export class CampService {
         const inputTracks: TCampTrackForm[] = Array.isArray(day.tracks) ? day.tracks : [];
 
         if (inputTracks.length > 20) {
-          throw new ErrorCustom(`${dayLabel}: в день можно добавить не более 20 треков.`, 400);
+          throw new ErrorCustom(`${dayLabel}: в день можно добавить не более 20 заездов.`, 400);
         }
 
         const oldTracksById = new Map(
@@ -765,20 +765,20 @@ export class CampService {
         let autoDayStats: { distance: number | null; ascent: number | null } | null = null;
 
         for (const [trackIndex, track] of inputTracks.entries()) {
-          const trackLabel = `${dayLabel.toLowerCase()}, трек ${trackIndex + 1}`;
+          const trackLabel = `${dayLabel.toLowerCase()}, заезд ${trackIndex + 1}`;
           const originalTrackId = (track.originalTrackId ?? '').trim();
           let existingTrack: TCampTrack | undefined;
 
           if (originalTrackId) {
             if (usedTrackIds.has(originalTrackId)) {
-              throw new ErrorCustom(`${trackLabel}: трек указан несколько раз.`, 400);
+              throw new ErrorCustom(`${trackLabel}: заезд указан несколько раз.`, 400);
             }
 
             existingTrack = oldTracksById.get(originalTrackId);
 
             if (!existingTrack) {
               throw new ErrorCustom(
-                `${trackLabel}: исходный трек не найден. Обновите страницу и повторите попытку.`,
+                `${trackLabel}: исходный заезд не найден. Обновите страницу и повторите попытку.`,
                 409
               );
             }
@@ -811,7 +811,7 @@ export class CampService {
 
           if (ticket) {
             if (usedTickets.has(ticket)) {
-              throw new ErrorCustom('Один upload-ticket передан для нескольких треков.', 400);
+              throw new ErrorCustom('Один upload-ticket передан для нескольких заездов.', 400);
             }
             usedTickets.add(ticket);
 

@@ -10,17 +10,6 @@
   line-height: 1.75;
 }
 
-.trackBox {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem 1rem;
-  align-items: center;
-  padding: 0.8rem 0.95rem;
-  border: 1px solid var(--white-20);
-  border-radius: 0.55rem;
-  background-color: var(--white-12);
-}
-
 .trackText {
   color: var(--main-color-muted);
   font-size: 0.9rem;

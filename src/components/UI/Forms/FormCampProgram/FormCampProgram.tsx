@@ -811,7 +811,7 @@ function OvernightEditor({
 }
 
 /**
- * Карточка одного дня программы с треками.
+ * Карточка одного дня программы с заездами.
  */
 function ProgramDayEditor({
   dayIndex,
@@ -889,9 +889,9 @@ function ProgramDayEditor({
       );
 
       if (hasPendingTrack || !trackGPX) {
-        toast.info('Значения из трека будут рассчитаны после сохранения.');
+        toast.info('Значения из заезда будут рассчитаны после сохранения.');
       } else if (!stats) {
-        toast.error('Не удалось рассчитать характеристики трека.');
+        toast.error('Не удалось рассчитать характеристики заезда.');
       } else {
         toast.success('Ручные значения сброшены.');
       }
@@ -1043,8 +1043,8 @@ function ProgramDayEditor({
         <div className={`${styles.fieldFull} ${styles.statsMeta}`}>
           <span>
             {hasManualStats
-              ? 'Ручные значения имеют приоритет над данными трека.'
-              : 'Дистанция и набор высоты берутся из первого трека с GPX.'}
+              ? 'Ручные значения имеют приоритет над данными заезда.'
+              : 'Дистанция и набор высоты берутся из первого заезда с GPX.'}
           </span>
           {hasManualStats && (
             <button
@@ -1061,13 +1061,13 @@ function ProgramDayEditor({
 
       <div className={styles.tracks}>
         <div className={styles.tracksHeader}>
-          <h4 className={styles.tracksTitle}>Треки дня</h4>
+          <h4 className={styles.tracksTitle}>Заезды дня</h4>
           <span className={styles.count}>Вариантов: {trackList.length}</span>
         </div>
 
         {trackList.length === 0 ? (
           <p className={styles.tracksEmpty}>
-            Треков пока нет. Можно добавить один или несколько вариантов.
+            Заездов пока нет. Можно добавить один или несколько вариантов.
           </p>
         ) : (
           <div className={styles.trackList}>
@@ -1081,13 +1081,13 @@ function ProgramDayEditor({
                   <input type="hidden" {...register(`${trackPath}.trackGPXTicket`)} />
 
                   <div className={styles.trackHeader}>
-                    <h5 className={styles.trackTitle}>Трек {trackIndex + 1}</h5>
+                    <h5 className={styles.trackTitle}>Заезд {trackIndex + 1}</h5>
                     <button
                       type="button"
                       className={styles.deleteButton}
                       onClick={() => removeTrack(trackIndex)}
                     >
-                      Удалить трек
+                      Удалить заезд
                     </button>
                   </div>
 
@@ -1099,7 +1099,7 @@ function ProgramDayEditor({
                       autoComplete="off"
                       placeholder="Например, Хард или Лайт"
                       register={register(`${trackPath}.title`, {
-                        required: 'Укажите название трека.',
+                        required: 'Укажите название заезда.',
                       })}
                       validationText={
                         errors.program?.[dayIndex]?.tracks?.[trackIndex]?.title?.message ??
@@ -1119,7 +1119,7 @@ function ProgramDayEditor({
                   </div>
 
                   <BlockUploadTrack
-                    title="GPX-трек"
+                    title="GPX-заезд"
                     ticket={track.trackGPXTicket || null}
                     setTicket={(ticket) =>
                       setValue(`${trackPath}.trackGPXTicket`, ticket ?? '', {
@@ -1142,7 +1142,7 @@ function ProgramDayEditor({
         )}
 
         <button type="button" className={styles.addTrackButton} onClick={addTrack}>
-          Добавить трек
+          Добавить заезд
         </button>
       </div>
 
@@ -1261,7 +1261,7 @@ export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
         <p className={styles.help}>
           Каждый день открывается в отдельной вкладке. Порядок вкладок определяет
           номера дней. Города, ночёвки и правовые данные уже существующих дней
-          сохраняются. В каждом дне можно добавить несколько треков и загрузить
+          сохраняются. В каждом дне можно добавить несколько заездов и загрузить
           для них GPX-файлы.
         </p>
 

@@ -36,7 +36,7 @@ function getMapUrl(option: TCampOvernightOptionView): string | null {
 }
 
 /**
- * Подробное описание дня сбора: описание, трек, город и варианты ночёвки.
+ * Подробное описание дня сбора: описание, заезд, город и варианты ночёвки.
  */
 export default function CampDayDetails({
   day,
@@ -59,7 +59,7 @@ export default function CampDayDetails({
       )}
 
       <section>
-        <TitleAndLine hSize={2} title={day.tracks.length > 1 ? 'Треки дня' : 'Трек дня'} />
+        <TitleAndLine hSize={2} title={day.tracks.length > 1 ? 'Заезды дня' : 'Заезд дня'} />
         {day.tracks.length > 0 ? (
           <div className={styles.trackVariants}>
             {day.tracks.map((track) => (
@@ -75,28 +75,23 @@ export default function CampDayDetails({
 
                 {track.trackGPX ? (
                   <>
-                    <div className={styles.trackBox}>
-                      <p className={styles.trackText}>
-                        GPX-трек для навигатора и планирования поездки.
-                      </p>
-                      <a href={track.trackGPX} download className={styles.trackLink}>
-                        Скачать GPX-трек
-                      </a>
-                    </div>
+                    <a href={track.trackGPX} download className={styles.trackLink}>
+                      Скачать GPX-заезд
+                    </a>
                     <div className={styles.trackMap}>
                       <MapWithElevation url={track.trackGPX} showStats />
                     </div>
                   </>
                 ) : (
                   <p className={styles.trackText}>
-                    GPX-трек этого варианта пока не опубликован.
+                    GPX-заезд этого варианта пока не опубликован.
                   </p>
                 )}
               </article>
             ))}
           </div>
         ) : (
-          <p className={styles.trackText}>Треки этого дня пока не опубликованы.</p>
+          <p className={styles.trackText}>Заезды этого дня пока не опубликованы.</p>
         )}
       </section>
 

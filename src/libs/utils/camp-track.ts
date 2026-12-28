@@ -6,7 +6,7 @@ import { parseGPXTrack } from './track-parse';
 import { getTrackStatsFromTrackData } from './track-data';
 
 /**
- * Получает рассчитанные показатели трека по его GPX-файлу.
+ * Получает рассчитанные показатели заезда по его GPX-файлу.
  */
 export async function getCampTrackStats(
   trackGPX: string | null
@@ -27,7 +27,7 @@ export async function getCampTrackStats(
 }
 
 /**
- * Переводит показатели GPX-трека в характеристики дня сбора.
+ * Переводит показатели GPX-заезда в характеристики дня сбора.
  */
 export function getCampDayStatsFromTrackStats(stats: TrackStats | null): {
   distance: number | null;
@@ -44,7 +44,7 @@ export function getCampDayStatsFromTrackStats(stats: TrackStats | null): {
 }
 
 /**
- * Готовит сводку дня для списка программы, подставляя характеристики треков,
+ * Готовит сводку дня для списка программы, подставляя характеристики заездов,
  * если они ещё не были сохранены.
  */
 export async function toCampProgramDaySummaryWithStats(

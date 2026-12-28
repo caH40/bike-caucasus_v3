@@ -143,7 +143,7 @@ export function toCampProgramDayView(day: TCampProgramDay): TCampProgramDayView 
         ? [
             {
               _id: `legacy-day-${day.dayNumber}`,
-              title: 'Основной трек',
+              title: 'Основной заезд',
               description: '',
               trackGPX: day.trackGPX,
             },

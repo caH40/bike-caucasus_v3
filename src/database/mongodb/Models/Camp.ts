@@ -131,7 +131,7 @@ const campManualTransferSchema = new Schema<TCampManualTransfer>({
 });
 
 /**
- * Один вариант трека дня: например, «Хард», «Лайт», «Мужчины» или «Женщины».
+ * Один вариант заезда дня: например, «Хард», «Лайт», «Мужчины» или «Женщины».
  */
 const campTrackSchema = new Schema<TCampTrack>({
   title: { type: String, required: true, trim: true },
@@ -156,7 +156,7 @@ const campProgramDaySchema = new Schema<TCampProgramDay>(
     distanceManual: { type: Boolean, default: true },
     ascentManual: { type: Boolean, default: true },
     trail: { type: Schema.Types.ObjectId, ref: 'Trail', default: null },
-    trackGPX: { type: String, default: null }, // URL GPX-трека в облаке.
+    trackGPX: { type: String, default: null }, // URL GPX-заезда в облаке.
     tracks: { type: [campTrackSchema], default: [] },
     overnight: { type: campOvernightSchema, default: null },
     cityInfo: { type: [campCityInfoSchema], default: [] },
