@@ -17,7 +17,9 @@ import {
   CAMP_OVERNIGHT_OPTION_LABELS,
   CAMP_OVERNIGHT_OPTION_TYPES,
 } from '@/constants/camps';
+import { lcSuffixCampModeration } from '@/constants/local-storage';
 import { useFileUpload } from '@/hooks/useFileUpload';
+import { useFormDraft } from '@/hooks/useFormDraft';
 import type {
   TCampCityInfoForm,
   TCampOvernightForm,
@@ -871,6 +873,10 @@ export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
     control,
     name: 'program',
   });
+  const { clearDraft } = useFormDraft({
+    key: `${lcSuffixCampModeration}edit-${urlSlug}-program`,
+    form: methods,
+  });
 
   const onSubmit = handleSubmit(async ({ program }) => {
     setIsBusy(true);
@@ -884,6 +890,7 @@ export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
       }
 
       reset({ program: response.data });
+      clearDraft();
       toast.success(response.message);
       router.refresh();
     } finally {

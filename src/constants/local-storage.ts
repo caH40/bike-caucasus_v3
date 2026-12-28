@@ -33,6 +33,11 @@ export const lcSuffixTrailsFilters = `${suffixSite}trails_filters-`;
 export const lcSuffixComment = `${suffixSite}comment-`;
 
 /**
+ * Суффикс для localStorage форм управления сборами.
+ */
+export const lcSuffixCampModeration = `${suffixSite}moderation_camp-`;
+
+/**
  * Переменная для хранения количество документов на странице
  * для пагинации для localStorage
  */

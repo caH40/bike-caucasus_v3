@@ -10,6 +10,8 @@ import {
   CAMP_LEGAL_DOCUMENT_LABELS,
   CAMP_LEGAL_DOCUMENT_TYPES,
 } from '@/constants/camps';
+import { lcSuffixCampModeration } from '@/constants/local-storage';
+import { useFormDraft } from '@/hooks/useFormDraft';
 import type { TCampLegalDocumentForm } from '@/types/camp-form';
 import styles from './FormCampLegalDocuments.module.css';
 
@@ -41,19 +43,24 @@ export default function FormCampLegalDocuments({
 }: Props) {
   const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
+  const methods = useForm<FormValues>({
+    defaultValues: { documents: initialDocuments },
+    mode: 'all',
+  });
   const {
     register,
     control,
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<FormValues>({
-    defaultValues: { documents: initialDocuments },
-    mode: 'all',
-  });
+  } = methods;
   const { fields, append, remove } = useFieldArray({
     control,
     name: 'documents',
+  });
+  const { clearDraft } = useFormDraft({
+    key: `${lcSuffixCampModeration}edit-${urlSlug}-legal-documents`,
+    form: methods,
   });
 
   const onSubmit = handleSubmit(async ({ documents }) => {
@@ -68,6 +75,7 @@ export default function FormCampLegalDocuments({
       }
 
       reset({ documents: response.data });
+      clearDraft();
       toast.success(response.message);
       router.refresh();
     } finally {

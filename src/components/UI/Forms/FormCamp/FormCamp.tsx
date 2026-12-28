@@ -8,7 +8,9 @@ import { toast } from 'sonner';
 
 import { createCamp, updateCamp } from '@/actions/camps';
 import { CAMP_STATUS_LABELS, CAMP_STATUS_VALUES } from '@/constants/camps';
+import { lcSuffixCampModeration } from '@/constants/local-storage';
 import { bikeTypes, difficultyLevel } from '@/constants/trail';
+import { useFormDraft } from '@/hooks/useFormDraft';
 import type { TCampFormValues, TDtoCampForEdit } from '@/types/camp-form';
 import styles from './FormCamp.module.css';
 
@@ -42,20 +44,56 @@ const EMPTY_CAMP_FORM: TCampFormValues = {
   tags: '',
 };
 
+function getCampFormDefaults(initialValues?: TDtoCampForEdit): TCampFormValues {
+  if (!initialValues) {
+    return EMPTY_CAMP_FORM;
+  }
+
+  return {
+    name: initialValues.name,
+    shortDescription: initialValues.shortDescription,
+    description: initialValues.description,
+    status: initialValues.status,
+    startDate: initialValues.startDate,
+    endDate: initialValues.endDate,
+    registrationDeadline: initialValues.registrationDeadline,
+    registrationEnabled: initialValues.registrationEnabled,
+    requiresApproval: initialValues.requiresApproval,
+    minParticipants: initialValues.minParticipants,
+    maxParticipants: initialValues.maxParticipants,
+    price: initialValues.price,
+    prepayment: initialValues.prepayment,
+    priceIncludes: initialValues.priceIncludes,
+    priceExcludes: initialValues.priceExcludes,
+    location: initialValues.location,
+    meetingPlace: initialValues.meetingPlace,
+    bikeType: initialValues.bikeType,
+    difficultyLevel: initialValues.difficultyLevel,
+    posterUrl: initialValues.posterUrl,
+    gallery: initialValues.gallery,
+    tags: initialValues.tags,
+  };
+}
+
 /**
  * Форма создания и редактирования сбора.
  */
 export default function FormCamp({ mode, initialValues }: Props) {
   const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
+  const methods = useForm<TCampFormValues>({
+    defaultValues: getCampFormDefaults(initialValues),
+    mode: 'all',
+  });
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<TCampFormValues>({
-    defaultValues: initialValues ?? EMPTY_CAMP_FORM,
-    mode: 'all',
-  });
+  } = methods;
+  const draftKey = `${lcSuffixCampModeration}${
+    mode === 'create' ? 'create' : `edit-${initialValues?.urlSlug ?? 'unknown'}`
+  }-main`;
+  const { clearDraft } = useFormDraft({ key: draftKey, form: methods });
 
   const onSubmit = handleSubmit(async (data) => {
     setIsBusy(true);
@@ -69,6 +107,7 @@ export default function FormCamp({ mode, initialValues }: Props) {
           return;
         }
 
+        clearDraft();
         toast.success(response.message);
         router.push(`/moderation/camps/edit/${response.data.urlSlug}`);
         router.refresh();
@@ -90,6 +129,7 @@ export default function FormCamp({ mode, initialValues }: Props) {
         return;
       }
 
+      clearDraft();
       toast.success(response.message);
       router.refresh();
     } finally {
