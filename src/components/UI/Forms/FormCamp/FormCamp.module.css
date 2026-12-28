@@ -89,6 +89,13 @@
   font-size: 0.78rem;
 }
 
+.note {
+  margin: 0;
+  color: var(--main-color-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

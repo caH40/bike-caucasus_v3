@@ -3,6 +3,10 @@ import type {
   TCampOvernightOptionType,
   TCampStatus,
 } from '@/types/camp';
+import type {
+  TCampPaymentStatus,
+  TCampRegistrationStatus,
+} from '@/types/camp-registration';
 
 export const CAMP_STATUS_VALUES = [
   'draft',
@@ -43,3 +47,17 @@ export const CAMP_LEGAL_DOCUMENT_LABELS = {
   consent: 'Согласие',
   other: 'Документ',
 } as const satisfies Record<TCampLegalDocumentType, string>;
+
+export const CAMP_REGISTRATION_STATUS_LABELS = {
+  registered: 'Зарегистрирован',
+  pending: 'Ожидает подтверждения',
+  canceled: 'Отменён',
+  rejected: 'Отклонён',
+} as const satisfies Record<TCampRegistrationStatus, string>;
+
+export const CAMP_PAYMENT_STATUS_LABELS = {
+  free: 'Бесплатно',
+  pending: 'Ожидает оплаты',
+  paid: 'Оплачено',
+  refunded: 'Возврат',
+} as const satisfies Record<TCampPaymentStatus, string>;

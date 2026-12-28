@@ -1,11 +1,12 @@
 import { notFound } from 'next/navigation';
 
 import IconEdit from '@/components/Icons/IconEdit';
+import CampRegistrationsPanel from '@/components/CampRegistrationsPanel/CampRegistrationsPanel';
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import FormCamp from '@/components/UI/Forms/FormCamp/FormCamp';
 import FormCampProgram from '@/components/UI/Forms/FormCampProgram/FormCampProgram';
 import FormCampLegalDocuments from '@/components/UI/Forms/FormCampLegalDocuments/FormCampLegalDocuments';
-import { getCampForOrganizerEdit } from '@/actions/camps';
+import { getCampForOrganizerEdit, getCampRegistrations } from '@/actions/camps';
 import styles from '../../ModerationCamps.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -29,6 +30,8 @@ export default async function CampEditPage({ params }: Props) {
     notFound();
   }
 
+  const registrationsRes = await getCampRegistrations({ urlSlug });
+
   return (
     <div className={styles.page}>
       <TitleAndLine
@@ -40,6 +43,14 @@ export default async function CampEditPage({ params }: Props) {
         Адрес сбора: <span>/{campRes.data.urlSlug}</span>. В программе дней:{' '}
         {campRes.data.programDays}.
       </p>
+      {registrationsRes.ok ? (
+        <CampRegistrationsPanel
+          urlSlug={campRes.data.urlSlug}
+          initialRegistrations={registrationsRes.data ?? []}
+        />
+      ) : (
+        <p className={styles.lead}>{registrationsRes.message}</p>
+      )}
       <FormCamp mode="edit" initialValues={campRes.data} />
       <FormCampProgram
         urlSlug={campRes.data.urlSlug}

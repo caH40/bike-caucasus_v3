@@ -261,6 +261,11 @@ export default function FormCamp({ mode, initialValues }: Props) {
               {...register('priceExcludes')}
             />
           </div>
+
+          <p className={`${styles.note} ${styles.fieldFull}`}>
+            Онлайн-оплата пока не подключена. Регистрация на сбор доступна только
+            при стоимости 0 ₽.
+          </p>
         </div>
       </section>
 

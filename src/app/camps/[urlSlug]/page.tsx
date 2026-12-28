@@ -2,8 +2,12 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 
-import { getPublishedCampByUrlSlug } from '@/actions/camps';
+import {
+  getCampRegistrationState,
+  getPublishedCampByUrlSlug,
+} from '@/actions/camps';
 import Link from '@/components/RouteLoading/NavigationLink';
+import CampRegistrationPanel from '@/components/CampRegistrationPanel/CampRegistrationPanel';
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import CampProgram from '@/components/CampProgram/CampProgram';
 import CampContacts from '@/components/CampContacts/CampContacts';
@@ -60,6 +64,8 @@ export default async function CampPage({ params }: Props) {
     notFound();
   }
 
+  const registrationStateRes = await getCampRegistrationState({ urlSlug });
+  const registrationState = registrationStateRes.data;
   const durationDays =
     getFullDaysFromDates({ startDate: camp.startDate, endDate: camp.endDate }) + 1;
   const period = formatDateInterval({
@@ -139,6 +145,18 @@ export default async function CampPage({ params }: Props) {
           </a>
         </div>
       </header>
+
+      {registrationState && (
+        <CampRegistrationPanel
+          urlSlug={camp.urlSlug}
+          isAuthenticated={registrationState.isAuthenticated}
+          initialStatus={registrationState.registrationStatus}
+          initialParticipantsCount={registrationState.participantsCount}
+          blockReason={registrationState.blockReason}
+          requiresApproval={camp.requiresApproval}
+          maxParticipants={camp.maxParticipants}
+        />
+      )}
 
       <div className={styles.layout}>
         <div className={styles.content}>

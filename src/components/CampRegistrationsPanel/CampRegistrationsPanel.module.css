@@ -1,0 +1,98 @@
+.panel {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--white-20);
+  border-radius: 0.65rem;
+  background-color: var(--white-12);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.count,
+.empty {
+  color: var(--main-color-muted);
+  font-size: 0.85rem;
+}
+
+.empty {
+  margin: 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--white-20);
+  border-radius: 0.5rem;
+  background-color: rgba(0, 0, 0, 0.12);
+}
+
+.main {
+  min-width: 0;
+}
+
+.contacts,
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+  margin-top: 0.2rem;
+  color: var(--main-color-muted);
+  font-size: 0.8rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.confirmButton,
+.rejectButton {
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--white-20);
+  border-radius: 0.4rem;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.confirmButton {
+  background-color: var(--btn-bg);
+  color: var(--main-color);
+}
+
+.confirmButton:hover {
+  background-color: var(--btn-bg-hover);
+}
+
+.rejectButton {
+  background-color: transparent;
+  color: var(--error-color);
+}
+
+.confirmButton:disabled,
+.rejectButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

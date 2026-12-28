@@ -2,8 +2,10 @@
 
 import { revalidatePath } from 'next/cache';
 
+import { getServerSession } from '@/lib/auth-session';
 import { checkUserAccess } from '@/libs/utils/auth/checkUserPermission';
 import { CampService } from '@/services/Camp';
+import { CampRegistrationService } from '@/services/CampRegistration';
 import { OrganizerService } from '@/services/Organizer';
 import { errorHandlerClient } from './error-handler';
 import { parseError } from '@/errors/parse';
@@ -16,8 +18,96 @@ import type {
   TDtoCampListItem,
 } from '@/types/camp-form';
 import type { TCampPublic } from '@/types/camp-view';
+import type {
+  TCampRegistrationActionResult,
+  TCampRegistrationStatus,
+  TDtoCampRegistration,
+  TDtoCampRegistrationState,
+} from '@/types/camp-registration';
 import type { TDtoOrganizer } from '@/types/dto.types';
 import type { ServerResponse } from '@/types/index.interface';
+
+/**
+ * Получает состояние регистрации текущего пользователя на сбор.
+ */
+export async function getCampRegistrationState({
+  urlSlug,
+}: {
+  urlSlug: string;
+}): Promise<ServerResponse<TDtoCampRegistrationState | null>> {
+  try {
+    const session = await getServerSession();
+    return await new CampRegistrationService().getState({
+      urlSlug,
+      userId: session?.user.idDB ?? null,
+    });
+  } catch (error) {
+    errorHandlerClient(parseError(error));
+    return handlerErrorDB(error);
+  }
+}
+
+/**
+ * Регистрирует текущего пользователя на бесплатный сбор.
+ */
+export async function registerForCamp({
+  urlSlug,
+}: {
+  urlSlug: string;
+}): Promise<ServerResponse<TCampRegistrationActionResult | null>> {
+  try {
+    const session = await getServerSession();
+    const userId = session?.user.idDB;
+
+    if (!userId) {
+      throw new Error('Для регистрации на сбор необходимо авторизоваться.');
+    }
+
+    const res = await new CampRegistrationService().register({ urlSlug, userId });
+
+    if (res.ok) {
+      revalidatePath('/camps');
+      revalidatePath(`/camps/${urlSlug}`);
+      revalidatePath(`/moderation/camps/edit/${urlSlug}`);
+    }
+
+    return res;
+  } catch (error) {
+    errorHandlerClient(parseError(error));
+    return handlerErrorDB(error);
+  }
+}
+
+/**
+ * Отменяет регистрацию текущего пользователя на сбор.
+ */
+export async function cancelCampRegistration({
+  urlSlug,
+}: {
+  urlSlug: string;
+}): Promise<ServerResponse<TCampRegistrationActionResult | null>> {
+  try {
+    const session = await getServerSession();
+    const userId = session?.user.idDB;
+
+    if (!userId) {
+      throw new Error('Для отмены регистрации необходимо авторизоваться.');
+    }
+
+    const res = await new CampRegistrationService().cancel({ urlSlug, userId });
+
+    if (res.ok) {
+      revalidatePath('/camps');
+      revalidatePath(`/camps/${urlSlug}`);
+      revalidatePath(`/moderation/camps/edit/${urlSlug}`);
+    }
+
+    return res;
+  } catch (error) {
+    errorHandlerClient(parseError(error));
+    return handlerErrorDB(error);
+  }
+}
 
 /**
  * Получает опубликованные сборы для публичных страниц.
@@ -224,6 +314,57 @@ export async function updateCampLegalDocuments({
       revalidatePath('/moderation/camps');
       revalidatePath(`/moderation/camps/edit/${urlSlug}`);
       revalidatePath('/camps');
+      revalidatePath(`/camps/${urlSlug}`);
+    }
+
+    return res;
+  } catch (error) {
+    errorHandlerClient(parseError(error));
+    return handlerErrorDB(error);
+  }
+}
+
+/**
+ * Получает участников сбора для организатора.
+ */
+export async function getCampRegistrations({
+  urlSlug,
+}: {
+  urlSlug: string;
+}): Promise<ServerResponse<TDtoCampRegistration[] | null>> {
+  try {
+    const { organizerId } = await getCampOrganizerContext();
+    return await new CampRegistrationService().getManyByCamp({ urlSlug, organizerId });
+  } catch (error) {
+    errorHandlerClient(parseError(error));
+    return handlerErrorDB(error);
+  }
+}
+
+/**
+ * Изменяет статус регистрации участника организатором.
+ */
+export async function updateCampRegistrationStatus({
+  urlSlug,
+  registrationId,
+  status,
+}: {
+  urlSlug: string;
+  registrationId: string;
+  status: TCampRegistrationStatus;
+}): Promise<ServerResponse<{ status: TCampRegistrationStatus } | null>> {
+  try {
+    const { organizerId } = await getCampOrganizerContext();
+    const res = await new CampRegistrationService().putStatus({
+      urlSlug,
+      organizerId,
+      registrationId,
+      status,
+    });
+
+    if (res.ok) {
+      revalidatePath('/moderation/camps');
+      revalidatePath(`/moderation/camps/edit/${urlSlug}`);
       revalidatePath(`/camps/${urlSlug}`);
     }
 
