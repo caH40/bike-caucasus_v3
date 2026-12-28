@@ -18,6 +18,8 @@ import LocationMapPicker from '@/components/UI/LocationMapPicker/LocationMapPick
 import TabLabels from '@/components/UI/TabLabels/TabLabels';
 import {
   CAMP_COMMERCIAL_LABELS,
+  CAMP_PLACE_PRECISION_LABELS,
+  CAMP_PLACE_PRECISION_VALUES,
   CAMP_STATUS_LABELS,
   CAMP_STATUS_VALUES,
 } from '@/constants/camps';
@@ -62,7 +64,10 @@ const EMPTY_CAMP_FORM: TCampFormValues = {
   priceExcludes: '',
   location: '',
   locationData: null,
+  locationPrecision: 'city',
   meetingPlace: '',
+  meetingPlaceData: null,
+  meetingPlacePrecision: 'city',
   bikeType: 'road',
   difficultyLevel: difficultyLevel[0]?.translation ?? 'Лёгкий',
   posterUrl: '',
@@ -94,6 +99,14 @@ const CAMP_DIFFICULTY_OPTIONS = difficultyLevel.map((value, index) => ({
   translation: value.translation,
 }));
 
+const CAMP_PLACE_PRECISION_OPTIONS = CAMP_PLACE_PRECISION_VALUES.map(
+  (value, index) => ({
+    id: index + 1,
+    name: value,
+    translation: CAMP_PLACE_PRECISION_LABELS[value],
+  })
+);
+
 const CAMP_FIELD_TABS: Record<keyof TCampFormValues, TCampFormTab> = {
   name: 'main',
   shortDescription: 'main',
@@ -113,7 +126,10 @@ const CAMP_FIELD_TABS: Record<keyof TCampFormValues, TCampFormTab> = {
   priceExcludes: 'registration',
   location: 'main',
   locationData: 'main',
+  locationPrecision: 'main',
   meetingPlace: 'registration',
+  meetingPlaceData: 'registration',
+  meetingPlacePrecision: 'registration',
   bikeType: 'registration',
   difficultyLevel: 'registration',
   posterUrl: 'publication',
@@ -146,7 +162,10 @@ function getCampFormDefaults(initialValues?: TDtoCampForEdit): TCampFormValues {
     priceExcludes: initialValues.priceExcludes,
     location: initialValues.location,
     locationData: initialValues.locationData ?? null,
+    locationPrecision: initialValues.locationPrecision,
     meetingPlace: initialValues.meetingPlace,
+    meetingPlaceData: initialValues.meetingPlaceData ?? null,
+    meetingPlacePrecision: initialValues.meetingPlacePrecision,
     bikeType: initialValues.bikeType,
     difficultyLevel: initialValues.difficultyLevel,
     posterUrl: initialValues.posterUrl,
@@ -189,7 +208,14 @@ export default function FormCamp({ mode, initialValues }: Props) {
   const currentLocationData =
     (useWatch({ control, name: 'locationData' }) as TTrailLocationData | null | undefined) ??
     null;
+  const currentMeetingPlaceData =
+    (useWatch({ control, name: 'meetingPlaceData' }) as
+      | TTrailLocationData
+      | null
+      | undefined) ?? null;
   const [isMapPickerOpen, setIsMapPickerOpen] = useState(false);
+  const [isMeetingPlaceMapPickerOpen, setIsMeetingPlaceMapPickerOpen] =
+    useState(false);
   const { uploadFile: uploadPoster, isUploadingFiles: isUploadingPoster } = useFileUpload({
     uploadKind: 'image',
     entity: 'camp',
@@ -197,8 +223,12 @@ export default function FormCamp({ mode, initialValues }: Props) {
     scopeId: initialValues?.urlSlug,
   });
   const closeMapPicker = useCallback(() => setIsMapPickerOpen(false), []);
+  const closeMeetingPlaceMapPicker = useCallback(
+    () => setIsMeetingPlaceMapPickerOpen(false),
+    []
+  );
 
-  const updateLocationData = (value: string, city: TCityData | null) => {
+  const updateLocationData = (city: TCityData | null) => {
     const previous = getValues('locationData') ?? null;
 
     if (city) {
@@ -215,15 +245,20 @@ export default function FormCamp({ mode, initialValues }: Props) {
       return;
     }
 
-    if (!value.trim()) {
-      setValue('locationData', null, { shouldDirty: true });
-    }
+    setValue('locationData', null, { shouldDirty: true });
   };
 
   const handleMapPointSelect = (point: TGeoPoint, city: TCityData) => {
     setValue('locationData', { city, point }, { shouldDirty: true, shouldValidate: true });
     setValue('location', city.locality, { shouldDirty: true, shouldValidate: true });
     setIsMapPickerOpen(false);
+  };
+
+  const handleMeetingPlaceMapPointSelect = (point: TGeoPoint, city: TCityData) => {
+    setValue('meetingPlaceData', { city, point }, { shouldDirty: true, shouldValidate: true });
+    setValue('meetingPlace', city.locality, { shouldDirty: true, shouldValidate: true });
+    void trigger('meetingPlace');
+    setIsMeetingPlaceMapPickerOpen(false);
   };
 
   const mapPickerPoint = currentLocationData?.point ?? null;
@@ -233,6 +268,19 @@ export default function FormCamp({ mode, initialValues }: Props) {
     (mapPickerCity ? { lat: mapPickerCity.lat, lon: mapPickerCity.lon } : null) ??
     defaultTrailMapCenter;
   const mapPickerZoom = mapPickerPoint ? 13 : mapPickerCity ? 12 : 8;
+  const meetingPlaceMapPickerPoint = currentMeetingPlaceData?.point ?? null;
+  const meetingPlaceMapPickerCity = currentMeetingPlaceData?.city ?? null;
+  const meetingPlaceMapPickerCenter: TGeoPoint =
+    meetingPlaceMapPickerPoint ??
+    (meetingPlaceMapPickerCity
+      ? { lat: meetingPlaceMapPickerCity.lat, lon: meetingPlaceMapPickerCity.lon }
+      : null) ??
+    defaultTrailMapCenter;
+  const meetingPlaceMapPickerZoom = meetingPlaceMapPickerPoint
+    ? 13
+    : meetingPlaceMapPickerCity
+      ? 12
+      : 8;
 
   useEffect(() => {
     void trigger();
@@ -420,7 +468,18 @@ export default function FormCamp({ mode, initialValues }: Props) {
               control={control}
               name="location"
               rules={{
-                validate: () => (getValues('locationData')?.city ? true : 'Выберите локацию.'),
+                validate: () => {
+                  const locationData = getValues('locationData');
+
+                  if (!locationData?.city) {
+                    return 'Выберите локацию.';
+                  }
+                  if (getValues('locationPrecision') === 'point' && !locationData.point) {
+                    return 'Укажите точку локации на карте.';
+                  }
+
+                  return true;
+                },
               }}
               render={({ field, fieldState }) => (
                 <CityAutocomplete
@@ -429,7 +488,7 @@ export default function FormCamp({ mode, initialValues }: Props) {
                   value={field.value}
                   cityData={currentLocationData?.city ?? null}
                   onChange={(value, city) => {
-                    updateLocationData(value, city);
+                    updateLocationData(city);
                     field.onChange(value);
                     void trigger('location');
                   }}
@@ -441,6 +500,15 @@ export default function FormCamp({ mode, initialValues }: Props) {
                   validationText={fieldState.error?.message ?? ''}
                 />
               )}
+            />
+
+            <BoxSelectNew
+              id="camp-location-precision"
+              label="Точность локации"
+              options={CAMP_PLACE_PRECISION_OPTIONS}
+              register={register('locationPrecision')}
+              validationText={errors.locationPrecision?.message}
+              showEmptyOption={false}
             />
           </div>
         </section>
@@ -593,13 +661,88 @@ export default function FormCamp({ mode, initialValues }: Props) {
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Формат</h2>
           <div className={styles.fields}>
-            <BoxInput
-              id="camp-meeting-place"
-              label="Место встречи"
-              type="text"
-              autoComplete="off"
-              register={register('meetingPlace')}
-              validationText={errors.meetingPlace?.message ?? ''}
+            <Controller
+              control={control}
+              name="meetingPlace"
+              rules={{
+                validate: (value) => {
+                  const meetingPlace = (value ?? '').trim();
+
+                  if (!meetingPlace) {
+                    return true;
+                  }
+
+                  const meetingPlaceData = getValues('meetingPlaceData');
+
+                  if (meetingPlaceData?.city) {
+                    if (
+                      getValues('meetingPlacePrecision') === 'point' &&
+                      !meetingPlaceData.point
+                    ) {
+                      return 'Укажите точку места встречи на карте.';
+                    }
+
+                    return true;
+                  }
+                  if (
+                    initialValues &&
+                    meetingPlace === initialValues.meetingPlace.trim() &&
+                    !initialValues.meetingPlaceData
+                  ) {
+                    return true;
+                  }
+
+                  return 'Выберите место встречи из списка или укажите точку на карте.';
+                },
+              }}
+              render={({ field, fieldState }) => (
+                <CityAutocomplete
+                  id="camp-meeting-place"
+                  label="Место встречи"
+                  value={field.value}
+                  cityData={currentMeetingPlaceData?.city ?? null}
+                  onChange={(value, city) => {
+                    field.onChange(value);
+
+                    if (city) {
+                      const previous = getValues('meetingPlaceData') ?? null;
+                      const cityChanged = previous?.city?.uri !== city.uri;
+
+                      setValue(
+                        'meetingPlaceData',
+                        {
+                          ...(previous ?? {}),
+                          city,
+                          ...(cityChanged ? { point: null } : {}),
+                        },
+                        { shouldDirty: true, shouldValidate: true }
+                      );
+                    } else {
+                      setValue('meetingPlaceData', null, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      });
+                    }
+
+                    void trigger('meetingPlace');
+                  }}
+                  onBlur={field.onBlur}
+                  onMapClick={() => setIsMeetingPlaceMapPickerOpen(true)}
+                  mapButtonLabel="Выбрать место встречи на карте"
+                  placeholder="Город или населённый пункт"
+                  loading={isBusy}
+                  validationText={fieldState.error?.message ?? ''}
+                />
+              )}
+            />
+
+            <BoxSelectNew
+              id="camp-meeting-place-precision"
+              label="Точность места встречи"
+              options={CAMP_PLACE_PRECISION_OPTIONS}
+              register={register('meetingPlacePrecision')}
+              validationText={errors.meetingPlacePrecision?.message}
+              showEmptyOption={false}
             />
 
             <BoxSelectNew
@@ -701,6 +844,18 @@ export default function FormCamp({ mode, initialValues }: Props) {
           initialCity={mapPickerCity}
           onClose={closeMapPicker}
           onSelect={handleMapPointSelect}
+        />
+      )}
+
+      {isMeetingPlaceMapPickerOpen && (
+        <LocationMapPicker
+          title="Место встречи"
+          center={meetingPlaceMapPickerCenter}
+          zoom={meetingPlaceMapPickerZoom}
+          initialPoint={meetingPlaceMapPickerPoint}
+          initialCity={meetingPlaceMapPickerCity}
+          onClose={closeMeetingPlaceMapPicker}
+          onSelect={handleMeetingPlaceMapPointSelect}
         />
       )}
     </form>

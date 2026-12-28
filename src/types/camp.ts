@@ -5,6 +5,12 @@ import type { TCityData } from './city';
 import type { TTrailLocationData } from './trail-location';
 import type { TTransferVehicle } from './transfer';
 
+export type TCampPlacePrecision = 'country' | 'region' | 'city' | 'point';
+
+export type TCampPlaceData = TTrailLocationData & {
+  precision: TCampPlacePrecision;
+};
+
 export type TCampStatus = 'draft' | 'published' | 'cancelled';
 
 export type TCampAttraction = {
@@ -67,6 +73,8 @@ export type TCampTrack = {
   title: string;
   description: string;
   trackGPX: string | null;
+  distance?: number | null;
+  ascent?: number | null;
 };
 
 export type TCampProgramDay = {
@@ -77,6 +85,8 @@ export type TCampProgramDay = {
   culturalProgram: string;
   distance: number | null;
   ascent: number | null;
+  distanceManual: boolean;
+  ascentManual: boolean;
   trail: Types.ObjectId | null;
   /** Устаревшее поле одиночного трека. Для новых данных используется tracks. */
   trackGPX: string | null;
@@ -125,8 +135,9 @@ export type TCamp = {
   priceIncludes: string[];
   priceExcludes: string[];
   location: string;
-  locationData: TTrailLocationData | null;
+  locationData: TCampPlaceData | null;
   meetingPlace: string | null;
+  meetingPlaceData: TCampPlaceData | null;
   bikeType: TBikeType;
   difficultyLevel: string;
   posterUrl: string | null;

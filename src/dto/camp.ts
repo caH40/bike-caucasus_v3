@@ -34,6 +34,8 @@ export function dtoCampProgramDayForEdit(
     culturalProgram: day.culturalProgram ?? '',
     distance: day.distance?.toString() ?? '',
     ascent: day.ascent?.toString() ?? '',
+    distanceManual: day.distanceManual ?? true,
+    ascentManual: day.ascentManual ?? true,
     tracks: (day.tracks ?? []).map(dtoCampTrackForEdit),
     cityInfo: (day.cityInfo ?? []).map(dtoCampCityInfoForEdit),
     overnight: day.overnight ? dtoCampOvernightForEdit(day.overnight) : null,
@@ -139,8 +141,21 @@ export function dtoCampForEdit(camp: TCamp): TDtoCampForEdit {
     priceIncludes: camp.priceIncludes.join('\n'),
     priceExcludes: camp.priceExcludes.join('\n'),
     location: camp.location,
-    locationData: camp.locationData ?? null,
+    locationData: camp.locationData
+      ? {
+          city: camp.locationData.city ?? null,
+          point: camp.locationData.point ?? null,
+        }
+      : null,
+    locationPrecision: camp.locationData?.precision ?? 'city',
     meetingPlace: camp.meetingPlace ?? '',
+    meetingPlaceData: camp.meetingPlaceData
+      ? {
+          city: camp.meetingPlaceData.city ?? null,
+          point: camp.meetingPlaceData.point ?? null,
+        }
+      : null,
+    meetingPlacePrecision: camp.meetingPlaceData?.precision ?? 'city',
     bikeType: camp.bikeType,
     difficultyLevel: camp.difficultyLevel,
     posterUrl: camp.posterUrl ?? '',

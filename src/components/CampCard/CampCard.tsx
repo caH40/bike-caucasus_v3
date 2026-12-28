@@ -4,6 +4,7 @@ import Link from '@/components/RouteLoading/NavigationLink';
 import { CAMP_COMMERCIAL_LABELS } from '@/constants/camps';
 import { bikeTypesMap } from '@/constants/trail';
 import { formatDateInterval, getFullDaysFromDates } from '@/libs/utils/calendar';
+import { getCampPlaceLabel } from '@/libs/utils/camps';
 import { declineDays } from '@/libs/utils/decline';
 import { blurBase64 } from '@/libs/image';
 import type { TCamp } from '@/types/camp';
@@ -23,6 +24,7 @@ type Props = {
     | 'difficultyLevel'
     | 'posterUrl'
     | 'location'
+    | 'locationData'
   >;
 };
 
@@ -64,7 +66,7 @@ export default function CampCard({ camp }: Props) {
         <p className={styles.description}>{camp.shortDescription}</p>
 
         <div className={styles.meta}>
-          <span>{camp.location}</span>
+          <span>{getCampPlaceLabel(camp.locationData, camp.location)}</span>
           <span>
             {camp.isCommercial
               ? CAMP_COMMERCIAL_LABELS.commercial

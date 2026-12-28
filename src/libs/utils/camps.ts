@@ -1,5 +1,5 @@
 import { formatDateInterval } from './calendar';
-import type { TCampProgramDay } from '@/types/camp';
+import type { TCampPlaceData, TCampProgramDay } from '@/types/camp';
 import type {
   TCampProgramDaySummary,
   TCampProgramDayView,
@@ -8,6 +8,30 @@ import type {
 
 function formatCampDayDate(date: Date): string {
   return formatDateInterval({ startDate: date, endDate: date });
+}
+
+/**
+ * Возвращает подпись места сбора с учётом выбранной точности.
+ */
+export function getCampPlaceLabel(
+  data: TCampPlaceData | null | undefined,
+  fallback: string | null = null
+): string | null {
+  if (!data?.city) {
+    return fallback;
+  }
+
+  switch (data.precision) {
+    case 'country':
+      return data.city.country || fallback;
+    case 'region':
+      return data.city.region || fallback;
+    case 'point':
+    case 'city':
+      return data.city.locality || fallback;
+    default:
+      return data.city.locality || fallback;
+  }
 }
 
 export type TCampDayState = 'upcoming' | 'today' | 'completed';
@@ -73,6 +97,13 @@ export function toCampProgramDaySummary(
     cityName: day.cityInfo.map((city) => city.name).join(', ') || null,
     distance: day.distance,
     ascent: day.ascent,
+    distanceManual: day.distanceManual ?? true,
+    ascentManual: day.ascentManual ?? true,
+    tracks: day.tracks.map((track) => ({
+      title: track.title,
+      distance: track.distance ?? null,
+      ascent: track.ascent ?? null,
+    })),
   };
 }
 

@@ -96,6 +96,11 @@
   color: var(--color-orange);
 }
 
+.trackSummaryTitle {
+  color: var(--main-color);
+  font-weight: 600;
+}
+
 .dayFooter {
   display: flex;
   justify-content: flex-end;

@@ -21,7 +21,7 @@ export const CityDataSchema = new Schema<TCityData>(
   { _id: false }
 );
 
-const GeoPointSchema = new Schema<TGeoPoint>(
+export const GeoPointSchema = new Schema<TGeoPoint>(
   {
     lat: { type: Number, required: true },
     lon: { type: Number, required: true },

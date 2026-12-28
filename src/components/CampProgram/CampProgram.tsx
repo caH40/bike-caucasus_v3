@@ -99,6 +99,12 @@ export default function CampProgram({
     <div className={styles.list}>
       {orderedDays.map((day) => {
         const state = now ? getCampDayState(day.dateISO, now) : null;
+        const tracksWithStats = day.tracks.filter(
+          (track) => track.distance !== null || track.ascent !== null
+        );
+        const hasManualStats = day.distanceManual || day.ascentManual;
+        const showTrackVariants =
+          !hasManualStats && day.tracks.length > 1 && tracksWithStats.length > 0;
 
         return (
           <article
@@ -127,8 +133,20 @@ export default function CampProgram({
 
             <div className={styles.daySummary}>
               {day.cityName && <span>{day.cityName}</span>}
-              {day.distance !== null && <span>{day.distance} км</span>}
-              {day.ascent !== null && <span>{day.ascent} м набора</span>}
+              {showTrackVariants ? (
+                tracksWithStats.map((track, index) => (
+                  <span key={`${track.title}-${index}`}>
+                    <strong className={styles.trackSummaryTitle}>{track.title}</strong>
+                    {track.distance !== null && ` — ${track.distance} км`}
+                    {track.ascent !== null && ` · ${track.ascent} м набора`}
+                  </span>
+                ))
+              ) : (
+                <>
+                  {day.distance !== null && <span>{day.distance} км</span>}
+                  {day.ascent !== null && <span>{day.ascent} м набора</span>}
+                </>
+              )}
             </div>
 
             <div className={styles.dayFooter}>

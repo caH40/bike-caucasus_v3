@@ -4,6 +4,7 @@ import { Types } from 'mongoose';
 import {
   CAMP_LEGAL_DOCUMENT_TYPES,
   CAMP_OVERNIGHT_OPTION_TYPES,
+  CAMP_PLACE_PRECISION_VALUES,
   CAMP_STATUS_VALUES,
 } from '@/constants/camps';
 import { bikeTypesMap } from '@/constants/trail';
@@ -20,6 +21,10 @@ import {
   dtoCampProgramDayForEdit,
 } from '@/dto/camp';
 import { errorLogger } from '@/errors/error';
+import {
+  getCampDayStatsFromTrackStats,
+  getCampTrackStats,
+} from '@/libs/utils/camp-track';
 import { getLogoProfile, getUserFullName } from '@/libs/utils/profile';
 import { ErrorCustom } from './Error';
 import { parseCityData, parseTrailLocationData } from './City';
@@ -471,7 +476,7 @@ export class CampService {
         throw new ErrorCustom('Сбор не найден или у вас нет доступа к нему.', 404);
       }
 
-      const normalized = this.normalizeForm(data);
+      const normalized = this.normalizeForm(data, campDB.meetingPlace);
       const posterTicket = (data.posterTicket ?? '').trim();
       const usedTickets = new Set<string>();
       let posterUrl = normalized.posterUrl;
@@ -734,8 +739,14 @@ export class CampService {
           );
         }
 
-        const distance = parseOptionalNumber(day.distance, `Дистанция ${dayLabel.toLowerCase()}`);
-        const ascent = parseOptionalNumber(day.ascent, `Набор высоты ${dayLabel.toLowerCase()}`);
+        const isDistanceManual = Boolean(day.distanceManual);
+        const isAscentManual = Boolean(day.ascentManual);
+        let distance = isDistanceManual
+          ? parseOptionalNumber(day.distance, `Дистанция ${dayLabel.toLowerCase()}`)
+          : null;
+        let ascent = isAscentManual
+          ? parseOptionalNumber(day.ascent, `Набор высоты ${dayLabel.toLowerCase()}`)
+          : null;
 
         const inputTracks: TCampTrackForm[] = Array.isArray(day.tracks) ? day.tracks : [];
 
@@ -748,6 +759,7 @@ export class CampService {
         );
         const usedTrackIds = new Set<string>();
         const nextTracks: TCampTrack[] = [];
+        let autoDayStats: { distance: number | null; ascent: number | null } | null = null;
 
         for (const [trackIndex, track] of inputTracks.entries()) {
           const trackLabel = `${dayLabel.toLowerCase()}, трек ${trackIndex + 1}`;
@@ -825,11 +837,21 @@ export class CampService {
             throw new ErrorCustom(`${trackLabel}: загрузите GPX-файл.`, 400);
           }
 
+          const trackStats = getCampDayStatsFromTrackStats(
+            await getCampTrackStats(trackGPX)
+          );
+
+          if (!autoDayStats && trackStats.distance !== null) {
+            autoDayStats = trackStats;
+          }
+
           nextTracks.push({
             _id: existingTrack?._id ?? new Types.ObjectId(),
             title,
             description,
             trackGPX,
+            distance: trackStats.distance,
+            ascent: trackStats.ascent,
           });
         }
 
@@ -989,6 +1011,11 @@ export class CampService {
               parsedLocationData === undefined
                 ? oldOption?.locationData ?? null
                 : parsedLocationData;
+
+            if (!locationData?.city || !locationData.point) {
+              throw new ErrorCustom(`${optionLabel}: выберите точку на карте.`, 400);
+            }
+
             let optionPhoto =
               (option.photoUrl ?? '').trim() || oldOption?.photos[0] || null;
             const optionPhotoTicket = (option.photoTicket ?? '').trim();
@@ -1023,6 +1050,21 @@ export class CampService {
           nextOvernight = { description: overnightDescription, options };
         }
 
+        if (!isDistanceManual || !isAscentManual) {
+          const autoStats =
+            autoDayStats ??
+            getCampDayStatsFromTrackStats(
+              await getCampTrackStats(existing?.trackGPX ?? null)
+            );
+
+          if (!isDistanceManual) {
+            distance = autoStats.distance;
+          }
+          if (!isAscentManual) {
+            ascent = autoStats.ascent;
+          }
+        }
+
         const base: TCampProgramDay = existing ?? {
           dayNumber: index + 1,
           date,
@@ -1031,6 +1073,8 @@ export class CampService {
           culturalProgram: '',
           distance: null,
           ascent: null,
+          distanceManual: false,
+          ascentManual: false,
           trail: null,
           trackGPX: null,
           tracks: [],
@@ -1047,6 +1091,8 @@ export class CampService {
           culturalProgram,
           distance,
           ascent,
+          distanceManual: isDistanceManual,
+          ascentManual: isAscentManual,
           tracks: nextTracks,
           cityInfo: nextCityInfo,
           overnight: nextOvernight,
@@ -1303,7 +1349,7 @@ export class CampService {
   /**
    * Преобразует значения формы в поля документа сбора.
    */
-  private normalizeForm(data: TCampFormValues) {
+  private normalizeForm(data: TCampFormValues, legacyMeetingPlace: string | null = null) {
     const name = validateText(data.name, 'Название', 2, 200);
     const shortDescription = validateText(
       data.shortDescription,
@@ -1382,7 +1428,47 @@ export class CampService {
       throw new ErrorCustom('Выберите локацию из списка или укажите точку на карте.', 400);
     }
 
+    const locationPrecision = CAMP_PLACE_PRECISION_VALUES.find(
+      (value) => value === data.locationPrecision
+    );
+
+    if (!locationPrecision) {
+      throw new ErrorCustom('Некорректная точность локации.', 400);
+    }
+    if (locationPrecision === 'point' && !parsedLocationData.point) {
+      throw new ErrorCustom('Укажите точку локации на карте.', 400);
+    }
+
     const location = data.location.trim() || parsedLocationData.city.locality;
+    const meetingPlace = data.meetingPlace.trim();
+    const parsedMeetingPlaceData = parseTrailLocationData(data.meetingPlaceData);
+    const meetingPlacePrecision = CAMP_PLACE_PRECISION_VALUES.find(
+      (value) => value === data.meetingPlacePrecision
+    );
+
+    if (!meetingPlacePrecision) {
+      throw new ErrorCustom('Некорректная точность места встречи.', 400);
+    }
+
+    const isLegacyMeetingPlace =
+      Boolean(meetingPlace) &&
+      meetingPlace === (legacyMeetingPlace ?? '').trim() &&
+      !parsedMeetingPlaceData?.city;
+
+    if (meetingPlace && !parsedMeetingPlaceData?.city && !isLegacyMeetingPlace) {
+      throw new ErrorCustom(
+        'Выберите место встречи из списка или укажите точку на карте.',
+        400
+      );
+    }
+    if (
+      meetingPlace &&
+      parsedMeetingPlaceData?.city &&
+      meetingPlacePrecision === 'point' &&
+      !parsedMeetingPlaceData.point
+    ) {
+      throw new ErrorCustom('Укажите точку места встречи на карте.', 400);
+    }
 
     return {
       name,
@@ -1402,8 +1488,11 @@ export class CampService {
       priceIncludes: isCommercial ? splitLines(data.priceIncludes) : [],
       priceExcludes: splitLines(data.priceExcludes),
       location,
-      locationData: parsedLocationData,
-      meetingPlace: data.meetingPlace.trim() || null,
+      locationData: { ...parsedLocationData, precision: locationPrecision },
+      meetingPlace: meetingPlace || null,
+      meetingPlaceData: parsedMeetingPlaceData?.city
+        ? { ...parsedMeetingPlaceData, precision: meetingPlacePrecision }
+        : null,
       bikeType: data.bikeType,
       difficultyLevel,
       posterUrl: data.posterUrl.trim() || null,

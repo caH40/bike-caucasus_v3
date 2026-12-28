@@ -31,6 +31,10 @@ import { lcSuffixCampModeration } from '@/constants/local-storage';
 import { defaultTrailMapCenter } from '@/constants/trail';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useFormDraft } from '@/hooks/useFormDraft';
+import {
+  getCampDayStatsFromTrackStats,
+  getCampTrackStats,
+} from '@/libs/utils/camp-track';
 import type {
   TCampAttractionForm,
   TCampCityInfoForm,
@@ -110,6 +114,8 @@ const EMPTY_DAY: TCampProgramDayForm = {
   culturalProgram: '',
   distance: '',
   ascent: '',
+  distanceManual: false,
+  ascentManual: false,
   tracks: [],
   cityInfo: [],
   overnight: null,
@@ -607,7 +613,14 @@ function OvernightEditor({
                         label="Адрес"
                         type="text"
                         autoComplete="off"
+                        readOnly
+                        placeholder="Определится по точке на карте"
                         register={register(`${optionPath}.address`)}
+                        validationText={
+                          option.locationData?.city && option.locationData.point
+                            ? ''
+                            : 'Выберите точку на карте.'
+                        }
                       />
 
                       <div className={styles.field}>
@@ -770,6 +783,64 @@ function ProgramDayEditor({
     scopeId: urlSlug,
   });
   const trackList = tracks ?? [];
+  const [isRecalculatingStats, setIsRecalculatingStats] = useState(false);
+  const distanceManual = Boolean(
+    useWatch({ control, name: `program.${dayIndex}.distanceManual` })
+  );
+  const ascentManual = Boolean(
+    useWatch({ control, name: `program.${dayIndex}.ascentManual` })
+  );
+  const hasManualStats = distanceManual || ascentManual;
+
+  const resetManualStats = async () => {
+    const day = getValues().program[dayIndex];
+    const hasPendingTrack = (day?.tracks ?? []).some((track) =>
+      Boolean(track.trackGPXTicket)
+    );
+    const trackGPX =
+      (day?.tracks ?? []).find((track) => Boolean(track.trackGPX))?.trackGPX ?? null;
+
+    setIsRecalculatingStats(true);
+
+    try {
+      let stats = null;
+
+      if (!hasPendingTrack && trackGPX) {
+        stats = await getCampTrackStats(trackGPX);
+      }
+
+      const dayStats = getCampDayStatsFromTrackStats(stats);
+
+      setValue(`program.${dayIndex}.distanceManual`, false, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      setValue(`program.${dayIndex}.ascentManual`, false, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      setValue(
+        `program.${dayIndex}.distance`,
+        dayStats.distance !== null ? String(dayStats.distance) : '',
+        { shouldDirty: true, shouldValidate: true }
+      );
+      setValue(
+        `program.${dayIndex}.ascent`,
+        dayStats.ascent !== null ? String(dayStats.ascent) : '',
+        { shouldDirty: true, shouldValidate: true }
+      );
+
+      if (hasPendingTrack || !trackGPX) {
+        toast.info('Значения из трека будут рассчитаны после сохранения.');
+      } else if (!stats) {
+        toast.error('Не удалось рассчитать характеристики трека.');
+      } else {
+        toast.success('Ручные значения сброшены.');
+      }
+    } finally {
+      setIsRecalculatingStats(false);
+    }
+  };
 
   const addTrack = () => {
     const dayTracks = getValues().program[dayIndex]?.tracks ?? [];
@@ -888,7 +959,12 @@ function ProgramDayEditor({
           autoComplete="off"
           min={0}
           step={0.1}
-          register={register(`program.${dayIndex}.distance`)}
+          register={register(`program.${dayIndex}.distance`, {
+            onChange: () =>
+              setValue(`program.${dayIndex}.distanceManual`, true, {
+                shouldDirty: true,
+              }),
+          })}
         />
 
         <BoxInput
@@ -898,8 +974,31 @@ function ProgramDayEditor({
           autoComplete="off"
           min={0}
           step={1}
-          register={register(`program.${dayIndex}.ascent`)}
+          register={register(`program.${dayIndex}.ascent`, {
+            onChange: () =>
+              setValue(`program.${dayIndex}.ascentManual`, true, {
+                shouldDirty: true,
+              }),
+          })}
         />
+
+        <div className={`${styles.fieldFull} ${styles.statsMeta}`}>
+          <span>
+            {hasManualStats
+              ? 'Ручные значения имеют приоритет над данными трека.'
+              : 'Дистанция и набор высоты берутся из первого трека с GPX.'}
+          </span>
+          {hasManualStats && (
+            <button
+              type="button"
+              className={styles.resetStatsButton}
+              disabled={isRecalculatingStats}
+              onClick={() => void resetManualStats()}
+            >
+              {isRecalculatingStats ? 'Пересчёт…' : 'Сбросить ручные значения'}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className={styles.tracks}>
@@ -1048,6 +1147,20 @@ export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
 
   const onSubmit = handleSubmit(
     async ({ program }) => {
+      const invalidOvernightDayIndex = program.findIndex((day) =>
+        (day.overnight?.options ?? []).some(
+          (option) => !option.locationData?.city || !option.locationData.point
+        )
+      );
+
+      if (invalidOvernightDayIndex >= 0) {
+        setActiveDayIndex(invalidOvernightDayIndex);
+        toast.error(
+          `День ${invalidOvernightDayIndex + 1}: выберите точку ночёвки на карте.`
+        );
+        return;
+      }
+
       setIsBusy(true);
 
       try {

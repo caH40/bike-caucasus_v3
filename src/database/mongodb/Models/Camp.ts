@@ -3,6 +3,7 @@ import { Schema, model, models, Model } from 'mongoose';
 import {
   CAMP_LEGAL_DOCUMENT_TYPES,
   CAMP_OVERNIGHT_OPTION_TYPES,
+  CAMP_PLACE_PRECISION_VALUES,
   CAMP_STATUS_VALUES,
 } from '@/constants/camps';
 import { bikeTypes } from '@/constants/trail';
@@ -14,10 +15,15 @@ import type {
   TCampManualTransfer,
   TCampOvernight,
   TCampOvernightOption,
+  TCampPlaceData,
   TCampProgramDay,
   TCampTrack,
 } from '@/types/camp';
-import { CityDataSchema, TrailLocationDataSchema } from './Schema/CityData';
+import {
+  CityDataSchema,
+  GeoPointSchema,
+  TrailLocationDataSchema,
+} from './Schema/CityData';
 import { TransferVehicleSchema } from './Transfer';
 
 const campAttractionSchema = new Schema<TCampAttraction>(
@@ -67,6 +73,23 @@ const campOvernightOptionSchema = new Schema<TCampOvernightOption>({
   isRecommended: { type: Boolean, default: false },
 });
 
+/**
+ * Место сбора с выбранной точностью: страна, область, город или точка на карте.
+ */
+const campPlaceDataSchema = new Schema<TCampPlaceData>(
+  {
+    precision: {
+      type: String,
+      enum: [...CAMP_PLACE_PRECISION_VALUES],
+      default: 'city',
+      required: true,
+    },
+    city: { type: CityDataSchema, default: null },
+    point: { type: GeoPointSchema, default: null },
+  },
+  { _id: false }
+);
+
 const campOvernightSchema = new Schema<TCampOvernight>(
   {
     description: { type: String, default: '' },
@@ -114,6 +137,8 @@ const campTrackSchema = new Schema<TCampTrack>({
   title: { type: String, required: true, trim: true },
   description: { type: String, default: '' },
   trackGPX: { type: String, default: null },
+  distance: { type: Number, min: 0, default: null },
+  ascent: { type: Number, min: 0, default: null },
 });
 
 /**
@@ -128,6 +153,8 @@ const campProgramDaySchema = new Schema<TCampProgramDay>(
     culturalProgram: { type: String, default: '' },
     distance: { type: Number, min: 0, default: null }, // Дистанция дня, км.
     ascent: { type: Number, min: 0, default: null }, // Набор высоты, м.
+    distanceManual: { type: Boolean, default: true },
+    ascentManual: { type: Boolean, default: true },
     trail: { type: Schema.Types.ObjectId, ref: 'Trail', default: null },
     trackGPX: { type: String, default: null }, // URL GPX-трека в облаке.
     tracks: { type: [campTrackSchema], default: [] },
@@ -177,8 +204,9 @@ const campSchema = new Schema<TCampDocument>(
     priceExcludes: { type: [String], default: [] },
 
     location: { type: String, trim: true, default: '' },
-    locationData: { type: TrailLocationDataSchema, default: null },
+    locationData: { type: campPlaceDataSchema, default: null },
     meetingPlace: { type: String, trim: true, default: null },
+    meetingPlaceData: { type: campPlaceDataSchema, default: null },
     bikeType: {
       type: String,
       enum: bikeTypes.map(({ name }) => name),

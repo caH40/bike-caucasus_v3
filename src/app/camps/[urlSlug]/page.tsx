@@ -16,7 +16,7 @@ import { CAMP_COMMERCIAL_LABELS } from '@/constants/camps';
 import { RECOMMENDATION_TAGS } from '@/constants/recommendations';
 import { bikeTypesMap } from '@/constants/trail';
 import { formatDateInterval, getFullDaysFromDates } from '@/libs/utils/calendar';
-import { toCampProgramDaySummary } from '@/libs/utils/camps';
+import { getCampPlaceLabel, toCampProgramDaySummary } from '@/libs/utils/camps';
 import { declineDays } from '@/libs/utils/decline';
 import { blurBase64 } from '@/libs/image';
 import styles from './CampPage.module.css';
@@ -127,7 +127,10 @@ export default async function CampPage({ params }: Props) {
           <dl className={styles.heroFacts}>
             <div>
               <dt>Старт</dt>
-              <dd>{camp.meetingPlace ?? camp.location}</dd>
+              <dd>
+                {getCampPlaceLabel(camp.meetingPlaceData, camp.meetingPlace) ||
+                  getCampPlaceLabel(camp.locationData, camp.location)}
+              </dd>
             </div>
             <div>
               <dt>Организатор</dt>

@@ -22,3 +22,20 @@ export async function getCampTrackStats(
     return null;
   }
 }
+
+/**
+ * Переводит показатели GPX-трека в характеристики дня сбора.
+ */
+export function getCampDayStatsFromTrackStats(stats: TrackStats | null): {
+  distance: number | null;
+  ascent: number | null;
+} {
+  if (!stats) {
+    return { distance: null, ascent: null };
+  }
+
+  return {
+    distance: Math.round(stats.distanceInMeter / 100) / 10,
+    ascent: stats.ascentInMeter,
+  };
+}

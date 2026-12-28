@@ -4,6 +4,7 @@ import type { TTrailLocationData } from './trail-location';
 import type {
   TCampLegalDocumentType,
   TCampOvernightOptionType,
+  TCampPlacePrecision,
   TCampStatus,
 } from './camp';
 
@@ -29,7 +30,10 @@ export type TCampFormValues = {
   priceExcludes: string;
   location: string;
   locationData: TTrailLocationData | null;
+  locationPrecision: TCampPlacePrecision;
   meetingPlace: string;
+  meetingPlaceData: TTrailLocationData | null;
+  meetingPlacePrecision: TCampPlacePrecision;
   bikeType: TBikeType;
   difficultyLevel: string;
   posterUrl: string;
@@ -109,6 +113,8 @@ export type TCampProgramDayForm = {
   culturalProgram: string;
   distance: string;
   ascent: string;
+  distanceManual: boolean;
+  ascentManual: boolean;
   tracks: TCampTrackForm[];
   cityInfo: TCampCityInfoForm[];
   overnight: TCampOvernightForm | null;

@@ -1,6 +1,7 @@
 import type {
   TCampLegalDocumentType,
   TCampOvernightOptionType,
+  TCampPlacePrecision,
   TCampStatus,
 } from '@/types/camp';
 import type {
@@ -66,3 +67,17 @@ export const CAMP_COMMERCIAL_LABELS = {
   nonCommercial: 'Некоммерческий',
   commercial: 'Коммерческий',
 } as const;
+
+export const CAMP_PLACE_PRECISION_VALUES = [
+  'country',
+  'region',
+  'city',
+  'point',
+] as const satisfies readonly TCampPlacePrecision[];
+
+export const CAMP_PLACE_PRECISION_LABELS = {
+  country: 'Страна',
+  region: 'Область',
+  city: 'Город',
+  point: 'Точка на карте',
+} as const satisfies Record<TCampPlacePrecision, string>;

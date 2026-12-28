@@ -44,6 +44,13 @@ export type TCampProgramDaySummary = {
   cityName: string | null;
   distance: number | null;
   ascent: number | null;
+  distanceManual: boolean;
+  ascentManual: boolean;
+  tracks: Array<{
+    title: string;
+    distance: number | null;
+    ascent: number | null;
+  }>;
 };
 
 export type TCampTrackView = {
