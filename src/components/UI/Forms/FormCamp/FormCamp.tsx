@@ -284,7 +284,9 @@ export default function FormCamp({ mode, initialValues }: Props) {
             validationText={errors.maxParticipants?.message ?? ''}
           />
 
-          <div className={styles.checkboxField}>
+        </div>
+
+        <div className={styles.checkboxBlock}>
             <Controller
               control={control}
               name="registrationEnabled"
@@ -311,7 +313,6 @@ export default function FormCamp({ mode, initialValues }: Props) {
                 />
               )}
             />
-          </div>
         </div>
       </section>
 
