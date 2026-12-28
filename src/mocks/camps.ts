@@ -639,6 +639,7 @@ const campBase = {
   manualTransfers: [manualTransfer],
   transferContacts,
   status: 'published' as const,
+  isCommercial: false,
   legalDocuments,
   registrationEnabled: true,
   publishedAt: date('2026-12-15T10:00:00+03:00'),

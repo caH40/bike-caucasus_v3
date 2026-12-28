@@ -7,7 +7,11 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { createCamp, updateCamp } from '@/actions/camps';
-import { CAMP_STATUS_LABELS, CAMP_STATUS_VALUES } from '@/constants/camps';
+import {
+  CAMP_COMMERCIAL_LABELS,
+  CAMP_STATUS_LABELS,
+  CAMP_STATUS_VALUES,
+} from '@/constants/camps';
 import { lcSuffixCampModeration } from '@/constants/local-storage';
 import { bikeTypes, difficultyLevel } from '@/constants/trail';
 import { useFormDraft } from '@/hooks/useFormDraft';
@@ -24,6 +28,7 @@ const EMPTY_CAMP_FORM: TCampFormValues = {
   shortDescription: '',
   description: '',
   status: 'draft',
+  isCommercial: false,
   startDate: '',
   endDate: '',
   registrationDeadline: '',
@@ -54,6 +59,7 @@ function getCampFormDefaults(initialValues?: TDtoCampForEdit): TCampFormValues {
     shortDescription: initialValues.shortDescription,
     description: initialValues.description,
     status: initialValues.status,
+    isCommercial: initialValues.isCommercial,
     startDate: initialValues.startDate,
     endDate: initialValues.endDate,
     registrationDeadline: initialValues.registrationDeadline,
@@ -280,6 +286,19 @@ export default function FormCamp({ mode, initialValues }: Props) {
               min={0}
               {...register('prepayment')}
             />
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="camp-is-commercial">Тип сбора</label>
+            <select
+              id="camp-is-commercial"
+              {...register('isCommercial', {
+                setValueAs: (value) => value === 'true' || value === true,
+              })}
+            >
+              <option value="false">{CAMP_COMMERCIAL_LABELS.nonCommercial}</option>
+              <option value="true">{CAMP_COMMERCIAL_LABELS.commercial}</option>
+            </select>
           </div>
 
           <div className={`${styles.field} ${styles.fieldFull}`}>

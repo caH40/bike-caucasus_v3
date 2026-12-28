@@ -111,6 +111,7 @@ export type TCamp = {
   transfers: Types.ObjectId[];
   manualTransfers: TCampManualTransfer[];
   status: TCampStatus;
+  isCommercial: boolean;
   startDate: Date;
   endDate: Date;
   registrationDeadline: Date | null;

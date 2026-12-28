@@ -61,3 +61,8 @@ export const CAMP_PAYMENT_STATUS_LABELS = {
   paid: 'Оплачено',
   refunded: 'Возврат',
 } as const satisfies Record<TCampPaymentStatus, string>;
+
+export const CAMP_COMMERCIAL_LABELS = {
+  nonCommercial: 'Некоммерческий',
+  commercial: 'Коммерческий',
+} as const;

@@ -3,7 +3,7 @@ import IconCalendar from '@/components/Icons/IconCalendar';
 import ServerErrorMessage from '@/components/ServerErrorMessage/ServerErrorMessage';
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import { getCampOrganizer, getCampsForOrganizer } from '@/actions/camps';
-import { CAMP_STATUS_LABELS } from '@/constants/camps';
+import { CAMP_COMMERCIAL_LABELS, CAMP_STATUS_LABELS } from '@/constants/camps';
 import { formatDateInterval } from '@/libs/utils/calendar';
 import styles from './ModerationCamps.module.css';
 
@@ -81,6 +81,11 @@ export default async function ModerationCampsPage() {
                     })}
                   </span>
                   <span>Дней в программе: {camp.programDays}</span>
+                  <span>
+                    {camp.isCommercial
+                      ? CAMP_COMMERCIAL_LABELS.commercial
+                      : CAMP_COMMERCIAL_LABELS.nonCommercial}
+                  </span>
                   <span>{camp.price.toLocaleString('ru-RU')} ₽</span>
                   <span>/{camp.urlSlug}</span>
                 </div>

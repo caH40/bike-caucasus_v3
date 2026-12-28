@@ -12,6 +12,7 @@ import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import CampProgram from '@/components/CampProgram/CampProgram';
 import CampContacts from '@/components/CampContacts/CampContacts';
 import { CAMP_LEGAL_DOCUMENT_LABELS } from '@/constants/camps';
+import { CAMP_COMMERCIAL_LABELS } from '@/constants/camps';
 import { RECOMMENDATION_TAGS } from '@/constants/recommendations';
 import { bikeTypesMap } from '@/constants/trail';
 import { formatDateInterval, getFullDaysFromDates } from '@/libs/utils/calendar';
@@ -114,6 +115,11 @@ export default async function CampPage({ params }: Props) {
 
           <div className={styles.badges}>
             <span className={styles.badge}>{declineDays(durationDays)}</span>
+            <span className={styles.badge}>
+              {camp.isCommercial
+                ? CAMP_COMMERCIAL_LABELS.commercial
+                : CAMP_COMMERCIAL_LABELS.nonCommercial}
+            </span>
             <span className={styles.badge}>{bikeType}</span>
             <span className={styles.badge}>{camp.difficultyLevel}</span>
           </div>

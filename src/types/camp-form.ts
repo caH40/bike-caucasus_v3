@@ -13,6 +13,7 @@ export type TCampFormValues = {
   shortDescription: string;
   description: string;
   status: TCampStatus;
+  isCommercial: boolean;
   startDate: string;
   endDate: string;
   registrationDeadline: string;
@@ -114,6 +115,7 @@ export type TDtoCampListItem = {
   startDate: string;
   endDate: string;
   price: number;
+  isCommercial: boolean;
   maxParticipants: number | null;
   programDays: number;
   updatedAt: string;

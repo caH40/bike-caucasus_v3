@@ -973,6 +973,7 @@ export class CampService {
 
     return {
       ...camp,
+      isCommercial: camp.isCommercial ?? false,
       organizerName,
       organizerUrlSlug: organizerDB?.urlSlug ?? '',
       organizerContact,
@@ -1056,6 +1057,7 @@ export class CampService {
       shortDescription,
       description,
       status,
+      isCommercial: data.isCommercial === true,
       startDate,
       endDate,
       registrationDeadline,

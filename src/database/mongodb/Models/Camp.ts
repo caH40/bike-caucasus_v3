@@ -159,6 +159,7 @@ const campSchema = new Schema<TCampDocument>(
       default: 'draft',
       required: true,
     },
+    isCommercial: { type: Boolean, default: false, required: true },
     publishedAt: { type: Date, default: null },
 
     startDate: { type: Date, required: true },

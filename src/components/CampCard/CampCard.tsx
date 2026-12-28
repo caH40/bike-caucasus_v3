@@ -1,6 +1,7 @@
 import Image from 'next/image';
 
 import Link from '@/components/RouteLoading/NavigationLink';
+import { CAMP_COMMERCIAL_LABELS } from '@/constants/camps';
 import { bikeTypesMap } from '@/constants/trail';
 import { formatDateInterval, getFullDaysFromDates } from '@/libs/utils/calendar';
 import { declineDays } from '@/libs/utils/decline';
@@ -17,6 +18,7 @@ type Props = {
     | 'startDate'
     | 'endDate'
     | 'price'
+    | 'isCommercial'
     | 'bikeType'
     | 'difficultyLevel'
     | 'posterUrl'
@@ -63,6 +65,11 @@ export default function CampCard({ camp }: Props) {
 
         <div className={styles.meta}>
           <span>{camp.location}</span>
+          <span>
+            {camp.isCommercial
+              ? CAMP_COMMERCIAL_LABELS.commercial
+              : CAMP_COMMERCIAL_LABELS.nonCommercial}
+          </span>
           <span>{bikeType}</span>
           <span>{camp.difficultyLevel}</span>
         </div>
