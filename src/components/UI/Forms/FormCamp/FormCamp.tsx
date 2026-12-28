@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from '@/components/RouteLoading/NavigationLink';
 import { useRouter } from 'next/navigation';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { createCamp, updateCamp } from '@/actions/camps';
@@ -129,6 +129,7 @@ export default function FormCamp({ mode, initialValues }: Props) {
     mode === 'create' ? 'create' : `edit-${initialValues?.urlSlug ?? 'unknown'}`
   }-main`;
   const { clearDraft } = useFormDraft({ key: draftKey, form: methods });
+  const isCommercial = useWatch({ control, name: 'isCommercial' });
 
   useEffect(() => {
     void trigger();
@@ -319,28 +320,6 @@ export default function FormCamp({ mode, initialValues }: Props) {
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Стоимость</h2>
         <div className={styles.fields}>
-          <BoxInput
-            id="camp-price"
-            label="Стоимость, ₽"
-            type="number"
-            autoComplete="off"
-            min={0}
-            step={1}
-            register={register('price')}
-            validationText={errors.price?.message ?? ''}
-          />
-
-          <BoxInput
-            id="camp-prepayment"
-            label="Предоплата, ₽"
-            type="number"
-            autoComplete="off"
-            min={0}
-            step={1}
-            register={register('prepayment')}
-            validationText={errors.prepayment?.message ?? ''}
-          />
-
           <BoxSelectNew
             id="camp-is-commercial"
             label="Тип сбора"
@@ -352,6 +331,30 @@ export default function FormCamp({ mode, initialValues }: Props) {
             showEmptyOption={false}
           />
 
+          <BoxInput
+            id="camp-price"
+            label="Стоимость, ₽"
+            type="number"
+            autoComplete="off"
+            min={0}
+            step={1}
+            disabled={!isCommercial}
+            register={register('price')}
+            validationText={errors.price?.message ?? ''}
+          />
+
+          <BoxInput
+            id="camp-prepayment"
+            label="Предоплата, ₽"
+            type="number"
+            autoComplete="off"
+            min={0}
+            step={1}
+            disabled={!isCommercial}
+            register={register('prepayment')}
+            validationText={errors.prepayment?.message ?? ''}
+          />
+
           <div className={styles.fieldFull}>
             <BoxTextarea
               id="camp-price-includes"
@@ -360,6 +363,7 @@ export default function FormCamp({ mode, initialValues }: Props) {
               autoComplete="off"
               placeholder="Каждый пункт с новой строки"
               minRows={3}
+              disabled={!isCommercial}
               register={register('priceIncludes')}
               validationText={errors.priceIncludes?.message ?? ''}
             />

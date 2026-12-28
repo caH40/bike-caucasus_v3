@@ -16,6 +16,7 @@ export default function BoxTextarea({
   validationText,
   register,
   loading,
+  disabled,
   tooltip,
   minRows = 2,
   maxRows,
@@ -39,7 +40,7 @@ export default function BoxTextarea({
           {...props}
           {...register}
           className={cx('textarea', { loading })}
-          disabled={loading}
+          disabled={disabled || loading}
           minRows={minRows}
           maxRows={maxRows}
         />
