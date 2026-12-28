@@ -2,7 +2,7 @@ import Image from 'next/image';
 import dynamic from 'next/dynamic';
 
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
-import CampAttractionMap from '@/components/CampAttractionMap/CampAttractionMap';
+import CampAttractionMapToggle from '@/components/CampAttractionMapToggle/CampAttractionMapToggle';
 import CampContacts from '@/components/CampContacts/CampContacts';
 import { CAMP_OVERNIGHT_OPTION_LABELS } from '@/constants/camps';
 import type {
@@ -114,15 +114,33 @@ export default function CampDayDetails({
                     <ul className={styles.attractions}>
                       {city.attractions.map((attraction) => (
                         <li key={attraction.title} className={styles.attraction}>
-                          <p className={styles.attractionText}>
-                            <strong>{attraction.title}</strong> — {attraction.description}
-                          </p>
-                          {attraction.locationData?.point && (
-                            <CampAttractionMap
-                              point={attraction.locationData.point}
-                              title={attraction.title}
-                            />
+                          {attraction.imageUrl && (
+                            <div className={styles.attractionImage}>
+                              <Image
+                                src={attraction.imageUrl}
+                                alt={`${attraction.title} — фото`}
+                                fill
+                                sizes="(max-width: 760px) 100vw, 300px"
+                                className={styles.attractionImageImg}
+                              />
+                            </div>
                           )}
+
+                          <div className={styles.attractionContent}>
+                            <h4 className={styles.attractionTitle}>{attraction.title}</h4>
+                            {attraction.description && (
+                              <p className={styles.attractionDescription}>
+                                {attraction.description}
+                              </p>
+                            )}
+
+                            {attraction.locationData?.point && (
+                              <CampAttractionMapToggle
+                                point={attraction.locationData.point}
+                                title={attraction.title}
+                              />
+                            )}
+                          </div>
                         </li>
                       ))}
                     </ul>

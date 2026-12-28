@@ -1,0 +1,23 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin-top: 0.6rem;
+}
+
+.toggle {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--white-20);
+  border-radius: 0.4rem;
+  background-color: var(--white-12);
+  color: var(--main-color);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  border-color: var(--color-orange);
+  color: var(--color-orange);
+}
