@@ -62,10 +62,8 @@ export function getCampDayImageUrl(day: TCampProgramDay): string | null {
     return null;
   }
 
-  const cityPhoto = city.photos.find((photo) => Boolean(photo));
-
-  if (cityPhoto) {
-    return cityPhoto;
+  if (city.photoUrl) {
+    return city.photoUrl;
   }
 
   return city.attractions.find((attraction) => Boolean(attraction.imageUrl))?.imageUrl ?? null;
@@ -149,24 +147,12 @@ export function toCampProgramDaySummary(
  * Преобразует день программы в сериализуемые данные для UI.
  */
 export function toCampProgramDayView(day: TCampProgramDay): TCampProgramDayView {
-  const tracks: TCampTrackView[] =
-    day.tracks.length > 0
-      ? day.tracks.map((track) => ({
-          _id: track._id.toString(),
-          title: track.title,
-          description: track.description,
-          trackGPX: track.trackGPX,
-        }))
-      : day.trackGPX
-        ? [
-            {
-              _id: `legacy-day-${day.dayNumber}`,
-              title: 'Основной заезд',
-              description: '',
-              trackGPX: day.trackGPX,
-            },
-          ]
-        : [];
+  const tracks: TCampTrackView[] = day.tracks.map((track) => ({
+    _id: track._id.toString(),
+    title: track.title,
+    description: track.description,
+    trackGPX: track.trackGPX,
+  }));
 
   return {
     ...toCampProgramDaySummary(day),

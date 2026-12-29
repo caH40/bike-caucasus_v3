@@ -35,7 +35,6 @@ type Props = {
   campUrlSlug: string;
   variant?: 'main' | 'aside';
   activeDayNumber?: number;
-  fallbackImageUrl?: string;
 };
 
 /**
@@ -46,7 +45,6 @@ export default function CampProgram({
   campUrlSlug,
   variant = 'main',
   activeDayNumber,
-  fallbackImageUrl = '/images/og/main.jpg',
 }: Props) {
   const nowTimestamp = useSyncExternalStore<number | null>(
     subscribeToDayChange,
@@ -109,17 +107,20 @@ export default function CampProgram({
             className={cx('day', {
               dayToday: state === 'today',
               dayCompleted: state === 'completed',
+              dayNoImage: !day.image,
             })}
           >
-            <div className={styles.dayImageWrap}>
-              <Image
-                src={day.image ?? fallbackImageUrl}
-                alt={`День ${day.dayNumber}: ${day.title}`}
-                fill
-                sizes="(max-width: 640px) 100vw, 200px"
-                className={styles.dayImage}
-              />
-            </div>
+            {day.image && (
+              <div className={styles.dayImageWrap}>
+                <Image
+                  src={day.image}
+                  alt={`День ${day.dayNumber}: ${day.title}`}
+                  fill
+                  sizes="(max-width: 640px) 100vw, 200px"
+                  className={styles.dayImage}
+                />
+              </div>
+            )}
 
             <div className={styles.dayContent}>
             <div className={styles.dayHeader}>

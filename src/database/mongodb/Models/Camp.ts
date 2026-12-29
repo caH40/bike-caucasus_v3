@@ -40,7 +40,7 @@ const campCityInfoSchema = new Schema<TCampCityInfo>(
     cityData: { type: CityDataSchema, default: null },
     description: { type: String, default: '' },
     attractions: { type: [campAttractionSchema], default: [] },
-    photos: { type: [String], default: [] },
+    photoUrl: { type: String, default: null },
   },
   { _id: false }
 );
@@ -104,8 +104,6 @@ const campProgramDaySchema = new Schema<TCampProgramDayRecord>(
     ascent: { type: Number, min: 0, default: null }, // Набор высоты, м.
     distanceManual: { type: Boolean, default: true },
     ascentManual: { type: Boolean, default: true },
-    trail: { type: Schema.Types.ObjectId, ref: 'Trail', default: null },
-    trackGPX: { type: String, default: null }, // URL GPX-заезда в облаке.
     tracks: { type: [campTrackSchema], default: [] },
     overnight: { type: Schema.Types.ObjectId, ref: 'CampOvernight', default: null },
     cityInfo: { type: campCityInfoSchema, default: null },

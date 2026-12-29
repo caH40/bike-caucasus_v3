@@ -21,7 +21,7 @@ const campOvernightOptionSchema = new Schema<TCampOvernightOption>({
   phone: { type: String, trim: true, default: null },
   bookingUrl: { type: String, trim: true, default: null },
   price: { type: Number, min: 0, default: null },
-  photos: { type: [String], default: [] },
+  photoUrl: { type: String, default: null },
   amenities: { type: [String], default: [] },
   isRecommended: { type: Boolean, default: false },
 });

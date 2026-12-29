@@ -16,6 +16,10 @@
   box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.2);
 }
 
+.dayNoImage {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .dayImageWrap {
   position: relative;
   align-self: stretch;

@@ -13,8 +13,11 @@ import CampProgram from '@/components/CampProgram/CampProgram';
 import CampContacts from '@/components/CampContacts/CampContacts';
 import MenuEllipsisControl from '@/components/UI/Menu/MenuControl/MenuEllipsisControl';
 import PermissionCheck from '@/hoc/permission-check';
-import { CAMP_LEGAL_DOCUMENT_LABELS } from '@/constants/camps';
-import { CAMP_COMMERCIAL_LABELS } from '@/constants/camps';
+import {
+  CAMP_COMMERCIAL_LABELS,
+  CAMP_LEGAL_DOCUMENT_LABELS,
+  CAMP_PAYMENT_STATUS_LABELS,
+} from '@/constants/camps';
 import { getNavLinksCampPopup } from '@/constants/navigation';
 import { RECOMMENDATION_TAGS } from '@/constants/recommendations';
 import { bikeTypesMap } from '@/constants/trail';
@@ -219,7 +222,6 @@ export default async function CampPage({ params }: Props) {
             <CampProgram
               program={program}
               campUrlSlug={camp.urlSlug}
-              fallbackImageUrl={camp.posterUrl ?? '/images/og/main.jpg'}
             />
           </section>
 
@@ -272,7 +274,11 @@ export default async function CampPage({ params }: Props) {
               </div>
               <div className={styles.summaryRow}>
                 <dt>Стоимость</dt>
-                <dd className={styles.price}>{camp.price.toLocaleString('ru-RU')} ₽</dd>
+                <dd className={styles.price}>
+                  {camp.isCommercial
+                    ? `${camp.price.toLocaleString('ru-RU')} ₽`
+                    : CAMP_PAYMENT_STATUS_LABELS.free}
+                </dd>
               </div>
               <div className={styles.summaryRow}>
                 <dt>Предоплата</dt>

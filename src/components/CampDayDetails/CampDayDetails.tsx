@@ -163,10 +163,10 @@ export default function CampDayDetails({
                     )}
                   </div>
 
-                  {option.photos[0] && (
+                  {option.photoUrl && (
                     <div className={styles.optionPhoto}>
                       <Image
-                        src={option.photos[0]}
+                        src={option.photoUrl}
                         alt={`${option.title} — фото`}
                         fill
                         sizes="(max-width: 760px) 100vw, 320px"

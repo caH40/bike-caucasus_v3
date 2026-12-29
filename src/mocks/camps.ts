@@ -193,7 +193,7 @@ const kislovodskCityInfo: TCampCityInfo = {
     ),
     attraction('Курортный парк', 'Большой парк с терренкурами, смотровыми площадками и тенистыми аллеями.'),
   ],
-  photos: ['/images/og/main.jpg'],
+  photoUrl: '/images/og/main.jpg',
 };
 
 const dolinaNarzanovCityInfo: TCampCityInfo = {
@@ -209,7 +209,7 @@ const dolinaNarzanovCityInfo: TCampCityInfo = {
     ),
     attraction('Ущелье Хасаута', 'Красивый отрезок маршрута с видами на предгорья и скальные останцы.'),
   ],
-  photos: ['/images/og/Hurzuk.JPG'],
+  photoUrl: '/images/og/Hurzuk.JPG',
 };
 
 const dzhilySuCityInfo: TCampCityInfo = {
@@ -225,7 +225,7 @@ const dzhilySuCityInfo: TCampCityInfo = {
     ),
     attraction('Поляна Эммануэля', 'Просторная поляна с видом на Эльбрус и удобная остановка для отдыха.'),
   ],
-  photos: ['/images/og/Hurzuk.JPG'],
+  photoUrl: '/images/og/Hurzuk.JPG',
 };
 
 const essentukiCityInfo: TCampCityInfo = {
@@ -241,7 +241,7 @@ const essentukiCityInfo: TCampCityInfo = {
     ),
     attraction('Лечебный парк', 'Тенистые аллеи, смотровые площадки и прогулочные маршруты.'),
   ],
-  photos: ['/images/og/calendar.JPG'],
+  photoUrl: '/images/og/calendar.JPG',
 };
 
 const pyatigorskCityInfo: TCampCityInfo = {
@@ -253,7 +253,7 @@ const pyatigorskCityInfo: TCampCityInfo = {
     attraction('Провал', 'Известный карстовый провал с пещерным озером.', '/images/og/main.jpg'),
     attraction('Гора Машук', 'Панорамные виды на Пятигорск и Кавказские Минеральные Воды.'),
   ],
-  photos: ['/images/og/main.jpg'],
+  photoUrl: '/images/og/main.jpg',
 };
 
 const tbilisiCityInfo: TCampCityInfo = {
@@ -270,7 +270,7 @@ const tbilisiCityInfo: TCampCityInfo = {
     attraction('Крепость Нарикала', 'Панорамная точка над городом и лучшее место для вечернего заката.'),
     attraction('Серные бани', 'Исторический квартал Абанотубани с термальными источниками.'),
   ],
-  photos: ['/images/og/calendar.JPG'],
+  photoUrl: '/images/og/calendar.JPG',
 };
 
 const gudauriCityInfo: TCampCityInfo = {
@@ -286,7 +286,7 @@ const gudauriCityInfo: TCampCityInfo = {
     ),
     attraction('Крестовый перевал', 'Высокогорная точка с широкими панорамами Кавказского хребта.'),
   ],
-  photos: ['/images/og/Hurzuk.JPG'],
+  photoUrl: '/images/og/Hurzuk.JPG',
 };
 
 const borjomiCityInfo: TCampCityInfo = {
@@ -302,7 +302,7 @@ const borjomiCityInfo: TCampCityInfo = {
     ),
     attraction('Боржомское ущелье', 'Живописная дорога вдоль реки Кура и лесистых склонов.'),
   ],
-  photos: ['/images/og/Hurzuk.JPG'],
+  photoUrl: '/images/og/Hurzuk.JPG',
 };
 
 const batumiCityInfo: TCampCityInfo = {
@@ -319,7 +319,7 @@ const batumiCityInfo: TCampCityInfo = {
     attraction('Старый Батуми', 'Колоритные кварталы с исторической архитектурой и кафе.'),
     attraction('Ботанический сад', 'Большой сад у моря с коллекцией растений разных климатических зон.'),
   ],
-  photos: ['/images/og/calendar.JPG'],
+  photoUrl: '/images/og/calendar.JPG',
 };
 
 const mestiaCityInfo: TCampCityInfo = {
@@ -336,7 +336,7 @@ const mestiaCityInfo: TCampCityInfo = {
     attraction('Ледник Чалаади', 'Маршрут к языку ледника с видом на заснеженные вершины.'),
     attraction('Ушгули', 'Высокогорное село в списке Всемирного наследия ЮНЕСКО.'),
   ],
-  photos: ['/images/og/Hurzuk.JPG'],
+  photoUrl: '/images/og/Hurzuk.JPG',
 };
 
 const ushguliCityInfo: TCampCityInfo = {
@@ -352,7 +352,7 @@ const ushguliCityInfo: TCampCityInfo = {
     ),
     attraction('Церковь Ламария', 'Средневековая церковь с фресками на окраине села.'),
   ],
-  photos: ['/images/og/Hurzuk.JPG'],
+  photoUrl: '/images/og/Hurzuk.JPG',
 };
 
 const chalaadiCityInfo: TCampCityInfo = {
@@ -364,7 +364,7 @@ const chalaadiCityInfo: TCampCityInfo = {
     attraction('Язык ледника', 'Нижняя часть ледника и смотровая площадка на ледниковую долину.'),
     attraction('Тропа к Чалаади', 'Пешеходный маршрут вдоль реки и хвойного леса.'),
   ],
-  photos: ['/images/og/Hurzuk.JPG'],
+  photoUrl: '/images/og/Hurzuk.JPG',
 };
 
 const overnightOption = (
@@ -383,7 +383,7 @@ const overnightOption = (
   phone: null,
   bookingUrl: null,
   price: null,
-  photos: [],
+  photoUrl: null,
   amenities: [],
   isRecommended: false,
   ...extra,
@@ -395,7 +395,7 @@ const optionKavkaz = overnightOption(3001, 'hotel', 'Отель «Кавказ»
   locationData: { city: kislovodskCity, point: { lat: 43.9052, lon: 42.7168 } },
   price: 5200,
   amenities: ['завтрак', 'парковка', 'велогараж'],
-  photos: ['/images/og/calendar.JPG'],
+  photoUrl: '/images/og/calendar.JPG',
   isRecommended: true,
 });
 
@@ -413,7 +413,7 @@ const optionDolina = overnightOption(3003, 'hotel', 'Турбаза «Долин
   locationData: { city: dolinaNarzanovCity, point: { lat: 43.6667, lon: 42.7333 } },
   price: 3800,
   amenities: ['завтрак', 'душ', 'парковка'],
-  photos: ['/images/og/Hurzuk.JPG'],
+  photoUrl: '/images/og/Hurzuk.JPG',
 });
 
 const optionKhasaut = overnightOption(3004, 'hotel', 'Гостевой дом «Хасаут»', {
@@ -438,7 +438,7 @@ const optionDzhilyHotel = overnightOption(3006, 'hotel', 'Гостевой до�
   locationData: { city: dzhilySuCity, point: { lat: 43.4363, lon: 42.5398 } },
   price: 3500,
   amenities: ['завтрак', 'душ', 'отопление'],
-  photos: ['/images/og/Hurzuk.JPG'],
+  photoUrl: '/images/og/Hurzuk.JPG',
   isRecommended: true,
 });
 
@@ -480,7 +480,7 @@ const optionGudauri = overnightOption(3011, 'hotel', 'Отель «Гудаур�
   locationData: { city: gudauriCity, point: { lat: 42.4746, lon: 44.4803 } },
   price: 6500,
   amenities: ['завтрак', 'парковка', 'велогараж'],
-  photos: ['/images/og/Hurzuk.JPG'],
+  photoUrl: '/images/og/Hurzuk.JPG',
   isRecommended: true,
 });
 
@@ -500,7 +500,7 @@ const optionTbilisi = overnightOption(3013, 'hotel', 'Отель «Старый 
   locationData: { city: tbilisiCity, point: { lat: 41.7151, lon: 44.8271 } },
   price: 5900,
   amenities: ['завтрак', 'парковка', 'велогараж'],
-  photos: ['/images/og/calendar.JPG'],
+  photoUrl: '/images/og/calendar.JPG',
   isRecommended: true,
 });
 
@@ -526,7 +526,7 @@ const optionBatumi = overnightOption(3016, 'hotel', 'Отель «Батуми �
   locationData: { city: batumiCity, point: { lat: 41.6168, lon: 41.6367 } },
   price: 6200,
   amenities: ['завтрак', 'парковка', 'велогараж'],
-  photos: ['/images/og/calendar.JPG'],
+  photoUrl: '/images/og/calendar.JPG',
 });
 
 const optionMestia = overnightOption(3017, 'hotel', 'Гостевой дом «Сванская башня»', {
@@ -535,7 +535,7 @@ const optionMestia = overnightOption(3017, 'hotel', 'Гостевой дом «�
   locationData: { city: mestiaCity, point: { lat: 43.0444, lon: 42.7274 } },
   price: 4800,
   amenities: ['завтрак', 'душ', 'отопление'],
-  photos: ['/images/og/Hurzuk.JPG'],
+  photoUrl: '/images/og/Hurzuk.JPG',
   isRecommended: true,
 });
 
@@ -596,8 +596,6 @@ const programDay = (
   ascent,
   distanceManual: true,
   ascentManual: true,
-  trail: null,
-  trackGPX: '/mock/tracks/course-382108862.gpx',
   tracks: tracks ?? [defaultCampTrack(dayNumber)],
   overnight: overnightValue,
   cityInfo,

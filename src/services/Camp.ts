@@ -670,7 +670,9 @@ export class CampService {
         const city = getCampDayCityInfo(day.cityInfo);
 
         if (city) {
-          city.photos.forEach((photo) => oldImageUrls.add(photo));
+          if (city.photoUrl) {
+            oldImageUrls.add(city.photoUrl);
+          }
           city.attractions.forEach((attraction) => {
             if (attraction.imageUrl) {
               oldImageUrls.add(attraction.imageUrl);
@@ -683,7 +685,9 @@ export class CampService {
           }
         });
         day.overnight?.options.forEach((option) => {
-          option.photos.forEach((photo) => oldImageUrls.add(photo));
+          if (option.photoUrl) {
+            oldImageUrls.add(option.photoUrl);
+          }
         });
       }
 
@@ -960,7 +964,7 @@ export class CampService {
             throw new ErrorCustom(`${cityLabel}: выберите город из списка.`, 400);
           }
 
-          let cityPhoto = (city.photoUrl ?? '').trim() || existingCity?.photos[0] || null;
+          let cityPhoto = (city.photoUrl ?? '').trim() || existingCity?.photoUrl || null;
           const cityPhotoTicket = (city.photoTicket ?? '').trim();
 
           if (cityPhotoTicket) {
@@ -972,7 +976,7 @@ export class CampService {
             cityData,
             description,
             attractions,
-            photos: cityPhoto ? [cityPhoto] : [],
+            photoUrl: cityPhoto || null,
           };
         }
 
@@ -1055,7 +1059,7 @@ export class CampService {
             }
 
             let optionPhoto =
-              (option.photoUrl ?? '').trim() || oldOption?.photos[0] || null;
+              (option.photoUrl ?? '').trim() || oldOption?.photoUrl || null;
             const optionPhotoTicket = (option.photoTicket ?? '').trim();
 
             if (optionPhotoTicket) {
@@ -1079,7 +1083,7 @@ export class CampService {
                 option.price ?? '',
                 `Стоимость ${optionLabel.toLowerCase()}`
               ),
-              photos: optionPhoto ? [optionPhoto] : [],
+              photoUrl: optionPhoto || null,
               amenities: splitTags(option.amenities ?? ''),
               isRecommended: Boolean(option.isRecommended),
             });
@@ -1096,7 +1100,7 @@ export class CampService {
           const autoStats =
             autoDayStats ??
             getCampDayStatsFromTrackStats(
-              await getCampTrackStats(existing?.trackGPX ?? null)
+              await getCampTrackStats(existing?.tracks[0]?.trackGPX ?? null)
             );
 
           if (!isDistanceManual) {
@@ -1117,8 +1121,6 @@ export class CampService {
           ascent: null,
           distanceManual: false,
           ascentManual: false,
-          trail: null,
-          trackGPX: null,
           tracks: [],
           overnight: null,
           cityInfo: null,
@@ -1194,7 +1196,9 @@ export class CampService {
           const city = getCampDayCityInfo(day.cityInfo);
 
           if (city) {
-            city.photos.forEach((photo) => currentImageUrls.add(photo));
+            if (city.photoUrl) {
+              currentImageUrls.add(city.photoUrl);
+            }
             city.attractions.forEach((attraction) => {
               if (attraction.imageUrl) {
                 currentImageUrls.add(attraction.imageUrl);
@@ -1207,7 +1211,9 @@ export class CampService {
             }
           });
           day.overnight?.options.forEach((option) => {
-            option.photos.forEach((photo) => currentImageUrls.add(photo));
+            if (option.photoUrl) {
+              currentImageUrls.add(option.photoUrl);
+            }
           });
         }
 
@@ -1747,8 +1753,6 @@ export class CampService {
       }
 
       for (const day of campDB.program ?? []) {
-        addFile(day.trackGPX);
-
         for (const track of day.tracks ?? []) {
           addFile(track.trackGPX);
           addFile(track.imageUrl);
@@ -1756,18 +1760,14 @@ export class CampService {
 
         const city = getCampDayCityInfo(day.cityInfo);
         if (city) {
-          for (const url of city.photos ?? []) {
-            addFile(url);
-          }
+          addFile(city.photoUrl);
           for (const attraction of city.attractions ?? []) {
             addFile(attraction.imageUrl);
           }
         }
 
         for (const option of day.overnight?.options ?? []) {
-          for (const url of option.photos ?? []) {
-            addFile(url);
-          }
+          addFile(option.photoUrl);
         }
       }
 

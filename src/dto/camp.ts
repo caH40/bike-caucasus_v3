@@ -53,7 +53,7 @@ export function dtoCampCityInfoForEdit(city: TCampCityInfo): TCampCityInfoForm {
     name: city.name,
     cityData: city.cityData ?? null,
     description: city.description,
-    photoUrl: city.photos[0] ?? '',
+    photoUrl: city.photoUrl ?? '',
     photoTicket: '',
     attractions: city.attractions.map((attraction) => ({
       title: attraction.title,
@@ -81,7 +81,7 @@ export function dtoCampOvernightForEdit(overnight: TCampOvernight): TCampOvernig
       phone: option.phone ?? '',
       bookingUrl: option.bookingUrl ?? '',
       price: option.price?.toString() ?? '',
-      photoUrl: option.photos[0] ?? '',
+      photoUrl: option.photoUrl ?? '',
       photoTicket: '',
       locationData: option.locationData ?? null,
       amenities: option.amenities.join(', '),

@@ -25,7 +25,7 @@ export type TCampCityInfo = {
   cityData: TCityData | null;
   description: string;
   attractions: TCampAttraction[];
-  photos: string[];
+  photoUrl: string | null;
 };
 
 export type TCampOvernightOptionType = 'hotel' | 'camping' | 'point';
@@ -58,7 +58,7 @@ export type TCampOvernightOption = {
   phone: string | null;
   bookingUrl: string | null;
   price: number | null;
-  photos: string[];
+  photoUrl: string | null;
   amenities: string[];
   isRecommended: boolean;
 };
@@ -88,9 +88,6 @@ export type TCampProgramDay = {
   ascent: number | null;
   distanceManual: boolean;
   ascentManual: boolean;
-  trail: Types.ObjectId | null;
-  /** Устаревшее поле одиночного заезда. Для новых данных используется tracks. */
-  trackGPX: string | null;
   tracks: TCampTrack[];
   overnight: TCampOvernight | null;
   cityInfo: TCampCityInfo | null;
