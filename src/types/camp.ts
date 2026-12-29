@@ -150,4 +150,27 @@ export type TCamp = {
   updatedAt: Date;
 };
 
-export type TCampDocument = TCamp & Document;
+/**
+ * Варианты ночёвки хранятся в отдельной коллекции и подключаются к дню по ссылке.
+ */
+export type TCampOvernightRecord = TCampOvernight & { _id: Types.ObjectId };
+export type TCampOvernightDocument = TCampOvernightRecord & Document;
+
+export type TCampLegalDocumentDocument = TCampLegalDocument & Document;
+
+/**
+ * День программы в MongoDB: вместо встроенной ночёвки хранится ссылка на неё.
+ */
+export type TCampProgramDayRecord = Omit<TCampProgramDay, 'overnight'> & {
+  overnight: Types.ObjectId | null;
+};
+
+/**
+ * Документ сбора в MongoDB с ссылками на отдельные коллекции ночёвок и документов.
+ */
+export type TCampRecord = Omit<TCamp, 'program' | 'legalDocuments'> & {
+  program: TCampProgramDayRecord[];
+  legalDocuments: Types.ObjectId[];
+};
+
+export type TCampDocument = TCampRecord & Document;

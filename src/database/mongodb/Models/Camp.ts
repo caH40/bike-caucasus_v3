@@ -1,8 +1,6 @@
 import { Schema, model, models, Model } from 'mongoose';
 
 import {
-  CAMP_LEGAL_DOCUMENT_TYPES,
-  CAMP_OVERNIGHT_OPTION_TYPES,
   CAMP_PLACE_PRECISION_VALUES,
   CAMP_STATUS_VALUES,
 } from '@/constants/camps';
@@ -11,12 +9,9 @@ import type {
   TCampAttraction,
   TCampCityInfo,
   TCampDocument,
-  TCampLegalDocument,
   TCampManualTransfer,
-  TCampOvernight,
-  TCampOvernightOption,
   TCampPlaceData,
-  TCampProgramDay,
+  TCampProgramDayRecord,
   TCampTrack,
 } from '@/types/camp';
 import {
@@ -51,29 +46,6 @@ const campCityInfoSchema = new Schema<TCampCityInfo>(
 );
 
 /**
- * Вариант ночёвки: отель, кемпинг или просто точка на карте.
- * У каждого варианта свой _id, чтобы на него можно было ссылаться при выборе.
- */
-const campOvernightOptionSchema = new Schema<TCampOvernightOption>({
-  type: {
-    type: String,
-    enum: [...CAMP_OVERNIGHT_OPTION_TYPES],
-    required: true,
-  },
-  title: { type: String, required: true, trim: true },
-  description: { type: String, default: '' },
-  address: { type: String, trim: true, default: '' },
-  locationData: { type: TrailLocationDataSchema, default: null },
-  website: { type: String, trim: true, default: null },
-  phone: { type: String, trim: true, default: null },
-  bookingUrl: { type: String, trim: true, default: null },
-  price: { type: Number, min: 0, default: null },
-  photos: { type: [String], default: [] },
-  amenities: { type: [String], default: [] },
-  isRecommended: { type: Boolean, default: false },
-});
-
-/**
  * Место сбора с выбранной точностью: страна, область, город или точка на карте.
  */
 const campPlaceDataSchema = new Schema<TCampPlaceData>(
@@ -89,30 +61,6 @@ const campPlaceDataSchema = new Schema<TCampPlaceData>(
   },
   { _id: false }
 );
-
-const campOvernightSchema = new Schema<TCampOvernight>(
-  {
-    description: { type: String, default: '' },
-    options: { type: [campOvernightOptionSchema], default: [] },
-  },
-  { _id: false }
-);
-
-/**
- * Правовой документ или ссылка на него для общего описания сбора.
- */
-const campLegalDocumentSchema = new Schema<TCampLegalDocument>({
-  type: {
-    type: String,
-    enum: [...CAMP_LEGAL_DOCUMENT_TYPES],
-    required: true,
-  },
-  title: { type: String, required: true, trim: true },
-  url: { type: String, required: true, trim: true },
-  description: { type: String, default: '' },
-  version: { type: String, trim: true, default: null },
-  isRequired: { type: Boolean, default: true },
-});
 
 /**
  * Трансфер, введённый организатором вручную в настройках сбора.
@@ -145,7 +93,7 @@ const campTrackSchema = new Schema<TCampTrack>({
 /**
  * Один день программы велосипедного сбора.
  */
-const campProgramDaySchema = new Schema<TCampProgramDay>(
+const campProgramDaySchema = new Schema<TCampProgramDayRecord>(
   {
     dayNumber: { type: Number, required: true, min: 1 },
     date: { type: Date, required: true },
@@ -159,7 +107,7 @@ const campProgramDaySchema = new Schema<TCampProgramDay>(
     trail: { type: Schema.Types.ObjectId, ref: 'Trail', default: null },
     trackGPX: { type: String, default: null }, // URL GPX-заезда в облаке.
     tracks: { type: [campTrackSchema], default: [] },
-    overnight: { type: campOvernightSchema, default: null },
+    overnight: { type: Schema.Types.ObjectId, ref: 'CampOvernight', default: null },
     cityInfo: { type: campCityInfoSchema, default: null },
   },
   { _id: false }
@@ -174,7 +122,10 @@ const campSchema = new Schema<TCampDocument>(
     urlSlug: { type: String, required: true, unique: true, trim: true },
     shortDescription: { type: String, required: true, trim: true },
     description: { type: String, required: true },
-    legalDocuments: { type: [campLegalDocumentSchema], default: [] },
+    legalDocuments: {
+      type: [{ type: Schema.Types.ObjectId, ref: 'CampLegalDocument' }],
+      default: [],
+    },
 
     organizer: { type: Schema.Types.ObjectId, ref: 'Organizer', required: true },
     author: { type: Schema.Types.ObjectId, ref: 'User', required: true },

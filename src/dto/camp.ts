@@ -181,7 +181,21 @@ export function dtoCampForEdit(camp: TCamp): TDtoCampForEdit {
 /**
  * Преобразует сбор в краткую строку списка сборов организатора.
  */
-export function dtoCampListItem(camp: TCamp): TDtoCampListItem {
+export function dtoCampListItem(
+  camp: Pick<
+    TCamp,
+    | '_id'
+    | 'name'
+    | 'urlSlug'
+    | 'status'
+    | 'isCommercial'
+    | 'startDate'
+    | 'endDate'
+    | 'price'
+    | 'maxParticipants'
+    | 'updatedAt'
+  > & { program: unknown[] }
+): TDtoCampListItem {
   return {
     _id: camp._id.toString(),
     name: camp.name,

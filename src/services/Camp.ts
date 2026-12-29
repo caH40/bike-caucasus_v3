@@ -11,6 +11,8 @@ import { bikeTypesMap } from '@/constants/trail';
 import { fileNameFormUrl } from '@/constants/regex';
 import { getFileFinalPrefix } from '@/constants/uploads';
 import { CampModel } from '@/database/mongodb/Models/Camp';
+import { CampLegalDocumentModel } from '@/database/mongodb/Models/CampLegalDocument';
+import { CampOvernightModel } from '@/database/mongodb/Models/CampOvernight';
 import { CampRegistrationModel } from '@/database/mongodb/Models/CampRegistration';
 import { Organizer } from '@/database/mongodb/Models/Organizer';
 import { TransferModel } from '@/database/mongodb/Models/Transfer';
@@ -38,9 +40,11 @@ import type {
   TCampCityInfo,
   TCampLegalDocument,
   TCampManualTransfer,
-  TCampOvernight,
   TCampOvernightOption,
+  TCampOvernightRecord,
   TCampProgramDay,
+  TCampProgramDayRecord,
+  TCampRecord,
   TCampTrack,
 } from '@/types/camp';
 import type {
@@ -81,6 +85,14 @@ type TTrainerUserPublic = Pick<
   | 'social'
   | 'preferences'
 >;
+
+type THydratedCamp = Omit<TCamp, 'program'> & {
+  program: Array<
+    Omit<TCampProgramDay, 'overnight'> & {
+      overnight: TCampOvernightRecord | null;
+    }
+  >;
+};
 
 function splitLines(value: string): string[] {
   return [
@@ -246,10 +258,10 @@ export class CampService {
     try {
       const campsDB = await CampModel.find({ status: 'published' })
         .sort({ startDate: 1 })
-        .lean<TCamp[]>();
+        .lean<TCampRecord[]>();
 
       const camps = await Promise.all(
-        campsDB.map((camp) => this.buildPublicCamp(camp))
+        campsDB.map(async (camp) => this.buildPublicCamp(await this.hydrateCamp(camp)))
       );
 
       return {
@@ -272,14 +284,14 @@ export class CampService {
     urlSlug: string;
   }): Promise<ServerResponse<TCampPublic | null>> {
     try {
-      const campDB = await CampModel.findOne({ urlSlug, status: 'published' }).lean<TCamp>();
+      const campDB = await CampModel.findOne({ urlSlug, status: 'published' }).lean<TCampRecord>();
 
       if (!campDB) {
         throw new ErrorCustom('Опубликованный сбор не найден.', 404);
       }
 
       return {
-        data: await this.buildPublicCamp(campDB),
+        data: await this.buildPublicCamp(await this.hydrateCamp(campDB)),
         ok: true,
         message: 'Сбор найден.',
       };
@@ -300,7 +312,7 @@ export class CampService {
     try {
       const campsDB = await CampModel.find({ organizer: organizerId })
         .sort({ startDate: 1 })
-        .lean<TCamp[]>();
+        .lean<TCampRecord[]>();
 
       return {
         data: campsDB.map(dtoCampListItem),
@@ -324,14 +336,14 @@ export class CampService {
     organizerId: string;
   }): Promise<ServerResponse<TDtoCampForEdit | null>> {
     try {
-      const campDB = await CampModel.findOne({ urlSlug, organizer: organizerId }).lean<TCamp>();
+      const campDB = await CampModel.findOne({ urlSlug, organizer: organizerId }).lean<TCampRecord>();
 
       if (!campDB) {
         throw new ErrorCustom('Сбор не найден или у вас нет доступа к нему.', 404);
       }
 
       return {
-        data: dtoCampForEdit(campDB),
+        data: dtoCampForEdit(await this.hydrateCamp(campDB)),
         ok: true,
         message: 'Сбор найден.',
       };
@@ -474,7 +486,7 @@ export class CampService {
     let cloud: Cloud | undefined;
 
     try {
-      const campDB = await CampModel.findOne({ urlSlug, organizer: organizerId }).lean<TCamp>();
+      const campDB = await CampModel.findOne({ urlSlug, organizer: organizerId }).lean<TCampRecord>();
 
       if (!campDB) {
         throw new ErrorCustom('Сбор не найден или у вас нет доступа к нему.', 404);
@@ -555,7 +567,7 @@ export class CampService {
           },
         },
         { new: true, runValidators: true }
-      ).lean<TCamp>();
+      ).lean<TCampRecord>();
 
       if (!updatedCamp) {
         throw new ErrorCustom('Не удалось обновить сбор.', 500);
@@ -589,7 +601,7 @@ export class CampService {
       }
 
       return {
-        data: dtoCampForEdit(updatedCamp),
+        data: dtoCampForEdit(await this.hydrateCamp(updatedCamp)),
         ok: true,
         message: 'Сбор сохранён.',
       };
@@ -628,11 +640,18 @@ export class CampService {
     let cloud: Cloud | null = null;
 
     try {
-      const campDB = await CampModel.findOne({ urlSlug, organizer: organizerId }).lean<TCamp>();
+      const campRecord = await CampModel.findOne({
+        urlSlug,
+        organizer: organizerId,
+      }).lean<TCampRecord>();
 
-      if (!campDB) {
+      if (!campRecord) {
         throw new ErrorCustom('Сбор не найден или у вас нет доступа к нему.', 404);
       }
+      const campDB = await this.hydrateCamp(campRecord);
+      const oldOvernightIds = campRecord.program
+        .map((day) => day.overnight)
+        .filter((id): id is Types.ObjectId => Boolean(id));
       if (!Array.isArray(program)) {
         throw new ErrorCustom('Некорректный формат программы дней.', 400);
       }
@@ -696,12 +715,12 @@ export class CampService {
 
       const startDateKey = campDB.startDate.toISOString().slice(0, 10);
       const endDateKey = campDB.endDate.toISOString().slice(0, 10);
-      const nextProgram: TCampProgramDay[] = [];
+      const nextProgram: THydratedCamp['program'] = [];
 
       for (const [index, day] of program.entries()) {
         const dayLabel = `День ${index + 1}`;
         const originalDayNumber = day.originalDayNumber ?? null;
-        let existing: TCampProgramDay | undefined;
+        let existing: THydratedCamp['program'][number] | undefined;
 
         if (originalDayNumber !== null) {
           if (!Number.isInteger(originalDayNumber)) {
@@ -958,7 +977,7 @@ export class CampService {
         }
 
         const inputOvernight: TCampOvernightForm | null = day.overnight ?? null;
-        let nextOvernight: TCampOvernight | null = null;
+        let nextOvernight: TCampOvernightRecord | null = null;
 
         if (inputOvernight) {
           const overnightDescription = (inputOvernight.description ?? '').trim();
@@ -1066,7 +1085,11 @@ export class CampService {
             });
           }
 
-          nextOvernight = { description: overnightDescription, options };
+          nextOvernight = {
+            _id: existing?.overnight?._id ?? new Types.ObjectId(),
+            description: overnightDescription,
+            options,
+          };
         }
 
         if (!isDistanceManual || !isAscentManual) {
@@ -1118,10 +1141,43 @@ export class CampService {
         });
       }
 
+      await Promise.all(
+        nextProgram.flatMap((day) =>
+          day.overnight
+            ? [
+                CampOvernightModel.updateOne(
+                  { _id: day.overnight._id },
+                  {
+                    $set: {
+                      description: day.overnight.description,
+                      options: day.overnight.options,
+                    },
+                  },
+                  { upsert: true, runValidators: true, setDefaultsOnInsert: true }
+                ),
+              ]
+            : []
+        )
+      );
+
+      const nextProgramRecords: TCampProgramDayRecord[] = nextProgram.map((day) => ({
+        ...day,
+        overnight: day.overnight?._id ?? null,
+      }));
+
       await CampModel.updateOne(
         { _id: campDB._id },
-        { $set: { program: nextProgram } },
+        { $set: { program: nextProgramRecords } },
         { runValidators: true }
+      );
+
+      const nextOvernightIds = new Set(
+        nextProgram
+          .map((day) => day.overnight?._id.toString())
+          .filter((id): id is string => Boolean(id))
+      );
+      await this.deleteUnusedOvernights(
+        oldOvernightIds.filter((id) => !nextOvernightIds.has(id.toString()))
       );
 
       if (temporaryKeys.length > 0 && cloud) {
@@ -1201,11 +1257,16 @@ export class CampService {
     documents: TCampLegalDocumentForm[];
   }): Promise<ServerResponse<TCampLegalDocumentForm[] | null>> {
     try {
-      const campDB = await CampModel.findOne({ urlSlug, organizer: organizerId }).lean<TCamp>();
+      const campRecord = await CampModel.findOne({
+        urlSlug,
+        organizer: organizerId,
+      }).lean<TCampRecord>();
 
-      if (!campDB) {
+      if (!campRecord) {
         throw new ErrorCustom('Сбор не найден или у вас нет доступа к нему.', 404);
       }
+      const campDB = await this.hydrateCamp(campRecord);
+      const oldLegalDocumentIds = campRecord.legalDocuments ?? [];
       if (!Array.isArray(documents)) {
         throw new ErrorCustom('Некорректный формат правовых документов.', 400);
       }
@@ -1280,10 +1341,29 @@ export class CampService {
         };
       });
 
+      await Promise.all(
+        nextDocuments.map((document) => {
+          const { _id, ...data } = document;
+
+          return CampLegalDocumentModel.updateOne(
+            { _id },
+            { $set: data },
+            { upsert: true, runValidators: true, setDefaultsOnInsert: true }
+          );
+        })
+      );
+
+      const nextDocumentIds = nextDocuments.map((document) => document._id);
+
       await CampModel.updateOne(
         { _id: campDB._id },
-        { $set: { legalDocuments: nextDocuments } },
+        { $set: { legalDocuments: nextDocumentIds } },
         { runValidators: true }
+      );
+
+      const nextDocumentIdSet = new Set(nextDocumentIds.map((id) => id.toString()));
+      await this.deleteUnusedLegalDocuments(
+        oldLegalDocumentIds.filter((id) => !nextDocumentIdSet.has(id.toString()))
       );
 
       return {
@@ -1295,6 +1375,76 @@ export class CampService {
       this.errorLogger(error);
       return this.handlerErrorDB(error);
     }
+  }
+
+  /**
+   * Подставляет ночёвки и правовые документы из отдельных коллекций.
+   */
+  private async hydrateCamp(camp: TCampRecord): Promise<THydratedCamp> {
+    const overnightIds = camp.program
+      .map((day) => day.overnight)
+      .filter((id): id is Types.ObjectId => Boolean(id));
+    const legalDocumentIds = camp.legalDocuments ?? [];
+
+    const [overnightsDB, legalDocumentsDB] = await Promise.all([
+      CampOvernightModel.find({ _id: { $in: overnightIds } }).lean<
+        TCampOvernightRecord[]
+      >(),
+      CampLegalDocumentModel.find({ _id: { $in: legalDocumentIds } }).lean<
+        TCampLegalDocument[]
+      >(),
+    ]);
+
+    const overnightById = new Map(
+      overnightsDB.map((overnight) => [overnight._id.toString(), overnight])
+    );
+    const legalDocumentById = new Map(
+      legalDocumentsDB.map((document) => [document._id.toString(), document])
+    );
+
+    return {
+      ...camp,
+      legalDocuments: legalDocumentIds.flatMap((id) => {
+        const document = legalDocumentById.get(id.toString());
+        return document ? [document] : [];
+      }),
+      program: camp.program.map((day) => ({
+        ...day,
+        overnight: day.overnight
+          ? overnightById.get(day.overnight.toString()) ?? null
+          : null,
+      })),
+    };
+  }
+
+  /**
+   * Удаляет ночёвки, на которые больше не ссылается ни один сбор.
+   */
+  private async deleteUnusedOvernights(ids: Types.ObjectId[]): Promise<void> {
+    await Promise.all(
+      ids.map(async (id) => {
+        const isUsed = await CampModel.exists({ 'program.overnight': id });
+
+        if (!isUsed) {
+          await CampOvernightModel.deleteOne({ _id: id });
+        }
+      })
+    );
+  }
+
+  /**
+   * Удаляет правовые документы, на которые больше не ссылается ни один сбор.
+   */
+  private async deleteUnusedLegalDocuments(ids: Types.ObjectId[]): Promise<void> {
+    await Promise.all(
+      ids.map(async (id) => {
+        const isUsed = await CampModel.exists({ legalDocuments: id });
+
+        if (!isUsed) {
+          await CampLegalDocumentModel.deleteOne({ _id: id });
+        }
+      })
+    );
   }
 
   /**
@@ -1553,14 +1703,19 @@ export class CampService {
     organizerId: string;
   }): Promise<ServerResponse<null>> {
     try {
-      const campDB = await CampModel.findOne({
+      const campRecord = await CampModel.findOne({
         urlSlug,
         organizer: organizerId,
-      }).lean<TCamp>();
+      }).lean<TCampRecord>();
 
-      if (!campDB) {
+      if (!campRecord) {
         throw new ErrorCustom('Сбор не найден или у вас нет доступа к нему.', 404);
       }
+      const campDB = await this.hydrateCamp(campRecord);
+      const overnightIds = campRecord.program
+        .map((day) => day.overnight)
+        .filter((id): id is Types.ObjectId => Boolean(id));
+      const legalDocumentIds = campRecord.legalDocuments ?? [];
 
       const deletedCamp = await CampModel.deleteOne({ _id: campDB._id });
 
@@ -1569,6 +1724,10 @@ export class CampService {
       }
 
       await CampRegistrationModel.deleteMany({ camp: campDB._id });
+      await Promise.all([
+        this.deleteUnusedOvernights(overnightIds),
+        this.deleteUnusedLegalDocuments(legalDocumentIds),
+      ]);
 
       const prefixes = new Set<string>();
       const addFile = (url: string | null | undefined) => {
