@@ -63,12 +63,13 @@ a.profileLink:hover .name {
   width: 32px;
   height: 32px;
   overflow: hidden;
-  border-radius: 50%;
+  border-radius: 7px;
   background-color: var(--white-12);
 }
 
 .avatarImage {
   object-fit: cover;
+  object-position: center;
 }
 
 .name {
