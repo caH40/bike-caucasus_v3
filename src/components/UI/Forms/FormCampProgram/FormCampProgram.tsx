@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 
 import { updateCampProgram } from '@/actions/camps';
 import AddRemoveSquareButtonGroup from '@/components/AddRemoveSquareButtonGroup/AddRemoveSquareButtonGroup';
+import CampGalleryEditor from '@/components/CampGalleryEditor/CampGalleryEditor';
 import AddRemoveSquareButton from '@/components/UI/Buttons/AddRemoveSquareButton';
 import BlockUploadImage from '@/components/UI/BlockUploadImage/BlockUploadImage';
 import BlockUploadTrack from '@/components/UI/BlockUploadTrack/BlockUploadTrack';
@@ -64,8 +65,7 @@ const EMPTY_TRACK: TCampTrackForm = {
   originalTrackId: '',
   title: '',
   description: '',
-  imageUrl: '',
-  imageTicket: '',
+  images: [],
   trackGPX: '',
   trackGPXTicket: '',
 };
@@ -210,7 +210,10 @@ function stripUploadTicketsFromProgramDraft(values: FormValues): FormValues {
         ...day,
         tracks: (day.tracks ?? []).map((track) => ({
           ...track,
-          imageTicket: '',
+          images: (track.images ?? []).map((image) => ({
+            ...image,
+            ticket: '',
+          })),
           trackGPXTicket: '',
         })),
         cityInfo: city
@@ -254,15 +257,19 @@ function getProgramImageUploadError(message: string): TProgramImageUploadError |
     : 'Не удалось сохранить изображение. Загрузите его снова.';
 
   const trackMatch =
-    /день\s+(\d+),\s*заезд\s+(\d+),\s*изображение(?:\s+заезда)?:/i.exec(message);
+    /день\s+(\d+),\s*заезд\s+(\d+),\s*изображение(?:\s+заезда)?(?:\s+(\d+))?:/i.exec(
+      message
+    );
 
   if (trackMatch) {
     const dayIndex = Number(trackMatch[1]) - 1;
     const trackIndex = Number(trackMatch[2]) - 1;
+    const imageIndex = trackMatch[3] ? Number(trackMatch[3]) - 1 : 0;
 
     return {
       dayIndex,
-      path: `program.${dayIndex}.tracks.${trackIndex}.imageTicket`,
+      path:
+        `program.${dayIndex}.tracks.${trackIndex}.images.${imageIndex}.ticket` as FieldPath<FormValues>,
       anchorId: `track-${dayIndex}-${trackIndex}-image`,
       fieldMessage: suffix,
       message: `День ${dayIndex + 1}, заезд ${trackIndex + 1}: ${suffix}`,
@@ -1370,24 +1377,19 @@ function ProgramDayEditor({
                     </div>
 
                     <div className={styles.fieldFull}>
-                      <BlockUploadImage
+                      <CampGalleryEditor
                         id={`track-${dayIndex}-${trackIndex}-image`}
-                        title="Изображение заезда"
-                        existingUrl={track.imageUrl || null}
-                        ticket={track.imageTicket || null}
-                        setTicket={(ticket) => {
-                          setValue(`${trackPath}.imageTicket`, ticket ?? '', {
+                        title="Изображения заезда"
+                        items={track.images ?? []}
+                        onChange={(items) => {
+                          setValue(`${trackPath}.images`, items, {
                             shouldDirty: true,
                             shouldValidate: true,
                           });
-                          clearErrors(`${trackPath}.imageTicket`);
+                          clearErrors(`${trackPath}.images`);
                         }}
                         uploadImage={uploadImage}
                         isLoading={isUploadingImages}
-                        validationText={
-                          errors.program?.[dayIndex]?.tracks?.[trackIndex]?.imageTicket
-                            ?.message ?? ''
-                        }
                       />
                     </div>
                   </div>

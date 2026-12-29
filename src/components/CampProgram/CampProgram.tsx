@@ -1,9 +1,9 @@
 'use client';
 
-import Image from 'next/image';
 import { useSyncExternalStore } from 'react';
 import cn from 'classnames/bind';
 
+import CampDayImageSlider from '@/components/CampDayImageSlider/CampDayImageSlider';
 import Link from '@/components/RouteLoading/NavigationLink';
 import { getCampDayState, orderCampProgramDays } from '@/libs/utils/camps';
 import type { TCampProgramDaySummary } from '@/types/camp-view';
@@ -108,17 +108,17 @@ export default function CampProgram({
             className={cx('day', {
               dayToday: state === 'today',
               dayCompleted: state === 'completed',
-              dayNoImage: !day.image,
+              dayNoImage: day.images.length === 0,
             })}
           >
-            {day.image && (
+            {day.images.length > 0 && (
               <div className={styles.dayImageWrap}>
-                <Image
-                  src={day.image}
+                <CampDayImageSlider
+                  images={day.images}
                   alt={`День ${day.dayNumber}: ${day.title}`}
-                  fill
                   sizes="(max-width: 640px) 100vw, 200px"
-                  className={styles.dayImage}
+                  imageClassName={styles.dayImage}
+                  showTrackTitles={day.tracks.length > 1}
                 />
               </div>
             )}

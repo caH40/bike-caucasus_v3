@@ -51,8 +51,7 @@ export type TCampTrackForm = {
   originalTrackId: string;
   title: string;
   description: string;
-  imageUrl: string;
-  imageTicket: string;
+  images: TCampGalleryItemForm[];
   trackGPX: string;
   trackGPXTicket: string;
 };

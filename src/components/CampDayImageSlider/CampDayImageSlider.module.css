@@ -1,0 +1,28 @@
+.image {
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.imageActive {
+  opacity: 1;
+}
+
+.trackTitle {
+  position: absolute;
+  bottom: 0.65rem;
+  left: 0.65rem;
+  z-index: 1;
+  max-width: calc(100% - 1.3rem);
+  padding: 0.3rem 0.55rem;
+  overflow: hidden;
+  border-radius: 0.4rem;
+  background-color: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}

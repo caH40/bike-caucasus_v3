@@ -555,7 +555,7 @@ const defaultCampTrack = (dayNumber: number): TCampTrack => ({
   _id: objectId(9000 + dayNumber),
   title: 'Основной заезд',
   description: '',
-  imageUrl: null,
+  images: [],
   trackGPX: '/mock/tracks/course-382108862.gpx',
 });
 
@@ -564,14 +564,14 @@ const hardLightCampTracks = (idStart: number): TCampTrack[] => [
     _id: objectId(idStart),
     title: 'Хард',
     description: 'Полный горный круг по заезду «Марафон Бермамыт 2025».',
-    imageUrl: null,
+    images: [],
     trackGPX: '/mock/tracks/course-382108862.gpx',
   },
   {
     _id: objectId(idStart + 1),
     title: 'Лайт',
     description: 'Сокращённый вариант с разворотом на смотровой точке.',
-    imageUrl: null,
+    images: [],
     trackGPX: '/mock/tracks/course-382108862-light.gpx',
   },
 ];

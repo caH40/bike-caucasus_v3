@@ -36,13 +36,18 @@ export type TCampTransferView = TCampContactView & {
   description: string;
 };
 
+export type TCampProgramDayImage = {
+  url: string;
+  trackTitle: string | null;
+};
+
 export type TCampProgramDaySummary = {
   dayNumber: number;
   dateISO: string;
   dateLabel: string;
   title: string;
   cityName: string | null;
-  image: string | null;
+  images: TCampProgramDayImage[];
   tracks: Array<{
     title: string;
     distance: number | null;
@@ -63,6 +68,7 @@ export type TCampProgramDayView = {
   title: string;
   description: string;
   culturalProgram: string;
+  images: TCampProgramDayImage[];
   tracks: TCampTrackView[];
   cityInfo: TCampCityInfo | null;
   overnight: TCampOvernightView | null;

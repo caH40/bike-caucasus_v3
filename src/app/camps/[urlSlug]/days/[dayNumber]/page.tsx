@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
 
 import { getPublishedCampByUrlSlug } from '@/actions/camps';
+import CampDayImageSlider from '@/components/CampDayImageSlider/CampDayImageSlider';
 import Link from '@/components/RouteLoading/NavigationLink';
 import CampDayDetails from '@/components/CampDayDetails/CampDayDetails';
 import CampProgram from '@/components/CampProgram/CampProgram';
 import { RECOMMENDATION_TAGS } from '@/constants/recommendations';
-import { getCampDayImageUrl, toCampProgramDayView } from '@/libs/utils/camps';
+import { getCampDayImageSlides, toCampProgramDayView } from '@/libs/utils/camps';
 import {
   getCampTrackStats,
   toCampProgramDaySummaryWithStats,
@@ -74,10 +74,11 @@ export default async function CampDayPage({ params }: Props) {
   const trackStats = await Promise.all(
     view.tracks.map((track) => getCampTrackStats(track.trackGPX))
   );
-  const headerImage =
-    getCampDayImageUrl(day) ??
-    camp.posterUrl ??
-    '/images/og/main.jpg';
+  const dayImages = getCampDayImageSlides(day);
+  const heroImages =
+    dayImages.length > 0
+      ? dayImages
+      : [{ url: camp.posterUrl ?? '/images/og/main.jpg', trackTitle: null }];
 
   return (
     <article className={styles.page}>
@@ -91,16 +92,16 @@ export default async function CampDayPage({ params }: Props) {
 
       <header className={styles.hero}>
         <div className={styles.heroImage}>
-          <Image
-            src={headerImage}
+          <CampDayImageSlider
+            images={heroImages}
             alt={
               view.cityInfo
                 ? `${view.cityInfo.name} — день сбора`
                 : camp.name
             }
-            fill
             sizes="(max-width: 900px) 100vw, 50vw"
-            className={styles.heroImageImg}
+            imageClassName={styles.heroImageImg}
+            showTrackTitles={day.tracks.length > 1}
             priority
           />
         </div>

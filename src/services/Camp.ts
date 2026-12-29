@@ -684,9 +684,11 @@ export class CampService {
           });
         }
         day.tracks.forEach((track) => {
-          if (track.imageUrl) {
-            oldImageUrls.add(track.imageUrl);
-          }
+          (track.images ?? []).forEach((url) => {
+            if (url) {
+              oldImageUrls.add(url);
+            }
+          });
         });
         day.overnight?.options.forEach((option) => {
           if (option.photoUrl) {
@@ -826,11 +828,23 @@ export class CampService {
             );
           }
 
-          let imageUrl = (track.imageUrl ?? '').trim() || existingTrack?.imageUrl || null;
-          const imageTicket = (track.imageTicket ?? '').trim();
+          const inputImages = Array.isArray(track.images) ? track.images : [];
+          const images: string[] = [];
 
-          if (imageTicket) {
-            imageUrl = await promoteImage(imageTicket, `${trackLabel}, изображение`);
+          for (const [imageIndex, image] of inputImages.entries()) {
+            let imageUrl = (image.url ?? '').trim();
+            const imageTicket = (image.ticket ?? '').trim();
+
+            if (imageTicket) {
+              imageUrl = await promoteImage(
+                imageTicket,
+                `${trackLabel}, изображение ${imageIndex + 1}`
+              );
+            }
+
+            if (imageUrl) {
+              images.push(imageUrl);
+            }
           }
 
           let trackGPX: string | null = existingTrack?.trackGPX ?? null;
@@ -881,7 +895,7 @@ export class CampService {
             title,
             description,
             trackGPX,
-            imageUrl,
+            images,
             distance: trackStats.distance,
             ascent: trackStats.ascent,
           });
@@ -1197,9 +1211,11 @@ export class CampService {
             });
           }
           day.tracks.forEach((track) => {
-            if (track.imageUrl) {
-              currentImageUrls.add(track.imageUrl);
-            }
+            (track.images ?? []).forEach((url) => {
+              if (url) {
+                currentImageUrls.add(url);
+              }
+            });
           });
           day.overnight?.options.forEach((option) => {
             if (option.photoUrl) {
@@ -1735,7 +1751,9 @@ export class CampService {
       for (const day of campDB.program ?? []) {
         for (const track of day.tracks ?? []) {
           addFile(track.trackGPX);
-          addFile(track.imageUrl);
+          for (const image of track.images ?? []) {
+            addFile(image);
+          }
         }
 
         const city = getCampDayCityInfo(day.cityInfo);

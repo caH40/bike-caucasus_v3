@@ -1,6 +1,7 @@
 import { formatDateInterval } from './calendar';
 import type { TCampPlaceData, TCampProgramDay } from '@/types/camp';
 import type {
+  TCampProgramDayImage,
   TCampProgramDaySummary,
   TCampProgramDayView,
   TCampTrackView,
@@ -46,27 +47,43 @@ export function getCampPlaceLabel(
 }
 
 /**
- * Возвращает основное изображение дня: фото заезда, затем фото города,
- * затем фото достопримечательности.
+ * Возвращает изображения дня: все фото заездов, затем fallback на город.
  */
-export function getCampDayImageUrl(day: TCampProgramDay): string | null {
-  const trackImage = day.tracks?.find((track) => Boolean(track.imageUrl))?.imageUrl;
+export function getCampDayImageSlides(
+  day: TCampProgramDay
+): TCampProgramDayImage[] {
+  const trackImages = (day.tracks ?? []).flatMap((track) =>
+    (track.images ?? [])
+      .filter(Boolean)
+      .map((url) => ({ url, trackTitle: track.title }))
+  );
 
-  if (trackImage) {
-    return trackImage;
+  if (trackImages.length > 0) {
+    return trackImages;
   }
 
   const city = getCampDayCityInfo(day.cityInfo);
 
   if (!city) {
-    return null;
+    return [];
   }
 
   if (city.photoUrl) {
-    return city.photoUrl;
+    return [{ url: city.photoUrl, trackTitle: null }];
   }
 
-  return city.attractions.find((attraction) => Boolean(attraction.imageUrl))?.imageUrl ?? null;
+  const attractionImage = city.attractions.find((attraction) =>
+    Boolean(attraction.imageUrl)
+  )?.imageUrl;
+
+  return attractionImage ? [{ url: attractionImage, trackTitle: null }] : [];
+}
+
+/**
+ * Возвращает основное изображение дня.
+ */
+export function getCampDayImageUrl(day: TCampProgramDay): string | null {
+  return getCampDayImageSlides(day)[0]?.url ?? null;
 }
 
 export type TCampDayState = 'upcoming' | 'today' | 'completed';
@@ -130,7 +147,7 @@ export function toCampProgramDaySummary(
     dateLabel: formatCampDayDate(day.date),
     title: day.title,
     cityName: getCampDayCityInfo(day.cityInfo)?.name ?? null,
-    image: getCampDayImageUrl(day),
+    images: getCampDayImageSlides(day),
     tracks: day.tracks.map((track) => ({
       title: track.title,
       distance: track.distance ?? null,

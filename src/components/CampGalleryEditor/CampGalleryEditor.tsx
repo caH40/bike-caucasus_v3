@@ -9,6 +9,8 @@ import type { TCampGalleryItemForm } from '@/types/camp-form';
 import styles from './CampGalleryEditor.module.css';
 
 type Props = {
+  id?: string;
+  title?: string;
   items: TCampGalleryItemForm[];
   onChange: (items: TCampGalleryItemForm[]) => void;
   uploadImage: (file: File) => Promise<string>;
@@ -22,6 +24,8 @@ const NO_IMAGE = '/images/icons/noimage.svg';
  * Редактор галереи сбора с пакетной загрузкой изображений в облако.
  */
 export default function CampGalleryEditor({
+  id,
+  title = 'Галерея',
   items,
   onChange,
   uploadImage,
@@ -124,9 +128,9 @@ export default function CampGalleryEditor({
   };
 
   return (
-    <section className={styles.wrapper}>
+    <section id={id} className={styles.wrapper}>
       <div className={styles.header}>
-        <h2 className={styles.title}>Галерея</h2>
+        <h2 className={styles.title}>{title}</h2>
         <span className={styles.count}>Изображений: {items.length}</span>
       </div>
 
