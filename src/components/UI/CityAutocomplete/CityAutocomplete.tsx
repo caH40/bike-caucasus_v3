@@ -333,7 +333,6 @@ export default function CityAutocomplete({
     <div className={styles.wrapper} ref={rootRef}>
       <label className={styles.label} htmlFor={id}>
         <span>{label}</span>
-        <span className={styles.validate}>{validationText}</span>
       </label>
 
       <div className={styles.relative}>
@@ -433,8 +432,10 @@ export default function CityAutocomplete({
               ) : null}
             </div>,
             document.body
-          )}
+        )}
       </div>
+
+      {validationText && <span className={styles.validate}>{validationText}</span>}
 
       {isResolving ? (
         <span className={styles.selected} role="status">

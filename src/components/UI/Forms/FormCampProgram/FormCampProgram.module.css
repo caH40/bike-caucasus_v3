@@ -264,6 +264,10 @@
   min-width: 0;
 }
 
+.track > section {
+  margin-top: 1.5rem;
+}
+
 .trackHeader {
   display: flex;
   flex-wrap: wrap;

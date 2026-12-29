@@ -32,7 +32,6 @@ export default function BoxSelectNew({
           {label}
           {tooltip && <IconInfo squareSize={20} tooltip={tooltip} />}
         </div>
-        <span className={styles.validate}>{validationText}</span>
       </label>
       <div className={styles.wrapper__relative}>
         <select
@@ -56,6 +55,7 @@ export default function BoxSelectNew({
           </div>
         )}
       </div>
+      {validationText && <span className={styles.validate}>{validationText}</span>}
     </div>
   );
 }

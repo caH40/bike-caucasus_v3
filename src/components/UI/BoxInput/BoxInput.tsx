@@ -36,7 +36,6 @@ export default function BoxInput({
             {label}
             {tooltip && <IconInfo squareSize={20} tooltip={tooltip} />}
           </div>
-          <span className={styles.validate}>{validationText}</span>
         </label>
       )}
 
@@ -59,6 +58,7 @@ export default function BoxInput({
           </div>
         )}
       </div>
+      {validationText && <span className={styles.validate}>{validationText}</span>}
     </div>
   );
 }

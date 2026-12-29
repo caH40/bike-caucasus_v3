@@ -36,7 +36,6 @@ export default function BoxInputSimple<T>({
     <div className={styles.wrapper}>
       <label className={styles.label} htmlFor={name}>
         {label}
-        {showValidationText && <span className={styles.validate}>{validationText}</span>}
       </label>
       <div className={styles.wrapper__relative}>
         <input
@@ -55,6 +54,9 @@ export default function BoxInputSimple<T>({
           </div>
         )}
       </div>
+      {showValidationText && validationText && (
+        <span className={styles.validate}>{validationText}</span>
+      )}
     </div>
   );
 }

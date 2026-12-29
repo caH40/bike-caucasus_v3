@@ -33,7 +33,6 @@ export default function BoxTextarea({
           {label}
           {tooltip && <IconInfo squareSize={20} tooltip={tooltip} />}
         </div>
-        <span className={styles.validate}>{validationText}</span>
       </label>
       <div className={styles.wrapper__relative}>
         <TextareaAutosize
@@ -48,6 +47,7 @@ export default function BoxTextarea({
           <Checkmark isCompleted={!validationText} />
         </div>
       </div>
+      {validationText && <span className={styles.validate}>{validationText}</span>}
     </div>
   );
 }

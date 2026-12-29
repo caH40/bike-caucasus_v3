@@ -72,8 +72,11 @@
   cursor: not-allowed;
 }
 .validate {
+  display: block;
+  margin-top: 4px;
   font-weight: 400;
-  font-size: 0.9rem;
+  font-size: 0.8rem;
+  line-height: 1.25;
   color: var(--error);
 }
 .box__info {

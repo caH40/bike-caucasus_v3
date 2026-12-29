@@ -29,7 +29,6 @@ export default function BoxTextareaSimple({
       {label && (
         <label className={styles.label} htmlFor={name}>
           {label}
-          {showValidationText && <span className={styles.validate}>{validationText}</span>}
         </label>
       )}
       <div className={styles.wrapper__relative}>
@@ -47,6 +46,9 @@ export default function BoxTextareaSimple({
           <Checkmark isCompleted={!validationText} />
         </div>
       </div>
+      {showValidationText && validationText && (
+        <span className={styles.validate}>{validationText}</span>
+      )}
     </div>
   );
 }

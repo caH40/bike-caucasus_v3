@@ -23,7 +23,6 @@ export default function BoxSelectSimple({
     <div className={styles.wrapper}>
       <label className={styles.label} htmlFor={id}>
         {label}
-        <span className={styles.validate}>{validationText}</span>
       </label>
       <div className={styles.wrapper__relative}>
         <select
@@ -46,6 +45,7 @@ export default function BoxSelectSimple({
           <Checkmark isCompleted={!validationText} />
         </div>
       </div>
+      {validationText && <span className={styles.validate}>{validationText}</span>}
     </div>
   );
 }
