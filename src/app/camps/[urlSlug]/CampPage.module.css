@@ -27,6 +27,10 @@
   margin-bottom: 2rem;
 }
 
+.heroWithoutPoster {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .poster {
   position: relative;
   min-height: 360px;

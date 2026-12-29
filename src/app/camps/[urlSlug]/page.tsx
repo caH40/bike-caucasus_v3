@@ -84,7 +84,6 @@ export default async function CampPage({ params }: Props) {
   const participants = camp.maxParticipants
     ? `${camp.minParticipants ? `от ${camp.minParticipants} до ` : 'до '}${camp.maxParticipants}`
     : 'без ограничения';
-  const posterUrl = camp.posterUrl ?? '/images/og/main.jpg';
   const registrationDeadline = camp.registrationDeadline
     ? formatDateInterval({
         startDate: camp.registrationDeadline,
@@ -103,19 +102,25 @@ export default async function CampPage({ params }: Props) {
         <span>{camp.name}</span>
       </nav>
 
-      <header className={styles.hero}>
-        <div className={styles.poster}>
-          <Image
-            src={posterUrl}
-            alt={`Постер сбора «${camp.name}»`}
-            fill
-            sizes="(max-width: 1000px) 100vw, 55vw"
-            className={styles.posterImage}
-            placeholder="blur"
-            blurDataURL={blurBase64}
-            priority
-          />
-        </div>
+      <header
+        className={`${styles.hero}${
+          camp.posterUrl ? '' : ` ${styles.heroWithoutPoster}`
+        }`}
+      >
+        {camp.posterUrl && (
+          <div className={styles.poster}>
+            <Image
+              src={camp.posterUrl}
+              alt={`Постер сбора «${camp.name}»`}
+              fill
+              sizes="(max-width: 1000px) 100vw, 55vw"
+              className={styles.posterImage}
+              placeholder="blur"
+              blurDataURL={blurBase64}
+              priority
+            />
+          </div>
+        )}
 
         <div className={styles.heroInfo}>
           <div className={styles.heroTop}>

@@ -27,6 +27,7 @@ import { lcSuffixCampModeration } from '@/constants/local-storage';
 import { bikeTypes, defaultTrailMapCenter, difficultyLevel } from '@/constants/trail';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useFormDraft } from '@/hooks/useFormDraft';
+import { clearCampEditDrafts } from '@/libs/utils/camp-drafts';
 import type { TCampFormValues, TCampGalleryItemForm, TDtoCampForEdit } from '@/types/camp-form';
 import type { TCityData } from '@/types/city';
 import type { TGeoPoint, TTrailLocationData } from '@/types/trail-location';
@@ -329,6 +330,7 @@ export default function FormCamp({ mode, initialValues }: Props) {
         }
 
         clearDraft();
+        clearCampEditDrafts(response.data.urlSlug);
         toast.success(response.message);
         router.push(`/moderation/camps/edit/${response.data.urlSlug}`);
         router.refresh();

@@ -46,6 +46,16 @@
   font-weight: 600;
 }
 
+.durationInline {
+  align-self: flex-start;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  color: var(--main-color);
+  background-color: var(--white-12);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 .content {
   display: flex;
   flex: 1;

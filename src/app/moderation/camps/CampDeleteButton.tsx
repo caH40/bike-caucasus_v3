@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
 import { deleteCamp } from '@/actions/camps';
+import { clearCampEditDrafts } from '@/libs/utils/camp-drafts';
 import styles from './ModerationCamps.module.css';
 
 type Props = {
@@ -42,6 +43,7 @@ export default function CampDeleteButton({ urlSlug, name }: Props) {
         throw new Error(response.message || 'Не удалось удалить сбор.');
       }
 
+      clearCampEditDrafts(urlSlug);
       toast.success(response.message);
       router.refresh();
     } catch (error) {

@@ -37,24 +37,28 @@ export default function CampCard({ camp }: Props) {
     endDate: camp.endDate,
   }) + 1;
   const bikeType = bikeTypesMap.get(camp.bikeType)?.translation ?? 'Велосипед';
-  const posterUrl = camp.posterUrl ?? '/images/og/main.jpg';
 
   return (
     <article className={styles.card}>
-      <Link href={`/camps/${camp.urlSlug}`} className={styles.cover}>
-        <Image
-          src={posterUrl}
-          alt={`Постер сбора «${camp.name}»`}
-          fill
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          className={styles.image}
-          placeholder="blur"
-          blurDataURL={blurBase64}
-        />
-        <span className={styles.duration}>{declineDays(durationDays)}</span>
-      </Link>
+      {camp.posterUrl && (
+        <Link href={`/camps/${camp.urlSlug}`} className={styles.cover}>
+          <Image
+            src={camp.posterUrl}
+            alt={`Постер сбора «${camp.name}»`}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            className={styles.image}
+            placeholder="blur"
+            blurDataURL={blurBase64}
+          />
+          <span className={styles.duration}>{declineDays(durationDays)}</span>
+        </Link>
+      )}
 
       <div className={styles.content}>
+        {!camp.posterUrl && (
+          <span className={styles.durationInline}>{declineDays(durationDays)}</span>
+        )}
         <p className={styles.date}>
           {formatDateInterval({ startDate: camp.startDate, endDate: camp.endDate })}
         </p>
