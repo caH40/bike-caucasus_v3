@@ -1408,6 +1408,7 @@ function ProgramDayEditor({
                         ? 'Файл загружен'
                         : 'Файл не загружен'
                     }
+                    metadataUrl={track.trackGPX || null}
                     />
                   </div>
 

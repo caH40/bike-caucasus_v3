@@ -44,3 +44,42 @@
   align-items: center;
   gap: 3px;
 }
+.metadata {
+  margin-top: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--white-20);
+  border-radius: 0.5rem;
+  background-color: var(--white-12);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.metadataTitle {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--main-color-muted);
+  font-weight: 600;
+}
+.metadataList {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+.metadataList > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.metadataList dt {
+  color: var(--main-color-muted);
+}
+.metadataList dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.metadataList a {
+  color: var(--link-color);
+}
+.metadataEmpty {
+  margin: 0;
+  color: var(--main-color-muted);
+}

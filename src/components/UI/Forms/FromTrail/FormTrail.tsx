@@ -570,6 +570,7 @@ export default function FormTrail({ postTrail, putTrail, trailForEdit }: Props) 
           setTicket={setTrackTicket}
           uploadFile={uploadTrackFile}
           value={trailForEdit?.trackGPX ? trailForEdit.trackGPX : 'нет'}
+          metadataUrl={trailForEdit?.trackGPX ?? null}
           isLoading={isLoading}
           isRequired={true}
         />
