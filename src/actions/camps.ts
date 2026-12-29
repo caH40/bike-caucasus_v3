@@ -330,6 +330,33 @@ export async function updateCampLegalDocuments({
 }
 
 /**
+ * Удаляет сбор организатора текущего пользователя.
+ */
+export async function deleteCamp({
+  urlSlug,
+}: {
+  urlSlug: string;
+}): Promise<ServerResponse<null>> {
+  try {
+    const { organizerId } = await getCampOrganizerContext();
+    const response = await new CampService().delete({ urlSlug, organizerId });
+
+    if (response.ok) {
+      revalidatePath('/moderation/camps');
+      revalidatePath(`/moderation/camps/edit/${urlSlug}`);
+      revalidatePath('/camps');
+      revalidatePath(`/camps/${urlSlug}`);
+      revalidatePath('/calendar');
+    }
+
+    return response;
+  } catch (error) {
+    errorHandlerClient(parseError(error));
+    return handlerErrorDB(error);
+  }
+}
+
+/**
  * Получает участников сбора для организатора.
  */
 export async function getCampRegistrations({

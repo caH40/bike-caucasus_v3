@@ -11,6 +11,7 @@ import { bikeTypesMap } from '@/constants/trail';
 import { fileNameFormUrl } from '@/constants/regex';
 import { getFileFinalPrefix } from '@/constants/uploads';
 import { CampModel } from '@/database/mongodb/Models/Camp';
+import { CampRegistrationModel } from '@/database/mongodb/Models/CampRegistration';
 import { Organizer } from '@/database/mongodb/Models/Organizer';
 import { TransferModel } from '@/database/mongodb/Models/Transfer';
 import { User } from '@/database/mongodb/Models/User';
@@ -1539,6 +1540,96 @@ export class CampService {
         .map((item) => item.url.trim()),
       tags: splitTags(data.tags),
     };
+  }
+
+  /**
+   * Удаляет сбор организатора вместе с регистрациями и загруженными файлами.
+   */
+  public async delete({
+    urlSlug,
+    organizerId,
+  }: {
+    urlSlug: string;
+    organizerId: string;
+  }): Promise<ServerResponse<null>> {
+    try {
+      const campDB = await CampModel.findOne({
+        urlSlug,
+        organizer: organizerId,
+      }).lean<TCamp>();
+
+      if (!campDB) {
+        throw new ErrorCustom('Сбор не найден или у вас нет доступа к нему.', 404);
+      }
+
+      const deletedCamp = await CampModel.deleteOne({ _id: campDB._id });
+
+      if (!deletedCamp.acknowledged || deletedCamp.deletedCount === 0) {
+        throw new ErrorCustom('Не удалось удалить сбор из БД.', 500);
+      }
+
+      await CampRegistrationModel.deleteMany({ camp: campDB._id });
+
+      const prefixes = new Set<string>();
+      const addFile = (url: string | null | undefined) => {
+        if (!url) {
+          return;
+        }
+
+        const match = fileNameFormUrl.exec(url);
+        if (match?.[1]) {
+          prefixes.add(match[1]);
+        }
+      };
+
+      addFile(campDB.posterUrl);
+      for (const url of campDB.gallery ?? []) {
+        addFile(url);
+      }
+
+      for (const day of campDB.program ?? []) {
+        addFile(day.trackGPX);
+
+        for (const track of day.tracks ?? []) {
+          addFile(track.trackGPX);
+          addFile(track.imageUrl);
+        }
+
+        const city = getCampDayCityInfo(day.cityInfo);
+        if (city) {
+          for (const url of city.photos ?? []) {
+            addFile(url);
+          }
+          for (const attraction of city.attractions ?? []) {
+            addFile(attraction.imageUrl);
+          }
+        }
+
+        for (const option of day.overnight?.options ?? []) {
+          for (const url of option.photos ?? []) {
+            addFile(url);
+          }
+        }
+      }
+
+      if (prefixes.size > 0) {
+        try {
+          const cloud = new Cloud();
+          await Promise.all([...prefixes].map((prefix) => cloud.deleteFile({ prefix })));
+        } catch (error) {
+          this.errorLogger(error);
+        }
+      }
+
+      return {
+        data: null,
+        ok: true,
+        message: `Сбор «${campDB.name}» удалён.`,
+      };
+    } catch (error) {
+      this.errorLogger(error);
+      return this.handlerErrorDB(error);
+    }
   }
 
   /**

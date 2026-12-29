@@ -5,6 +5,7 @@ import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import { getCampOrganizer, getCampsForOrganizer } from '@/actions/camps';
 import { CAMP_COMMERCIAL_LABELS, CAMP_STATUS_LABELS } from '@/constants/camps';
 import { formatDateInterval } from '@/libs/utils/calendar';
+import CampDeleteButton from './CampDeleteButton';
 import styles from './ModerationCamps.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -91,12 +92,15 @@ export default async function ModerationCampsPage() {
                 </div>
               </div>
 
-              <Link
-                href={`/moderation/camps/edit/${camp.urlSlug}`}
-                className={styles.editLink}
-              >
-                Редактировать
-              </Link>
+              <div className={styles.actions}>
+                <Link
+                  href={`/moderation/camps/edit/${camp.urlSlug}`}
+                  className={styles.editLink}
+                >
+                  Редактировать
+                </Link>
+                <CampDeleteButton urlSlug={camp.urlSlug} name={camp.name} />
+              </div>
             </li>
           ))}
         </ul>
