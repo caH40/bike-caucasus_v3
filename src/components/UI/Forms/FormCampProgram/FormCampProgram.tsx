@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Controller,
@@ -31,6 +31,7 @@ import { lcSuffixCampModeration } from '@/constants/local-storage';
 import { defaultTrailMapCenter } from '@/constants/trail';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useFormDraft } from '@/hooks/useFormDraft';
+import { getCampDayCityInfo } from '@/libs/utils/camps';
 import {
   getCampDayStatsFromTrackStats,
   getCampTrackStats,
@@ -119,7 +120,7 @@ const EMPTY_DAY: TCampProgramDayForm = {
   distanceManual: false,
   ascentManual: false,
   tracks: [],
-  cityInfo: [],
+  cityInfo: null,
   overnight: null,
 };
 
@@ -169,11 +170,14 @@ function CityInfoEditor({
     setValue,
     formState: { errors },
   } = useFormContext<FormValues>();
-  const cities =
-    (useWatch({
-      control,
-      name: `program.${dayIndex}.cityInfo`,
-    }) as TCampCityInfoForm[] | undefined) ?? [];
+  const cityValue = useWatch({
+    control,
+    name: `program.${dayIndex}.cityInfo`,
+  });
+  const city = getCampDayCityInfo(
+    cityValue as TCampCityInfoForm | TCampCityInfoForm[] | null | undefined
+  );
+  const cities = city ? [city] : [];
   const { uploadFile: uploadImage, isUploadingFiles: isUploadingImages } = useFileUpload({
     uploadKind: 'image',
     entity: 'camp',
@@ -200,13 +204,17 @@ function CityInfoEditor({
   const mapPickerZoom = mapPickerPoint ? 15 : mapPickerCity ? 12 : 8;
 
   const setCities = (next: TCampCityInfoForm[]) => {
-    setValue(`program.${dayIndex}.cityInfo`, next, {
+    setValue(`program.${dayIndex}.cityInfo`, next[0] ?? null, {
       shouldDirty: true,
       shouldValidate: true,
     });
   };
 
   const addCity = () => {
+    if (city) {
+      return;
+    }
+
     setCities([...cities, { ...EMPTY_CITY, attractions: [] }]);
     window.setTimeout(() => {
       void trigger();
@@ -283,24 +291,29 @@ function CityInfoEditor({
     setMapPickerTarget(null);
   };
 
+  const attractionsCount = cities.reduce(
+    (count, city) => count + city.attractions.length,
+    0
+  );
+
   return (
     <>
-      <details className={styles.subsection}>
-      <summary className={styles.subsectionSummary}>
-        Город и достопримечательности · {cities.length}
+      <details className={styles.section}>
+        <summary className={styles.sectionSummary}>
+          Город
       </summary>
 
       {cities.length === 0 ? (
-        <p className={styles.subEmpty}>Города и достопримечательности не добавлены.</p>
+        <p className={styles.subEmpty}>Города не добавлены.</p>
       ) : (
         <div className={styles.cityList}>
           {cities.map((city, cityIndex) => {
-            const cityPath = `program.${dayIndex}.cityInfo.${cityIndex}` as const;
+            const cityPath = `program.${dayIndex}.cityInfo` as const;
 
             return (
-              <div key={cityIndex} className={styles.cityCard}>
+              <Fragment key={cityIndex}>
                 <div className={styles.subHeader}>
-                  <h5 className={styles.subTitle}>Город {cityIndex + 1}</h5>
+                  <h5 className={styles.subTitle}>Город</h5>
                   <button
                     type="button"
                     className={styles.deleteButton}
@@ -351,11 +364,39 @@ function CityInfoEditor({
                   </div>
                 </div>
 
-                <div className={styles.attractions}>
+              </Fragment>
+            );
+          })}
+        </div>
+      )}
+
+      {!city && (
+        <button type="button" className={styles.addTrackButton} onClick={addCity}>
+          Добавить город
+        </button>
+      )}
+      </details>
+
+      <details className={styles.section}>
+        <summary className={styles.sectionSummary}>
+          Достопримечательности · {attractionsCount}
+        </summary>
+
+        {cities.length === 0 ? (
+          <p className={styles.subEmpty}>
+            Сначала добавьте город, затем достопримечательности.
+          </p>
+        ) : (
+          <div className={styles.attractionList}>
+            {cities.map((city, cityIndex) => {
+              const cityPath = `program.${dayIndex}.cityInfo` as const;
+
+              return (
+                <Fragment key={cityIndex}>
                   <div className={styles.subHeader}>
-                    <h6 className={styles.attractionsTitle}>
-                      Достопримечательности · {city.attractions.length}
-                    </h6>
+                    <h5 className={styles.subTitle}>
+                      {city.name}
+                    </h5>
                     <button
                       type="button"
                       className={styles.addTrackButton}
@@ -368,107 +409,98 @@ function CityInfoEditor({
                   {city.attractions.length === 0 ? (
                     <p className={styles.subEmpty}>Достопримечательности не добавлены.</p>
                   ) : (
-                    <div className={styles.attractionList}>
-                      {city.attractions.map((attraction, attractionIndex) => {
-                        const attractionPath =
-                          `${cityPath}.attractions.${attractionIndex}` as const;
+                    city.attractions.map((attraction, attractionIndex) => {
+                      const attractionPath =
+                        `${cityPath}.attractions.${attractionIndex}` as const;
 
-                        return (
-                          <div
-                            key={attractionIndex}
-                            className={styles.attractionCard}
-                          >
-                            <div className={styles.subHeader}>
-                              <span className={styles.attractionTitle}>
-                                Достопримечательность {attractionIndex + 1}
-                              </span>
+                      return (
+                        <Fragment key={attractionIndex}>
+                          <div className={styles.subHeader}>
+                            <span className={styles.attractionTitle}>
+                              Достопримечательность {attractionIndex + 1}
+                            </span>
+                            <button
+                              type="button"
+                              className={styles.deleteButton}
+                              onClick={() =>
+                                removeAttraction(cityIndex, attractionIndex)
+                              }
+                            >
+                              Удалить
+                            </button>
+                          </div>
+
+                          <div className={styles.fields}>
+                            <BoxInput
+                              id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-title`}
+                              label="Название"
+                              type="text"
+                              autoComplete="off"
+                              register={register(`${attractionPath}.title`, {
+                                required: 'Укажите название достопримечательности.',
+                              })}
+                              validationText={
+                                errors.program?.[dayIndex]?.cityInfo?.attractions?.[
+                                  attractionIndex
+                                ]?.title?.message ?? ''
+                              }
+                            />
+
+                            <div className={styles.fieldFull}>
+                              <BlockUploadImage
+                                title="Изображение достопримечательности"
+                                existingUrl={attraction.imageUrl || null}
+                                ticket={attraction.imageTicket || null}
+                                setTicket={(ticket) =>
+                                  updateAttraction(cityIndex, attractionIndex, {
+                                    imageTicket: ticket ?? '',
+                                  })
+                                }
+                                uploadImage={uploadImage}
+                                isLoading={isUploadingImages}
+                              />
+                            </div>
+
+                            <div className={styles.field}>
+                              <label
+                                htmlFor={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-map`}
+                              >
+                                Точка на карте
+                              </label>
                               <button
                                 type="button"
-                                className={styles.deleteButton}
+                                id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-map`}
+                                className={styles.mapButton}
                                 onClick={() =>
-                                  removeAttraction(cityIndex, attractionIndex)
+                                  setMapPickerTarget({ cityIndex, attractionIndex })
                                 }
                               >
-                                Удалить
+                                {attraction.locationData?.point
+                                  ? `${attraction.locationData.point.lat.toFixed(4)}, ${attraction.locationData.point.lon.toFixed(4)}`
+                                  : attraction.locationData?.city?.locality ??
+                                    'Выбрать на карте'}
                               </button>
                             </div>
 
-                            <div className={styles.fields}>
-                              <BoxInput
-                                id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-title`}
-                                label="Название"
+                            <div className={styles.fieldFull}>
+                              <BoxTextarea
+                                id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-description`}
+                                label="Описание"
                                 type="text"
                                 autoComplete="off"
-                                register={register(`${attractionPath}.title`, {
-                                  required: 'Укажите название достопримечательности.',
-                                })}
-                                validationText={
-                                  errors.program?.[dayIndex]?.cityInfo?.[cityIndex]
-                                    ?.attractions?.[attractionIndex]?.title?.message ?? ''
-                                }
+                                register={register(`${attractionPath}.description`)}
                               />
-
-                              <div className={styles.fieldFull}>
-                                <BlockUploadImage
-                                  title="Изображение достопримечательности"
-                                  existingUrl={attraction.imageUrl || null}
-                                  ticket={attraction.imageTicket || null}
-                                  setTicket={(ticket) =>
-                                    updateAttraction(cityIndex, attractionIndex, {
-                                      imageTicket: ticket ?? '',
-                                    })
-                                  }
-                                  uploadImage={uploadImage}
-                                  isLoading={isUploadingImages}
-                                />
-                              </div>
-
-                              <div className={styles.field}>
-                                <label
-                                  htmlFor={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-map`}
-                                >
-                                  Точка на карте
-                                </label>
-                                <button
-                                  type="button"
-                                  id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-map`}
-                                  className={styles.mapButton}
-                                  onClick={() =>
-                                    setMapPickerTarget({ cityIndex, attractionIndex })
-                                  }
-                                >
-                                  {attraction.locationData?.point
-                                    ? `${attraction.locationData.point.lat.toFixed(4)}, ${attraction.locationData.point.lon.toFixed(4)}`
-                                    : attraction.locationData?.city?.locality ??
-                                      'Выбрать на карте'}
-                                </button>
-                              </div>
-
-                              <div className={styles.fieldFull}>
-                                <BoxTextarea
-                                  id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-description`}
-                                  label="Описание"
-                                  type="text"
-                                  autoComplete="off"
-                                  register={register(`${attractionPath}.description`)}
-                                />
-                              </div>
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
+                        </Fragment>
+                      );
+                    })
                   )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <button type="button" className={styles.addTrackButton} onClick={addCity}>
-        Добавить город
-      </button>
+                </Fragment>
+              );
+            })}
+          </div>
+        )}
       </details>
 
       {mapPickerAttraction && (
@@ -598,8 +630,8 @@ function OvernightEditor({
   };
 
   return (
-    <details className={styles.subsection}>
-      <summary className={styles.subsectionSummary}>
+    <details className={styles.section}>
+      <summary className={styles.sectionSummary}>
         Где ночуем · {overnight ? `${overnight.options.length} вариантов` : 'не заполнено'}
       </summary>
 
@@ -944,7 +976,7 @@ function ProgramDayEditor({
   };
 
   return (
-    <li
+    <div
       className={styles.day}
       id={`camp-day-panel-${dayIndex}`}
       role="tabpanel"
@@ -988,7 +1020,9 @@ function ProgramDayEditor({
         </div>
       </div>
 
-      <div className={styles.fields}>
+      <section className={styles.section}>
+        <h3 className={styles.sectionTitle}>Основные сведения</h3>
+        <div className={styles.fields}>
         <BoxInput
           id={`program-${dayIndex}-date`}
           label="Дата"
@@ -1090,12 +1124,13 @@ function ProgramDayEditor({
               {isRecalculatingStats ? 'Пересчёт…' : 'Сбросить ручные значения'}
             </button>
           )}
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div className={styles.tracks}>
+      <section className={styles.section}>
         <div className={styles.tracksHeader}>
-          <h4 className={styles.tracksTitle}>Заезды дня</h4>
+          <h3 className={styles.sectionTitle}>Заезды дня</h3>
           <span className={styles.count}>Вариантов: {trackList.length}</span>
         </div>
 
@@ -1178,11 +1213,11 @@ function ProgramDayEditor({
         <button type="button" className={styles.addTrackButton} onClick={addTrack}>
           Добавить заезд
         </button>
-      </div>
+      </section>
 
       <CityInfoEditor dayIndex={dayIndex} urlSlug={urlSlug} />
       <OvernightEditor dayIndex={dayIndex} urlSlug={urlSlug} />
-    </li>
+    </div>
   );
 }
 
@@ -1255,7 +1290,7 @@ export default function FormCampProgram({
       date = endDate;
     }
 
-    append({ ...EMPTY_DAY, date, tracks: [], cityInfo: [] });
+    append({ ...EMPTY_DAY, date, tracks: [], cityInfo: null });
     setActiveDayIndex(fields.length);
     window.setTimeout(() => {
       void trigger();
@@ -1348,23 +1383,20 @@ export default function FormCampProgram({
             ariaLabel="Дни программы"
             idPrefix="camp-day"
           >
-
-            <ol className={styles.days}>
-              {fields.map((field, index) => (
-                <ProgramDayEditor
-                  key={field.id}
-                  dayIndex={index}
-                  totalDays={fields.length}
-                  urlSlug={urlSlug}
-                  startDate={startDate}
-                  endDate={endDate}
-                  isActive={index === activeIndex}
-                  onMoveUp={() => moveDay(index, index - 1)}
-                  onMoveDown={() => moveDay(index, index + 1)}
-                  onRemove={() => removeDay(index)}
-                />
-              ))}
-            </ol>
+            {fields.map((field, index) => (
+              <ProgramDayEditor
+                key={field.id}
+                dayIndex={index}
+                totalDays={fields.length}
+                urlSlug={urlSlug}
+                startDate={startDate}
+                endDate={endDate}
+                isActive={index === activeIndex}
+                onMoveUp={() => moveDay(index, index - 1)}
+                onMoveDown={() => moveDay(index, index + 1)}
+                onRemove={() => removeDay(index)}
+              />
+            ))}
           </TabLabels>
         )}
 

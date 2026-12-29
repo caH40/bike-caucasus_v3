@@ -95,54 +95,48 @@ export default function CampDayDetails({
         )}
       </section>
 
-      {day.cityInfo.length > 0 && (
+      {day.cityInfo && (
         <section>
           <TitleAndLine hSize={2} title="Город и достопримечательности" />
-          <div className={styles.cityList}>
-            {day.cityInfo.map((city, index) => (
-              <div key={`${city.name}-${index}`} className={styles.cityBlock}>
-                <div className={styles.cityContent}>
-                  <h3 className={styles.cityTitle}>{city.name}</h3>
-                  <p className={styles.cityDescription}>{city.description}</p>
+          <div className={styles.cityContent}>
+            <h3 className={styles.cityTitle}>{day.cityInfo.name}</h3>
+            <p className={styles.cityDescription}>{day.cityInfo.description}</p>
 
-                  {city.attractions.length > 0 && (
-                    <ul className={styles.attractions}>
-                      {city.attractions.map((attraction) => (
-                        <li key={attraction.title} className={styles.attraction}>
-                          {attraction.imageUrl && (
-                            <div className={styles.attractionImage}>
-                              <Image
-                                src={attraction.imageUrl}
-                                alt={`${attraction.title} — фото`}
-                                fill
-                                sizes="(max-width: 760px) 100vw, 300px"
-                                className={styles.attractionImageImg}
-                              />
-                            </div>
-                          )}
+            {day.cityInfo.attractions.length > 0 && (
+              <ul className={styles.attractions}>
+                {day.cityInfo.attractions.map((attraction) => (
+                  <li key={attraction.title} className={styles.attraction}>
+                    {attraction.imageUrl && (
+                      <div className={styles.attractionImage}>
+                        <Image
+                          src={attraction.imageUrl}
+                          alt={`${attraction.title} — фото`}
+                          fill
+                          sizes="(max-width: 760px) 100vw, 300px"
+                          className={styles.attractionImageImg}
+                        />
+                      </div>
+                    )}
 
-                          <div className={styles.attractionContent}>
-                            <h4 className={styles.attractionTitle}>{attraction.title}</h4>
-                            {attraction.description && (
-                              <p className={styles.attractionDescription}>
-                                {attraction.description}
-                              </p>
-                            )}
+                    <div className={styles.attractionContent}>
+                      <h4 className={styles.attractionTitle}>{attraction.title}</h4>
+                      {attraction.description && (
+                        <p className={styles.attractionDescription}>
+                          {attraction.description}
+                        </p>
+                      )}
 
-                            {attraction.locationData?.point && (
-                              <CampAttractionMapToggle
-                                point={attraction.locationData.point}
-                                title={attraction.title}
-                              />
-                            )}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-            ))}
+                      {attraction.locationData?.point && (
+                        <CampAttractionMapToggle
+                          point={attraction.locationData.point}
+                          title={attraction.title}
+                        />
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </section>
       )}

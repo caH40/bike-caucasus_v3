@@ -53,21 +53,6 @@
   line-height: 1.45;
 }
 
-.cityBlock {
-  display: block;
-}
-
-.cityList {
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-}
-
-.cityBlock + .cityBlock {
-  padding-top: 1.2rem;
-  border-top: 1px solid var(--white-20);
-}
-
 .cityTitle {
   margin: 0 0 0.35rem;
   color: var(--color-orange);

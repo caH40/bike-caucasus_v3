@@ -1,7 +1,7 @@
 import Image from 'next/image';
 
 import Link from '@/components/RouteLoading/NavigationLink';
-import { CAMP_COMMERCIAL_LABELS } from '@/constants/camps';
+import { CAMP_COMMERCIAL_LABELS, CAMP_PAYMENT_STATUS_LABELS } from '@/constants/camps';
 import { bikeTypesMap } from '@/constants/trail';
 import { formatDateInterval, getFullDaysFromDates } from '@/libs/utils/calendar';
 import { getCampPlaceLabel } from '@/libs/utils/camps';
@@ -77,10 +77,14 @@ export default function CampCard({ camp }: Props) {
         </div>
 
         <div className={styles.footer}>
-          <span className={styles.price}>
-            <span className={styles.priceFrom}>от </span>
-            {camp.price.toLocaleString('ru-RU')} ₽
-          </span>
+          {camp.isCommercial ? (
+            <span className={styles.price}>
+              <span className={styles.priceFrom}>от </span>
+              {camp.price.toLocaleString('ru-RU')} ₽
+            </span>
+          ) : (
+            <span className={styles.freeNote}>{CAMP_PAYMENT_STATUS_LABELS.free}</span>
+          )}
           <Link href={`/camps/${camp.urlSlug}`} className={styles.more}>
             Подробнее <span aria-hidden="true">→</span>
           </Link>

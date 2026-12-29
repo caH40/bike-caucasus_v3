@@ -159,7 +159,7 @@ const campProgramDaySchema = new Schema<TCampProgramDay>(
     trackGPX: { type: String, default: null }, // URL GPX-заезда в облаке.
     tracks: { type: [campTrackSchema], default: [] },
     overnight: { type: campOvernightSchema, default: null },
-    cityInfo: { type: [campCityInfoSchema], default: [] },
+    cityInfo: { type: campCityInfoSchema, default: null },
   },
   { _id: false }
 );

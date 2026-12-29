@@ -36,23 +36,11 @@
   color: var(--main-color-muted);
 }
 
-.days {
+.day {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.day {
-  padding: 1rem 1.4rem 1.4rem;
-  border-radius: 1rem;
-  background-color: var(--white-12);
-}
-
-.day:focus-within {
-  background-color: var(--focus-within);
+  gap: 1rem;
+  min-width: 0;
 }
 
 .day[hidden] {
@@ -65,7 +53,32 @@
   gap: 0.6rem;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.8rem;
+  margin-bottom: 0;
+}
+
+.section {
+  padding: 1rem 1.4rem 1.4rem;
+  border-radius: 1rem;
+  background-color: var(--white-12);
+}
+
+.section:focus-within {
+  background-color: var(--focus-within);
+}
+
+.sectionTitle {
+  margin: 0 0 0.9rem;
+  font-size: 1.15rem;
+}
+
+.sectionSummary {
+  font-size: 1.15rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.section[open] > .sectionSummary {
+  margin-bottom: 0.9rem;
 }
 
 .dayTitle {
@@ -215,12 +228,6 @@
   font-size: 0.78rem;
 }
 
-.tracks {
-  margin-top: 1rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--white-20);
-}
-
 .tracksHeader {
   display: flex;
   flex-wrap: wrap;
@@ -230,9 +237,8 @@
   margin-bottom: 0.6rem;
 }
 
-.tracksTitle {
+.tracksHeader .sectionTitle {
   margin: 0;
-  font-size: 1rem;
 }
 
 .tracksEmpty {
@@ -244,15 +250,12 @@
 .trackList {
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 1.8rem;
   margin-bottom: 0.7rem;
 }
 
 .track {
-  padding: 0.75rem 0.8rem;
-  border: 1px solid var(--white-20);
-  border-radius: 0.5rem;
-  background-color: rgba(0, 0, 0, 0.12);
+  min-width: 0;
 }
 
 .trackHeader {
@@ -286,19 +289,6 @@
   color: var(--color-orange);
 }
 
-.subsection {
-  margin-top: 0.85rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--white-20);
-}
-
-.subsectionSummary {
-  color: var(--main-color);
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .subEmpty {
   margin: 0.55rem 0;
   color: var(--main-color-muted);
@@ -314,7 +304,6 @@
   margin-bottom: 0.7rem;
 }
 
-.cityCard,
 .attractionCard {
   padding: 0.75rem 0.8rem;
   border: 1px solid var(--white-20);
@@ -335,12 +324,6 @@
   margin: 0;
   color: var(--color-orange);
   font-size: 0.9rem;
-}
-
-.attractions {
-  margin-top: 0.8rem;
-  padding-top: 0.7rem;
-  border-top: 1px solid var(--white-20);
 }
 
 .attractionsTitle {

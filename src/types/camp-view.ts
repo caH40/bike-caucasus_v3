@@ -70,7 +70,7 @@ export type TCampProgramDayView = {
   distance: number | null;
   ascent: number | null;
   tracks: TCampTrackView[];
-  cityInfo: TCampCityInfo[];
+  cityInfo: TCampCityInfo | null;
   overnight: TCampOvernightView | null;
 };
 

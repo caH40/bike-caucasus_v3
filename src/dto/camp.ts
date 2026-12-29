@@ -15,6 +15,7 @@ import type {
   TDtoCampForEdit,
   TDtoCampListItem,
 } from '@/types/camp-form';
+import { getCampDayCityInfo } from '@/libs/utils/camps';
 
 function dateToInput(date: Date | null): string {
   return date ? date.toISOString().slice(0, 10) : '';
@@ -26,6 +27,8 @@ function dateToInput(date: Date | null): string {
 export function dtoCampProgramDayForEdit(
   day: TCampProgramDay
 ): TCampProgramDayForm {
+  const cityInfo = getCampDayCityInfo(day.cityInfo);
+
   return {
     originalDayNumber: day.dayNumber,
     date: dateToInput(day.date),
@@ -37,7 +40,7 @@ export function dtoCampProgramDayForEdit(
     distanceManual: day.distanceManual ?? true,
     ascentManual: day.ascentManual ?? true,
     tracks: (day.tracks ?? []).map(dtoCampTrackForEdit),
-    cityInfo: (day.cityInfo ?? []).map(dtoCampCityInfoForEdit),
+    cityInfo: cityInfo ? dtoCampCityInfoForEdit(cityInfo) : null,
     overnight: day.overnight ? dtoCampOvernightForEdit(day.overnight) : null,
   };
 }

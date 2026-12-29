@@ -122,6 +122,18 @@
   font-weight: 400;
 }
 
+.freeNote {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: var(--color-orange);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .more {
   color: var(--color-orange);
   font-size: 0.85rem;

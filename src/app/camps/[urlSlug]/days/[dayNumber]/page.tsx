@@ -94,8 +94,8 @@ export default async function CampDayPage({ params }: Props) {
           <Image
             src={headerImage}
             alt={
-              view.cityInfo.length > 0
-                ? `${view.cityInfo[0].name} — день сбора`
+              view.cityInfo
+                ? `${view.cityInfo.name} — день сбора`
                 : camp.name
             }
             fill
@@ -111,9 +111,7 @@ export default async function CampDayPage({ params }: Props) {
           <h1 className={styles.title}>{day.title}</h1>
 
           <div className={styles.meta}>
-            {view.cityInfo.map((city, index) => (
-              <span key={`${city.name}-${index}`}>{city.name}</span>
-            ))}
+            {view.cityInfo && <span>{view.cityInfo.name}</span>}
             {view.tracks.map((track, index) => {
               const stats = trackStats[index];
 

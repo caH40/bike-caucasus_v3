@@ -6,6 +6,17 @@ import type {
   TCampTrackView,
 } from '@/types/camp-view';
 
+/**
+ * Возвращает единственный город дня, поддерживая старый формат массива городов.
+ */
+export function getCampDayCityInfo<T>(cityInfo: T | T[] | null | undefined): T | null {
+  if (Array.isArray(cityInfo)) {
+    return cityInfo[0] ?? null;
+  }
+
+  return cityInfo ?? null;
+}
+
 function formatCampDayDate(date: Date): string {
   return formatDateInterval({ startDate: date, endDate: date });
 }
@@ -38,19 +49,19 @@ export function getCampPlaceLabel(
  * Возвращает основное изображение дня: фото города, затем фото достопримечательности.
  */
 export function getCampDayImageUrl(day: TCampProgramDay): string | null {
-  const cityPhoto = day.cityInfo
-    .flatMap((city) => city.photos)
-    .find((photo) => Boolean(photo));
+  const city = getCampDayCityInfo(day.cityInfo);
+
+  if (!city) {
+    return null;
+  }
+
+  const cityPhoto = city.photos.find((photo) => Boolean(photo));
 
   if (cityPhoto) {
     return cityPhoto;
   }
 
-  return (
-    day.cityInfo
-      .flatMap((city) => city.attractions)
-      .find((attraction) => Boolean(attraction.imageUrl))?.imageUrl ?? null
-  );
+  return city.attractions.find((attraction) => Boolean(attraction.imageUrl))?.imageUrl ?? null;
 }
 
 export type TCampDayState = 'upcoming' | 'today' | 'completed';
@@ -113,7 +124,7 @@ export function toCampProgramDaySummary(
     dateISO: day.date.toISOString(),
     dateLabel: formatCampDayDate(day.date),
     title: day.title,
-    cityName: day.cityInfo.map((city) => city.name).join(', ') || null,
+    cityName: getCampDayCityInfo(day.cityInfo)?.name ?? null,
     image: getCampDayImageUrl(day),
     distance: day.distance,
     ascent: day.ascent,
@@ -155,7 +166,7 @@ export function toCampProgramDayView(day: TCampProgramDay): TCampProgramDayView 
     description: day.description,
     culturalProgram: day.culturalProgram ?? '',
     tracks,
-    cityInfo: day.cityInfo,
+    cityInfo: getCampDayCityInfo(day.cityInfo),
     overnight: day.overnight
       ? {
           description: day.overnight.description,

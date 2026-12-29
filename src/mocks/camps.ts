@@ -580,7 +580,7 @@ const programDay = (
   description: string,
   distance: number,
   ascent: number,
-  cityInfo: TCampCityInfo | TCampCityInfo[],
+  cityInfo: TCampCityInfo | null,
   overnightValue: TCampOvernight | null,
   tracks?: TCampTrack[]
 ): TCampProgramDay => ({
@@ -597,7 +597,7 @@ const programDay = (
   trackGPX: '/mock/tracks/course-382108862.gpx',
   tracks: tracks ?? [defaultCampTrack(dayNumber)],
   overnight: overnightValue,
-  cityInfo: Array.isArray(cityInfo) ? cityInfo : [cityInfo],
+  cityInfo,
 });
 
 const legalDocuments: TCampLegalDocument[] = [
@@ -1043,7 +1043,7 @@ export const mockCamps: TCampMock[] = [
         'Самый высокогорный день сбора: дорога к селу Ушгули и обратно. Возможен трансфер на сложном участке.',
         78,
         1800,
-        [mestiaCityInfo, ushguliCityInfo],
+        ushguliCityInfo,
         overnight('Возвращаемся в Местию на ночёвку.', [optionMestia, optionMestiaCamping])
       ),
       programDay(
@@ -1053,7 +1053,7 @@ export const mockCamps: TCampMock[] = [
         'Пешая прогулка к леднику и короткий велосипедный выезд по долине. Вечером — отдых и сборы.',
         38,
         1150,
-        [mestiaCityInfo, chalaadiCityInfo],
+        chalaadiCityInfo,
         overnight('Последняя ночь в горах Сванетии.', [optionMestia, optionMestiaCamping])
       ),
       programDay(

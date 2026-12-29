@@ -25,6 +25,7 @@ import {
   getCampDayStatsFromTrackStats,
   getCampTrackStats,
 } from '@/libs/utils/camp-track';
+import { getCampDayCityInfo } from '@/libs/utils/camps';
 import { getLogoProfile, getUserFullName } from '@/libs/utils/profile';
 import { ErrorCustom } from './Error';
 import { parseCityData, parseTrailLocationData } from './City';
@@ -43,7 +44,6 @@ import type {
 } from '@/types/camp';
 import type {
   TCampAttractionForm,
-  TCampCityInfoForm,
   TCampFormValues,
   TCampLegalDocumentForm,
   TCampOvernightForm,
@@ -647,7 +647,9 @@ export class CampService {
       const oldImageUrls = new Set<string>();
 
       for (const day of campDB.program) {
-        for (const city of day.cityInfo) {
+        const city = getCampDayCityInfo(day.cityInfo);
+
+        if (city) {
           city.photos.forEach((photo) => oldImageUrls.add(photo));
           city.attractions.forEach((attraction) => {
             if (attraction.imageUrl) {
@@ -858,17 +860,18 @@ export class CampService {
           });
         }
 
-        const existingCitiesByName = new Map(
-          (existing?.cityInfo ?? []).map((city) => [city.name, city])
-        );
-        const inputCities: TCampCityInfoForm[] = Array.isArray(day.cityInfo)
-          ? day.cityInfo
-          : [];
-        const nextCityInfo: TCampCityInfo[] = [];
+        const existingCity = getCampDayCityInfo(existing?.cityInfo);
+        const city = getCampDayCityInfo(day.cityInfo);
+        let nextCityInfo: TCampCityInfo | null = null;
 
-        for (const [cityIndex, city] of inputCities.entries()) {
-          const cityLabel = `День ${index + 1}, город ${cityIndex + 1}`;
-          const name = validateText(city.name ?? '', `Название ${cityLabel.toLowerCase()}`, 1, 160);
+        if (city) {
+          const cityLabel = `День ${index + 1}, город`;
+          const name = validateText(
+            city.name ?? '',
+            `Название ${cityLabel.toLowerCase()}`,
+            1,
+            160
+          );
           const description = (city.description ?? '').trim();
 
           if (description.length > 10000) {
@@ -918,7 +921,6 @@ export class CampService {
             });
           }
 
-          const existingCity = existingCitiesByName.get(name);
           const cityData = parseCityData(city.cityData) ?? existingCity?.cityData ?? null;
 
           if (!cityData) {
@@ -932,13 +934,13 @@ export class CampService {
             cityPhoto = await promoteImage(cityPhotoTicket, `${cityLabel}, фото города`);
           }
 
-          nextCityInfo.push({
+          nextCityInfo = {
             name,
             cityData,
             description,
             attractions,
             photos: cityPhoto ? [cityPhoto] : [],
-          });
+          };
         }
 
         const inputOvernight: TCampOvernightForm | null = day.overnight ?? null;
@@ -1082,7 +1084,7 @@ export class CampService {
           trackGPX: null,
           tracks: [],
           overnight: null,
-          cityInfo: [],
+          cityInfo: null,
         };
 
         nextProgram.push({
@@ -1119,7 +1121,9 @@ export class CampService {
         const currentImageUrls = new Set<string>();
 
         for (const day of nextProgram) {
-          for (const city of day.cityInfo) {
+          const city = getCampDayCityInfo(day.cityInfo);
+
+          if (city) {
             city.photos.forEach((photo) => currentImageUrls.add(photo));
             city.attractions.forEach((attraction) => {
               if (attraction.imageUrl) {

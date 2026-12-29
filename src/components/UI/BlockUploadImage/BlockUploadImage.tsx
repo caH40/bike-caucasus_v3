@@ -9,7 +9,6 @@ import IconInfo from '@/components/Icons/IconInfo';
 import styles from './BlockUploadImage.module.css';
 
 const cx = cn.bind(styles);
-const noImage = '/images/icons/noimage.svg';
 
 type Props = {
   title: string;
@@ -111,6 +110,8 @@ export default function BlockUploadImage({
     setIsUploading(false);
   };
 
+  const imageUrl = previewUrl || existingUrl;
+
   return (
     <section className={styles.wrapper}>
       <div className={styles.box__title}>
@@ -137,18 +138,20 @@ export default function BlockUploadImage({
         disabled={Boolean(previewUrl)}
       />
 
-      <div className={cx('relative', { square: isSquare })}>
-        {/* В данном случае компонент Image не нужен. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={previewUrl || existingUrl || noImage} alt="title image" className={styles.img} />
+      {imageUrl && (
+        <div className={cx('relative', { square: isSquare })}>
+          {/* В данном случае компонент Image не нужен. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={imageUrl} alt={title} className={styles.img} />
 
-        {(previewUrl || ticket) && (
-          <>
-            <ButtonClose getClick={deleteImage} />
-            <div className={styles.top} />
-          </>
-        )}
-      </div>
+          {(previewUrl || ticket) && (
+            <>
+              <ButtonClose getClick={deleteImage} />
+              <div className={styles.top} />
+            </>
+          )}
+        </div>
+      )}
     </section>
   );
 }

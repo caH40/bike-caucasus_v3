@@ -116,7 +116,7 @@ export type TCampProgramDayForm = {
   distanceManual: boolean;
   ascentManual: boolean;
   tracks: TCampTrackForm[];
-  cityInfo: TCampCityInfoForm[];
+  cityInfo: TCampCityInfoForm | null;
   overnight: TCampOvernightForm | null;
 };
 

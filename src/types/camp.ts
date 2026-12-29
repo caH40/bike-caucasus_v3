@@ -92,7 +92,7 @@ export type TCampProgramDay = {
   trackGPX: string | null;
   tracks: TCampTrack[];
   overnight: TCampOvernight | null;
-  cityInfo: TCampCityInfo[];
+  cityInfo: TCampCityInfo | null;
 };
 
 export type TCampManualTransfer = {
