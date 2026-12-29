@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import {
   Controller,
   type FieldErrors,
+  type FieldPath,
   FormProvider,
   useFieldArray,
   useForm,
@@ -145,6 +146,188 @@ function getNextDayDate(date: string): string {
   return nextDate.toISOString().slice(0, 10);
 }
 
+function getFirstErrorMessage(errors: unknown): string | null {
+  if (!errors || typeof errors !== 'object') {
+    return null;
+  }
+
+  if ('message' in errors) {
+    const message = (errors as { message?: unknown }).message;
+
+    if (typeof message === 'string' && message) {
+      return message;
+    }
+  }
+
+  for (const [key, value] of Object.entries(errors)) {
+    if (key === 'ref') {
+      continue;
+    }
+
+    const message = getFirstErrorMessage(value);
+
+    if (message) {
+      return message;
+    }
+  }
+
+  return null;
+}
+
+function getFirstErrorPath(
+  errors: unknown,
+  path: string[] = []
+): string[] | null {
+  if (!errors || typeof errors !== 'object') {
+    return null;
+  }
+
+  if ('message' in errors) {
+    const message = (errors as { message?: unknown }).message;
+
+    if (typeof message === 'string' && message) {
+      return path;
+    }
+  }
+
+  for (const [key, value] of Object.entries(errors)) {
+    if (key === 'ref') {
+      continue;
+    }
+
+    const errorPath = getFirstErrorPath(value, [...path, key]);
+
+    if (errorPath) {
+      return errorPath;
+    }
+  }
+
+  return null;
+}
+
+function stripUploadTicketsFromProgramDraft(values: FormValues): FormValues {
+  return {
+    program: (values.program ?? []).map((day) => {
+      const city = getCampDayCityInfo(
+        day.cityInfo as TCampCityInfoForm | TCampCityInfoForm[] | null | undefined
+      );
+
+      return {
+        ...day,
+        tracks: (day.tracks ?? []).map((track) => ({
+          ...track,
+          imageTicket: '',
+          trackGPXTicket: '',
+        })),
+        cityInfo: city
+          ? {
+              ...city,
+              photoTicket: '',
+              attractions: (city.attractions ?? []).map((attraction) => ({
+                ...attraction,
+                imageTicket: '',
+              })),
+            }
+          : null,
+        overnight: day.overnight
+          ? {
+              ...day.overnight,
+              options: (day.overnight.options ?? []).map((option) => ({
+                ...option,
+                photoTicket: '',
+              })),
+            }
+          : null,
+      };
+    }),
+  };
+}
+
+type TProgramImageUploadError = {
+  dayIndex: number;
+  path: FieldPath<FormValues>;
+  anchorId: string;
+  fieldMessage: string;
+  message: string;
+};
+
+function getProgramImageUploadError(message: string): TProgramImageUploadError | null {
+  const detail = message.includes(':')
+    ? message.slice(message.indexOf(':') + 1).trim()
+    : message;
+  const suffix = /не найден/i.test(detail)
+    ? 'Файл не найден. Загрузите изображение снова.'
+    : 'Не удалось сохранить изображение. Загрузите его снова.';
+
+  const trackMatch =
+    /день\s+(\d+),\s*заезд\s+(\d+),\s*изображение(?:\s+заезда)?:/i.exec(message);
+
+  if (trackMatch) {
+    const dayIndex = Number(trackMatch[1]) - 1;
+    const trackIndex = Number(trackMatch[2]) - 1;
+
+    return {
+      dayIndex,
+      path: `program.${dayIndex}.tracks.${trackIndex}.imageTicket`,
+      anchorId: `track-${dayIndex}-${trackIndex}-image`,
+      fieldMessage: suffix,
+      message: `День ${dayIndex + 1}, заезд ${trackIndex + 1}: ${suffix}`,
+    };
+  }
+
+  const cityMatch = /день\s+(\d+),\s*город,\s*фото города:/i.exec(message);
+
+  if (cityMatch) {
+    const dayIndex = Number(cityMatch[1]) - 1;
+
+    return {
+      dayIndex,
+      path: `program.${dayIndex}.cityInfo.photoTicket`,
+      anchorId: `city-${dayIndex}-photo`,
+      fieldMessage: suffix,
+      message: `День ${dayIndex + 1}, фото города: ${suffix}`,
+    };
+  }
+
+  const attractionMatch =
+    /день\s+(\d+),\s*город,\s*достопримечательность\s+(\d+),\s*изображение:/i.exec(
+      message
+    );
+
+  if (attractionMatch) {
+    const dayIndex = Number(attractionMatch[1]) - 1;
+    const attractionIndex = Number(attractionMatch[2]) - 1;
+
+    return {
+      dayIndex,
+      path:
+        `program.${dayIndex}.cityInfo.attractions.${attractionIndex}.imageTicket` as FieldPath<FormValues>,
+      anchorId: `attraction-${dayIndex}-0-${attractionIndex}-image`,
+      fieldMessage: suffix,
+      message: `День ${dayIndex + 1}, достопримечательность ${attractionIndex + 1}: ${suffix}`,
+    };
+  }
+
+  const overnightMatch =
+    /день\s+(\d+),\s*ночёвка\s+(\d+),\s*фотография:/i.exec(message);
+
+  if (overnightMatch) {
+    const dayIndex = Number(overnightMatch[1]) - 1;
+    const optionIndex = Number(overnightMatch[2]) - 1;
+
+    return {
+      dayIndex,
+      path:
+        `program.${dayIndex}.overnight.options.${optionIndex}.photoTicket` as FieldPath<FormValues>,
+      anchorId: `overnight-${dayIndex}-${optionIndex}-photo`,
+      fieldMessage: suffix,
+      message: `День ${dayIndex + 1}, вариант ночёвки ${optionIndex + 1}: ${suffix}`,
+    };
+  }
+
+  return null;
+}
+
 type DayEditorProps = {
   dayIndex: number;
   totalDays: number;
@@ -172,6 +355,7 @@ function CityInfoEditor({
     control,
     trigger,
     setValue,
+    clearErrors,
     formState: { errors },
   } = useFormContext<FormValues>();
   const cityValue = useWatch({
@@ -224,8 +408,17 @@ function CityInfoEditor({
       void trigger();
     }, 0);
   };
-  const removeCity = (cityIndex: number) =>
+  const removeCity = (cityIndex: number) => {
+    if (
+      !window.confirm(
+        'Удалить город? Вместе с ним будут удалены достопримечательности.'
+      )
+    ) {
+      return;
+    }
+
     setCities(cities.filter((_, index) => index !== cityIndex));
+  };
 
   const updateCity = (cityIndex: number, updates: Partial<TCampCityInfoForm>) => {
     setCities(
@@ -270,6 +463,10 @@ function CityInfoEditor({
   };
 
   const removeAttraction = (cityIndex: number, attractionIndex: number) => {
+    if (!window.confirm('Удалить достопримечательность?')) {
+      return;
+    }
+
     setCities(
       cities.map((city, index) =>
         index === cityIndex
@@ -299,11 +496,22 @@ function CityInfoEditor({
     (count, city) => count + city.attractions.length,
     0
   );
+  const cityInfoErrors = errors.program?.[dayIndex]?.cityInfo;
+  const hasCitySectionErrors = Boolean(
+    cityInfoErrors?.name || cityInfoErrors?.photoTicket
+  );
+  const hasAttractionErrors =
+    Array.isArray(cityInfoErrors?.attractions) &&
+    cityInfoErrors.attractions.some(Boolean);
 
   return (
     <>
       <details className={styles.section}>
-        <summary className={styles.sectionSummary}>
+        <summary
+          className={`${styles.sectionSummary}${
+            hasCitySectionErrors ? ` ${styles.sectionSummaryError}` : ''
+          }`}
+        >
           Город
       </summary>
 
@@ -328,19 +536,33 @@ function CityInfoEditor({
                 </div>
 
                 <div className={styles.fields}>
-                  <CityAutocomplete
-                    id={`city-${dayIndex}-${cityIndex}-name`}
-                    label="Город"
-                    value={city.name}
-                    cityData={city.cityData ?? null}
-                    onChange={(value, cityData) =>
-                      updateCity(cityIndex, { name: value, cityData })
-                    }
-                    placeholder="Например, Нальчик"
-                    loading={isUploadingImages}
-                    validationText={
-                      city.cityData ? '' : 'Выберите город из списка.'
-                    }
+                  <Controller
+                    control={control}
+                    name={`program.${dayIndex}.cityInfo.name`}
+                    rules={{
+                      required: 'Укажите название города.',
+                      validate: (value) =>
+                        value.trim().length > 0 || 'Укажите название города.',
+                    }}
+                    render={({ field, fieldState }) => (
+                      <CityAutocomplete
+                        id={`city-${dayIndex}-${cityIndex}-name`}
+                        label="Город"
+                        value={city.name}
+                        cityData={city.cityData ?? null}
+                        onChange={(value, cityData) => {
+                          field.onChange(value);
+                          updateCity(cityIndex, { name: value, cityData });
+                        }}
+                        onBlur={field.onBlur}
+                        placeholder="Например, Нальчик"
+                        loading={isUploadingImages}
+                        validationText={
+                          fieldState.error?.message ||
+                          (city.cityData ? '' : 'Выберите город из списка.')
+                        }
+                      />
+                    )}
                   />
 
                   <div className={styles.fieldFull}>
@@ -356,14 +578,19 @@ function CityInfoEditor({
 
                   <div className={styles.fieldFull}>
                     <BlockUploadImage
+                      id={`city-${dayIndex}-photo`}
                       title="Фото города"
                       existingUrl={city.photoUrl || null}
                       ticket={city.photoTicket || null}
-                      setTicket={(ticket) =>
-                        updateCity(cityIndex, { photoTicket: ticket ?? '' })
-                      }
+                      setTicket={(ticket) => {
+                        updateCity(cityIndex, { photoTicket: ticket ?? '' });
+                        clearErrors(`program.${dayIndex}.cityInfo.photoTicket`);
+                      }}
                       uploadImage={uploadImage}
                       isLoading={isUploadingImages}
+                      validationText={
+                        errors.program?.[dayIndex]?.cityInfo?.photoTicket?.message ?? ''
+                      }
                     />
                   </div>
                 </div>
@@ -386,7 +613,11 @@ function CityInfoEditor({
       </details>
 
       <details className={styles.section}>
-        <summary className={styles.sectionSummary}>
+        <summary
+          className={`${styles.sectionSummary}${
+            hasAttractionErrors ? ` ${styles.sectionSummaryError}` : ''
+          }`}
+        >
           Достопримечательности · {attractionsCount}
         </summary>
 
@@ -456,16 +687,25 @@ function CityInfoEditor({
 
                             <div className={styles.fieldFull}>
                               <BlockUploadImage
+                                id={`attraction-${dayIndex}-${cityIndex}-${attractionIndex}-image`}
                                 title="Изображение достопримечательности"
                                 existingUrl={attraction.imageUrl || null}
                                 ticket={attraction.imageTicket || null}
-                                setTicket={(ticket) =>
+                                setTicket={(ticket) => {
                                   updateAttraction(cityIndex, attractionIndex, {
                                     imageTicket: ticket ?? '',
-                                  })
-                                }
+                                  });
+                                  clearErrors(
+                                    `program.${dayIndex}.cityInfo.attractions.${attractionIndex}.imageTicket`
+                                  );
+                                }}
                                 uploadImage={uploadImage}
                                 isLoading={isUploadingImages}
+                                validationText={
+                                  errors.program?.[dayIndex]?.cityInfo?.attractions?.[
+                                    attractionIndex
+                                  ]?.imageTicket?.message ?? ''
+                                }
                               />
                             </div>
 
@@ -548,6 +788,7 @@ function OvernightEditor({
     trigger,
     getValues,
     setValue,
+    clearErrors,
     formState: { errors },
   } = useFormContext<FormValues>();
   const overnight =
@@ -591,6 +832,10 @@ function OvernightEditor({
 
   const removeOption = (optionIndex: number) => {
     if (!overnight) {
+      return;
+    }
+
+    if (!window.confirm('Удалить вариант ночёвки?')) {
       return;
     }
 
@@ -640,10 +885,15 @@ function OvernightEditor({
     });
     setMapPickerOptionIndex(null);
   };
+  const hasOvernightErrors = Boolean(errors.program?.[dayIndex]?.overnight);
 
   return (
     <details className={styles.section}>
-      <summary className={styles.sectionSummary}>
+      <summary
+        className={`${styles.sectionSummary}${
+          hasOvernightErrors ? ` ${styles.sectionSummaryError}` : ''
+        }`}
+      >
         Где ночуем · {overnight ? `${overnight.options.length} вариантов` : 'не заполнено'}
       </summary>
 
@@ -798,16 +1048,25 @@ function OvernightEditor({
 
                       <div className={styles.fieldFull}>
                         <BlockUploadImage
+                          id={`overnight-${dayIndex}-${optionIndex}-photo`}
                           title="Фото варианта"
                           existingUrl={option.photoUrl || null}
                           ticket={option.photoTicket || null}
-                          setTicket={(ticket) =>
+                          setTicket={(ticket) => {
                             updateOption(optionIndex, {
                               photoTicket: ticket ?? '',
-                            })
-                          }
+                            });
+                            clearErrors(
+                              `program.${dayIndex}.overnight.options.${optionIndex}.photoTicket`
+                            );
+                          }}
                           uploadImage={uploadImage}
                           isLoading={isUploadingImages}
+                          validationText={
+                            errors.program?.[dayIndex]?.overnight?.options?.[
+                              optionIndex
+                            ]?.photoTicket?.message ?? ''
+                          }
                         />
                       </div>
 
@@ -854,7 +1113,15 @@ function OvernightEditor({
               <AddRemoveSquareButton
                 action="delete"
                 alt="Удалить блок ночёвки"
-                actionFunction={() => setOvernight(null)}
+                actionFunction={() => {
+                  if (
+                    window.confirm(
+                      'Удалить блок ночёвки вместе со всеми вариантами?'
+                    )
+                  ) {
+                    setOvernight(null);
+                  }
+                }}
               />
             </AddRemoveSquareButtonGroup>
           </div>
@@ -895,6 +1162,7 @@ function ProgramDayEditor({
     trigger,
     getValues,
     setValue,
+    clearErrors,
     formState: { errors },
   } = useFormContext<FormValues>();
   const tracks = useWatch({
@@ -985,6 +1253,10 @@ function ProgramDayEditor({
   };
 
   const removeTrack = (trackIndex: number) => {
+    if (!window.confirm('Удалить заезд?')) {
+      return;
+    }
+
     const dayTracks = getValues().program[dayIndex]?.tracks ?? [];
     setValue(
       `program.${dayIndex}.tracks`,
@@ -1211,17 +1483,23 @@ function ProgramDayEditor({
 
                     <div className={styles.fieldFull}>
                       <BlockUploadImage
+                        id={`track-${dayIndex}-${trackIndex}-image`}
                         title="Изображение заезда"
                         existingUrl={track.imageUrl || null}
                         ticket={track.imageTicket || null}
-                        setTicket={(ticket) =>
+                        setTicket={(ticket) => {
                           setValue(`${trackPath}.imageTicket`, ticket ?? '', {
                             shouldDirty: true,
                             shouldValidate: true,
-                          })
-                        }
+                          });
+                          clearErrors(`${trackPath}.imageTicket`);
+                        }}
                         uploadImage={uploadImage}
                         isLoading={isUploadingImages}
+                        validationText={
+                          errors.program?.[dayIndex]?.tracks?.[trackIndex]?.imageTicket
+                            ?.message ?? ''
+                        }
                       />
                     </div>
                   </div>
@@ -1281,6 +1559,7 @@ export default function FormCampProgram({
   const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
   const [activeDayIndex, setActiveDayIndex] = useState(0);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const methods = useForm<FormValues>({
     defaultValues: { program: initialProgram },
     mode: 'all',
@@ -1292,7 +1571,9 @@ export default function FormCampProgram({
     trigger,
     getValues,
     setValue,
-    formState: { errors },
+    setError,
+    clearErrors,
+    formState: { errors, submitCount },
   } = methods;
   const { fields, append, remove, move } = useFieldArray({
     control,
@@ -1301,6 +1582,7 @@ export default function FormCampProgram({
   const { clearDraft } = useFormDraft({
     key: `${lcSuffixCampModeration}edit-${urlSlug}-program`,
     form: methods,
+    sanitize: stripUploadTicketsFromProgramDraft,
   });
 
   useEffect(() => {
@@ -1310,7 +1592,24 @@ export default function FormCampProgram({
 
     const program = getValues('program');
 
+    if (!Array.isArray(program)) {
+      return;
+    }
+
+    let hasLegacyCityFormat = false;
+
     program.forEach((day, index) => {
+      const legacyCityInfo = (day as unknown as {
+        cityInfo?: TCampCityInfoForm | TCampCityInfoForm[] | null;
+      }).cityInfo;
+
+      if (Array.isArray(legacyCityInfo)) {
+        setValue(`program.${index}.cityInfo`, legacyCityInfo[0] ?? null, {
+          shouldDirty: true,
+        });
+        hasLegacyCityFormat = true;
+      }
+
       if (!day.date) {
         setValue(`program.${index}.date`, startDate, {
           shouldDirty: true,
@@ -1318,13 +1617,23 @@ export default function FormCampProgram({
         });
       }
     });
-  }, [getValues, setValue, startDate]);
+
+    if (hasLegacyCityFormat) {
+      window.setTimeout(() => {
+        void trigger();
+      }, 0);
+    }
+  }, [getValues, setValue, startDate, trigger]);
 
   useEffect(() => {
     void trigger();
   }, [trigger]);
 
   const activeIndex = fields.length > 0 ? Math.min(activeDayIndex, fields.length - 1) : 0;
+  const invalidDayIds =
+    submitCount > 0
+      ? fields.flatMap((_, index) => (errors.program?.[index] ? [index] : []))
+      : [];
 
   const addDay = () => {
     const lastDate = getValues('program').at(-1)?.date;
@@ -1346,8 +1655,21 @@ export default function FormCampProgram({
   };
 
   const removeDay = (index: number) => {
+    if (
+      !window.confirm(
+        'Удалить день? Все данные этого дня будут удалены после сохранения.'
+      )
+    ) {
+      return;
+    }
+
     remove(index);
+    clearErrors('program');
+    setSaveError(null);
     setActiveDayIndex(Math.max(0, Math.min(index, fields.length - 2)));
+    window.setTimeout(() => {
+      void trigger();
+    }, 0);
   };
 
   const moveDay = (from: number, to: number) => {
@@ -1357,36 +1679,86 @@ export default function FormCampProgram({
 
   const onSubmit = handleSubmit(
     async ({ program }) => {
-      const invalidOvernightDayIndex = program.findIndex((day) =>
-        (day.overnight?.options ?? []).some(
-          (option) => !option.locationData?.city || !option.locationData.point
-        )
-      );
-
-      if (invalidOvernightDayIndex >= 0) {
-        setActiveDayIndex(invalidOvernightDayIndex);
-        toast.error(
-          `День ${invalidOvernightDayIndex + 1}: выберите точку ночёвки на карте.`
-        );
-        return;
-      }
-
-      setIsBusy(true);
-
       try {
-        const response = await updateCampProgram({ urlSlug, program });
+        const programDays = Array.isArray(program) ? program : [];
+        const invalidOvernightDayIndex = programDays.findIndex((day) =>
+          (day.overnight?.options ?? []).some(
+            (option) => !option.locationData?.city || !option.locationData.point
+          )
+        );
 
-        if (!response.ok || !response.data) {
-          toast.error(response.message);
+        if (invalidOvernightDayIndex >= 0) {
+          const message = `День ${invalidOvernightDayIndex + 1}: выберите точку ночёвки на карте.`;
+
+          setActiveDayIndex(invalidOvernightDayIndex);
+          setSaveError(message);
+          toast.error(message);
           return;
         }
 
-        reset({ program: response.data });
-        clearDraft();
-        toast.success(response.message);
-        router.refresh();
-      } finally {
-        setIsBusy(false);
+        setSaveError(null);
+        setIsBusy(true);
+
+        try {
+          const response = await updateCampProgram({
+            urlSlug,
+            program: programDays,
+          });
+
+          if (!response.ok || !response.data) {
+            const message =
+              response.message || 'Не удалось сохранить программу.';
+            const uploadError = getProgramImageUploadError(message);
+
+            if (uploadError) {
+              setSaveError(uploadError.message);
+              setError(uploadError.path, {
+                type: 'server',
+                message: uploadError.fieldMessage,
+              });
+              setActiveDayIndex(uploadError.dayIndex);
+              toast.error(uploadError.message);
+
+              window.setTimeout(() => {
+                const element = document.getElementById(uploadError.anchorId);
+
+                if (element) {
+                  element.closest('details')?.setAttribute('open', '');
+                  element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+              }, 0);
+
+              return;
+            }
+
+            setSaveError(message);
+            const dayNumber = /день\s+(\d+)/i.exec(message)?.[1];
+            const dayIndex = dayNumber ? Number(dayNumber) - 1 : -1;
+
+            if (dayIndex >= 0 && dayIndex < programDays.length) {
+              setActiveDayIndex(dayIndex);
+            }
+
+            toast.error(message);
+            return;
+          }
+
+          setSaveError(null);
+          reset({ program: response.data });
+          clearDraft();
+          toast.success(response.message);
+          router.refresh();
+        } finally {
+          setIsBusy(false);
+        }
+      } catch (error) {
+        const message =
+          error instanceof Error
+            ? error.message
+            : 'Не удалось сохранить программу.';
+
+        setSaveError(message);
+        toast.error(message);
       }
     },
     (formErrors: FieldErrors<FormValues>) => {
@@ -1398,6 +1770,41 @@ export default function FormCampProgram({
         if (firstErrorIndex >= 0) {
           setActiveDayIndex(firstErrorIndex);
         }
+      }
+
+      const message =
+        getFirstErrorMessage(formErrors) ??
+        'Не удалось сохранить программу: проверьте заполнение формы.';
+
+      setSaveError(message);
+      toast.error(message);
+
+      const errorPath = getFirstErrorPath(formErrors);
+
+      if (errorPath) {
+        const fieldName = errorPath.join('.');
+
+        window.setTimeout(() => {
+          let field: HTMLElement | null =
+            document.getElementsByName(fieldName)[0] ?? null;
+
+          if (!field) {
+            const cityNameMatch =
+              /^program\.(\d+)\.cityInfo\.name$/.exec(fieldName);
+
+            if (cityNameMatch) {
+              field = document.getElementById(
+                `city-${cityNameMatch[1]}-0-name`
+              );
+            }
+          }
+
+          if (field) {
+            field.closest('details')?.setAttribute('open', '');
+            field.focus({ preventScroll: true });
+            field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 0);
       }
     }
   );
@@ -1417,6 +1824,12 @@ export default function FormCampProgram({
           для них GPX-файлы.
         </p>
 
+        {saveError && (
+          <p className={styles.formError} role="alert">
+            {saveError}
+          </p>
+        )}
+
         {fields.length === 0 ? (
           <p className={styles.empty}>Программа пока не заполнена.</p>
         ) : (
@@ -1430,6 +1843,7 @@ export default function FormCampProgram({
             }))}
             ariaLabel="Дни программы"
             idPrefix="camp-day"
+            invalidIds={invalidDayIds}
           >
             {fields.map((field, index) => (
               <ProgramDayEditor

@@ -11,6 +11,7 @@ import styles from './BlockUploadImage.module.css';
 const cx = cn.bind(styles);
 
 type Props = {
+  id?: string;
   title: string;
   existingUrl: string | null;
   ticket: string | null;
@@ -26,6 +27,7 @@ type Props = {
  * Загрузка главного изображения напрямую в облако.
  */
 export default function BlockUploadImage({
+  id,
   title,
   existingUrl,
   ticket,
@@ -113,7 +115,10 @@ export default function BlockUploadImage({
   const imageUrl = previewUrl || existingUrl;
 
   return (
-    <section className={styles.wrapper}>
+    <section
+      id={id}
+      className={cx('wrapper', { wrapperError: Boolean(validationText) })}
+    >
       <div className={styles.box__title}>
         <h2 className={styles.title}>
           <div className={styles.box__info}>

@@ -175,6 +175,18 @@ function getCampFormDefaults(initialValues?: TDtoCampForEdit): TCampFormValues {
   };
 }
 
+function stripUploadTicketsFromCampDraft(values: TCampFormValues): TCampFormValues {
+  return {
+    ...values,
+    posterTicket: '',
+    gallery: Array.isArray(values.gallery)
+      ? values.gallery
+          .filter((item) => Boolean(item.url) || !item.ticket)
+          .map((item) => ({ ...item, ticket: '' }))
+      : [],
+  };
+}
+
 /**
  * Форма создания и редактирования сбора.
  */
@@ -199,7 +211,11 @@ export default function FormCamp({ mode, initialValues }: Props) {
   const draftKey = `${lcSuffixCampModeration}${
     mode === 'create' ? 'create' : `edit-${initialValues?.urlSlug ?? 'unknown'}`
   }-main`;
-  const { clearDraft } = useFormDraft({ key: draftKey, form: methods });
+  const { clearDraft } = useFormDraft({
+    key: draftKey,
+    form: methods,
+    sanitize: stripUploadTicketsFromCampDraft,
+  });
   const isCommercial = useWatch({ control, name: 'isCommercial' });
   const posterUrl = useWatch({ control, name: 'posterUrl' }) ?? '';
   const posterTicket = useWatch({ control, name: 'posterTicket' }) ?? '';

@@ -14,6 +14,7 @@ type Props = {
   setActiveIdBtn: Dispatch<SetStateAction<number>>;
   ariaLabel: string;
   idPrefix: string;
+  invalidIds?: number[];
   children: ReactNode;
 };
 
@@ -27,6 +28,7 @@ export default function TabLabels({
   setActiveIdBtn,
   ariaLabel,
   idPrefix,
+  invalidIds = [],
   children,
 }: Props) {
   return (
@@ -34,6 +36,7 @@ export default function TabLabels({
       <div className={styles.tabList} role="tablist" aria-label={ariaLabel}>
         {buttons.map((button) => {
           const isActive = button.id === activeIdBtn;
+          const isInvalid = invalidIds.includes(button.id);
 
           return (
             <button
@@ -43,7 +46,8 @@ export default function TabLabels({
               id={`${idPrefix}-tab-${button.name}`}
               aria-controls={`${idPrefix}-panel-${button.name}`}
               aria-selected={isActive}
-              className={cx('tab', { tabActive: isActive })}
+              aria-label={isInvalid ? `${button.translation}: есть ошибки` : undefined}
+              className={cx('tab', { tabActive: isActive, tabError: isInvalid })}
               onClick={() => setActiveIdBtn(button.id)}
             >
               <span className={styles.labelFull}>{button.translation}</span>

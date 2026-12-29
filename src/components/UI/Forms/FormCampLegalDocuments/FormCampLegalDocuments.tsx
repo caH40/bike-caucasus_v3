@@ -130,7 +130,11 @@ export default function FormCampLegalDocuments({
                   <AddRemoveSquareButton
                     action="delete"
                     alt="Удалить документ"
-                    actionFunction={() => remove(index)}
+                    actionFunction={() => {
+                      if (window.confirm('Удалить документ?')) {
+                        remove(index);
+                      }
+                    }}
                   />
                 </AddRemoveSquareButtonGroup>
               </div>

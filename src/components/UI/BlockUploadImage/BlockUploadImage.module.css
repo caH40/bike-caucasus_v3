@@ -1,6 +1,11 @@
 .wrapper {
   width: 100%;
 }
+.wrapperError {
+  outline: 1px solid var(--error);
+  outline-offset: 4px;
+  border-radius: 0.5rem;
+}
 .relative {
   position: relative;
   width: 180px;

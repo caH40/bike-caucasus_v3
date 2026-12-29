@@ -53,6 +53,30 @@
   background-color: var(--tab-panel-bg);
 }
 
+.tabError {
+  border-color: var(--error-color);
+  color: #ffb3b3;
+}
+
+.tabError::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background-color: var(--error-color);
+  vertical-align: middle;
+}
+
+.tabActive.tabError {
+  color: var(--error-color);
+}
+
+.tabActive.tabError:hover {
+  background-color: var(--tab-panel-bg);
+}
+
 .labelShort {
   display: none;
 }

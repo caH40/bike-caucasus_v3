@@ -49,6 +49,10 @@ export default function CampGalleryEditor({
       return;
     }
 
+    if (!window.confirm('Удалить изображение?')) {
+      return;
+    }
+
     const previewUrl = previewUrlsRef.current[id];
 
     if (previewUrl) {

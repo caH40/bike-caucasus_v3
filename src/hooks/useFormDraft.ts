@@ -6,6 +6,7 @@ import type { FieldValues, UseFormReturn } from 'react-hook-form';
 type Params<T extends FieldValues> = {
   key: string;
   form: UseFormReturn<T>;
+  sanitize?: (values: T) => T;
 };
 
 /**
@@ -15,6 +16,7 @@ type Params<T extends FieldValues> = {
 export function useFormDraft<T extends FieldValues>({
   key,
   form,
+  sanitize,
 }: Params<T>): { clearDraft: () => void } {
   const { watch, reset } = form;
   const ignoreSaveRef = useRef(false);
@@ -28,7 +30,9 @@ export function useFormDraft<T extends FieldValues>({
         const parsed = JSON.parse(raw) as T;
 
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          reset(parsed);
+          const restored = sanitize ? sanitize(parsed) : parsed;
+          reset(restored);
+          window.localStorage.setItem(key, JSON.stringify(restored));
         }
       }
     } catch {
@@ -45,7 +49,8 @@ export function useFormDraft<T extends FieldValues>({
       }
 
       try {
-        window.localStorage.setItem(key, JSON.stringify(values));
+        const sanitized = sanitize ? sanitize(values as T) : values;
+        window.localStorage.setItem(key, JSON.stringify(sanitized));
       } catch {
         // Не прерываем ввод, если хранилище переполнено или недоступно.
       }
@@ -54,7 +59,7 @@ export function useFormDraft<T extends FieldValues>({
     return () => {
       subscription.unsubscribe();
     };
-  }, [key, reset, watch]);
+  }, [key, reset, watch, sanitize]);
 
   useEffect(
     () => () => {
