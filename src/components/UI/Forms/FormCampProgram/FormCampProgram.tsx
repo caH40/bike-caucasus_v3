@@ -14,6 +14,8 @@ import {
 import { toast } from 'sonner';
 
 import { updateCampProgram } from '@/actions/camps';
+import AddRemoveSquareButtonGroup from '@/components/AddRemoveSquareButtonGroup/AddRemoveSquareButtonGroup';
+import AddRemoveSquareButton from '@/components/UI/Buttons/AddRemoveSquareButton';
 import BlockUploadImage from '@/components/UI/BlockUploadImage/BlockUploadImage';
 import BlockUploadTrack from '@/components/UI/BlockUploadTrack/BlockUploadTrack';
 import BoxInput from '@/components/UI/BoxInput/BoxInput';
@@ -314,13 +316,13 @@ function CityInfoEditor({
               <Fragment key={cityIndex}>
                 <div className={styles.subHeader}>
                   <h5 className={styles.subTitle}>Город</h5>
-                  <button
-                    type="button"
-                    className={styles.deleteButton}
-                    onClick={() => removeCity(cityIndex)}
-                  >
-                    Удалить город
-                  </button>
+                  <AddRemoveSquareButtonGroup label="Удалить город">
+                    <AddRemoveSquareButton
+                      action="delete"
+                      alt="Удалить город"
+                      actionFunction={() => removeCity(cityIndex)}
+                    />
+                  </AddRemoveSquareButtonGroup>
                 </div>
 
                 <div className={styles.fields}>
@@ -371,9 +373,13 @@ function CityInfoEditor({
       )}
 
       {!city && (
-        <button type="button" className={styles.addTrackButton} onClick={addCity}>
-          Добавить город
-        </button>
+        <AddRemoveSquareButtonGroup label="Добавить город">
+          <AddRemoveSquareButton
+            action="add"
+            alt="Добавить город"
+            actionFunction={addCity}
+          />
+        </AddRemoveSquareButtonGroup>
       )}
       </details>
 
@@ -397,13 +403,13 @@ function CityInfoEditor({
                     <h5 className={styles.subTitle}>
                       {city.name}
                     </h5>
-                    <button
-                      type="button"
-                      className={styles.addTrackButton}
-                      onClick={() => addAttraction(cityIndex)}
-                    >
-                      Добавить достопримечательность
-                    </button>
+                    <AddRemoveSquareButtonGroup label="Добавить достопримечательность">
+                      <AddRemoveSquareButton
+                        action="add"
+                        alt="Добавить достопримечательность"
+                        actionFunction={() => addAttraction(cityIndex)}
+                      />
+                    </AddRemoveSquareButtonGroup>
                   </div>
 
                   {city.attractions.length === 0 ? (
@@ -419,15 +425,15 @@ function CityInfoEditor({
                             <span className={styles.attractionTitle}>
                               Достопримечательность {attractionIndex + 1}
                             </span>
-                            <button
-                              type="button"
-                              className={styles.deleteButton}
-                              onClick={() =>
-                                removeAttraction(cityIndex, attractionIndex)
-                              }
-                            >
-                              Удалить
-                            </button>
+                            <AddRemoveSquareButtonGroup label="Удалить">
+                              <AddRemoveSquareButton
+                                action="delete"
+                                alt="Удалить достопримечательность"
+                                actionFunction={() =>
+                                  removeAttraction(cityIndex, attractionIndex)
+                                }
+                              />
+                            </AddRemoveSquareButtonGroup>
                           </div>
 
                           <div className={styles.fields}>
@@ -642,13 +648,13 @@ function OvernightEditor({
       {!overnight ? (
         <>
           <p className={styles.subEmpty}>Блок ночёвки не заполнен.</p>
-          <button
-            type="button"
-            className={styles.addTrackButton}
-            onClick={() => setOvernight({ description: '', options: [] })}
-          >
-            Добавить ночёвку
-          </button>
+          <AddRemoveSquareButtonGroup label="Добавить ночёвку">
+            <AddRemoveSquareButton
+              action="add"
+              alt="Добавить ночёвку"
+              actionFunction={() => setOvernight({ description: '', options: [] })}
+            />
+          </AddRemoveSquareButtonGroup>
         </>
       ) : (
         <>
@@ -681,13 +687,13 @@ function OvernightEditor({
                       <h6 className={styles.attractionsTitle}>
                         Вариант {optionIndex + 1}
                       </h6>
-                      <button
-                        type="button"
-                        className={styles.deleteButton}
-                        onClick={() => removeOption(optionIndex)}
-                      >
-                        Удалить вариант
-                      </button>
+                      <AddRemoveSquareButtonGroup label="Удалить вариант">
+                        <AddRemoveSquareButton
+                          action="delete"
+                          alt="Удалить вариант ночёвки"
+                          actionFunction={() => removeOption(optionIndex)}
+                        />
+                      </AddRemoveSquareButtonGroup>
                     </div>
 
                     <div className={styles.fields}>
@@ -835,20 +841,20 @@ function OvernightEditor({
           )}
 
           <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.addTrackButton}
-              onClick={addOption}
-            >
-              Добавить вариант ночёвки
-            </button>
-            <button
-              type="button"
-              className={styles.deleteButton}
-              onClick={() => setOvernight(null)}
-            >
-              Удалить блок ночёвки
-            </button>
+            <AddRemoveSquareButtonGroup label="Добавить вариант ночёвки">
+              <AddRemoveSquareButton
+                action="add"
+                alt="Добавить вариант ночёвки"
+                actionFunction={addOption}
+              />
+            </AddRemoveSquareButtonGroup>
+            <AddRemoveSquareButtonGroup label="Удалить блок ночёвки">
+              <AddRemoveSquareButton
+                action="delete"
+                alt="Удалить блок ночёвки"
+                actionFunction={() => setOvernight(null)}
+              />
+            </AddRemoveSquareButtonGroup>
           </div>
         </>
       )}
@@ -1018,9 +1024,13 @@ function ProgramDayEditor({
           >
             ↓
           </button>
-          <button type="button" className={styles.deleteButton} onClick={onRemove}>
-            Удалить
-          </button>
+          <AddRemoveSquareButtonGroup label="Удалить">
+            <AddRemoveSquareButton
+              action="delete"
+              alt="Удалить день"
+              actionFunction={onRemove}
+            />
+          </AddRemoveSquareButtonGroup>
         </div>
       </div>
 
@@ -1156,13 +1166,13 @@ function ProgramDayEditor({
 
                   <div className={styles.trackHeader}>
                     <h5 className={styles.trackTitle}>Заезд {trackIndex + 1}</h5>
-                    <button
-                      type="button"
-                      className={styles.deleteButton}
-                      onClick={() => removeTrack(trackIndex)}
-                    >
-                      Удалить заезд
-                    </button>
+                    <AddRemoveSquareButtonGroup label="Удалить заезд">
+                      <AddRemoveSquareButton
+                        action="delete"
+                        alt="Удалить заезд"
+                        actionFunction={() => removeTrack(trackIndex)}
+                      />
+                    </AddRemoveSquareButtonGroup>
                   </div>
 
                   <div className={styles.fields}>
@@ -1220,9 +1230,13 @@ function ProgramDayEditor({
           </div>
         )}
 
-        <button type="button" className={styles.addTrackButton} onClick={addTrack}>
-          Добавить заезд
-        </button>
+        <AddRemoveSquareButtonGroup label="Добавить заезд">
+          <AddRemoveSquareButton
+            action="add"
+            alt="Добавить заезд"
+            actionFunction={addTrack}
+          />
+        </AddRemoveSquareButtonGroup>
       </section>
 
       <CityInfoEditor dayIndex={dayIndex} urlSlug={urlSlug} />
@@ -1415,13 +1429,13 @@ export default function FormCampProgram({
         )}
 
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.addButton}
-            onClick={addDay}
-          >
-            Добавить день
-          </button>
+          <AddRemoveSquareButtonGroup label="Добавить день">
+            <AddRemoveSquareButton
+              action="add"
+              alt="Добавить день"
+              actionFunction={addDay}
+            />
+          </AddRemoveSquareButtonGroup>
           <button type="submit" className={styles.submit} disabled={isBusy}>
             {isBusy ? 'Сохранение...' : 'Сохранить программу'}
           </button>

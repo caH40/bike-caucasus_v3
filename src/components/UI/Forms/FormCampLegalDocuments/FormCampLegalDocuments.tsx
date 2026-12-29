@@ -6,6 +6,8 @@ import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { updateCampLegalDocuments } from '@/actions/camps';
+import AddRemoveSquareButtonGroup from '@/components/AddRemoveSquareButtonGroup/AddRemoveSquareButtonGroup';
+import AddRemoveSquareButton from '@/components/UI/Buttons/AddRemoveSquareButton';
 import BoxInput from '@/components/UI/BoxInput/BoxInput';
 import BoxSelectNew from '@/components/UI/BoxSelect/BoxSelectNew';
 import BoxTextarea from '@/components/UI/BoxTextarea/BoxTextarea';
@@ -124,13 +126,13 @@ export default function FormCampLegalDocuments({
 
               <div className={styles.documentHeader}>
                 <h3 className={styles.documentTitle}>Документ {index + 1}</h3>
-                <button
-                  type="button"
-                  className={styles.deleteButton}
-                  onClick={() => remove(index)}
-                >
-                  Удалить
-                </button>
+                <AddRemoveSquareButtonGroup label="Удалить">
+                  <AddRemoveSquareButton
+                    action="delete"
+                    alt="Удалить документ"
+                    actionFunction={() => remove(index)}
+                  />
+                </AddRemoveSquareButtonGroup>
               </div>
 
               <div className={styles.fields}>
@@ -206,18 +208,18 @@ export default function FormCampLegalDocuments({
       )}
 
       <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.addButton}
-          onClick={() => {
-            append({ ...EMPTY_DOCUMENT });
-            window.setTimeout(() => {
-              void trigger();
-            }, 0);
-          }}
-        >
-          Добавить документ
-        </button>
+        <AddRemoveSquareButtonGroup label="Добавить документ">
+          <AddRemoveSquareButton
+            action="add"
+            alt="Добавить документ"
+            actionFunction={() => {
+              append({ ...EMPTY_DOCUMENT });
+              window.setTimeout(() => {
+                void trigger();
+              }, 0);
+            }}
+          />
+        </AddRemoveSquareButtonGroup>
         <button type="submit" className={styles.submit} disabled={isBusy}>
           {isBusy ? 'Сохранение...' : 'Сохранить документы'}
         </button>

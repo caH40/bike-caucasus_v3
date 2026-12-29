@@ -95,8 +95,6 @@
 }
 
 .smallButton,
-.deleteButton,
-.addButton,
 .submit {
   border: 1px solid var(--white-20);
   border-radius: 0.4rem;
@@ -116,13 +114,6 @@
 .smallButton:disabled {
   opacity: 0.35;
   cursor: default;
-}
-
-.deleteButton {
-  padding: 0.3rem 0.55rem;
-  background-color: transparent;
-  color: var(--error-color);
-  font-size: 0.78rem;
 }
 
 .fields {
@@ -273,22 +264,6 @@
   font-size: 0.9rem;
 }
 
-.addTrackButton {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--white-20);
-  border-radius: 0.4rem;
-  background-color: var(--white-12);
-  color: var(--main-color);
-  font: inherit;
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-
-.addTrackButton:hover {
-  border-color: var(--color-orange);
-  color: var(--color-orange);
-}
-
 .subEmpty {
   margin: 0.55rem 0;
   color: var(--main-color-muted);
@@ -368,12 +343,6 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
-}
-
-.addButton {
-  padding: 0.6rem 0.9rem;
-  background-color: var(--white-12);
-  color: var(--main-color);
 }
 
 .submit {

@@ -132,26 +132,11 @@
   align-items: center;
 }
 
-.addButton,
-.deleteButton,
 .submit {
   border: 1px solid var(--white-20);
   border-radius: 0.4rem;
   font: inherit;
   cursor: pointer;
-}
-
-.addButton {
-  padding: 0.6rem 0.9rem;
-  background-color: var(--white-12);
-  color: var(--main-color);
-}
-
-.deleteButton {
-  padding: 0.3rem 0.55rem;
-  background-color: transparent;
-  color: var(--error-color);
-  font-size: 0.78rem;
 }
 
 .submit {

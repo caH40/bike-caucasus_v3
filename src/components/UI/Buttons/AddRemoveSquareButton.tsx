@@ -15,7 +15,13 @@ const AddRemoveSquareButton = ({ actionFunction, action, alt }: Props) => {
   const altText = alt ?? (action === 'add' ? 'Добавить' : 'Удалить');
 
   return (
-    <button onClick={() => actionFunction()} className={styles.btn} type="button">
+    <button
+      onClick={() => actionFunction()}
+      className={styles.btn}
+      type="button"
+      title={altText}
+      aria-label={altText}
+    >
       <Image
         width={26}
         height={22}
