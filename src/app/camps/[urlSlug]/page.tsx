@@ -158,7 +158,7 @@ export default async function CampPage({ params }: Props) {
               <dt>Старт</dt>
               <dd>
                 {getCampPlaceLabel(camp.meetingPlaceData, camp.meetingPlace) ||
-                  getCampPlaceLabel(camp.locationData, camp.location)}
+                  'Не указано'}
               </dd>
             </div>
             <div>

@@ -145,14 +145,6 @@ export function dtoCampForEdit(camp: TCamp): TDtoCampForEdit {
     prepayment: camp.prepayment.toString(),
     priceIncludes: camp.priceIncludes.join('\n'),
     priceExcludes: camp.priceExcludes.join('\n'),
-    location: camp.location,
-    locationData: camp.locationData
-      ? {
-          city: camp.locationData.city ?? null,
-          point: camp.locationData.point ?? null,
-        }
-      : null,
-    locationPrecision: camp.locationData?.precision ?? 'city',
     meetingPlace: camp.meetingPlace ?? '',
     meetingPlaceData: camp.meetingPlaceData
       ? {

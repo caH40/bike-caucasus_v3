@@ -63,9 +63,6 @@ const EMPTY_CAMP_FORM: TCampFormValues = {
   prepayment: '0',
   priceIncludes: '',
   priceExcludes: '',
-  location: '',
-  locationData: null,
-  locationPrecision: 'city',
   meetingPlace: '',
   meetingPlaceData: null,
   meetingPlacePrecision: 'city',
@@ -125,14 +122,11 @@ const CAMP_FIELD_TABS: Record<keyof TCampFormValues, TCampFormTab> = {
   prepayment: 'registration',
   priceIncludes: 'registration',
   priceExcludes: 'registration',
-  location: 'main',
-  locationData: 'main',
-  locationPrecision: 'main',
-  meetingPlace: 'registration',
-  meetingPlaceData: 'registration',
-  meetingPlacePrecision: 'registration',
-  bikeType: 'registration',
-  difficultyLevel: 'registration',
+  meetingPlace: 'main',
+  meetingPlaceData: 'main',
+  meetingPlacePrecision: 'main',
+  bikeType: 'main',
+  difficultyLevel: 'main',
   posterUrl: 'publication',
   posterTicket: 'publication',
   gallery: 'publication',
@@ -161,9 +155,6 @@ function getCampFormDefaults(initialValues?: TDtoCampForEdit): TCampFormValues {
     prepayment: initialValues.prepayment,
     priceIncludes: initialValues.priceIncludes,
     priceExcludes: initialValues.priceExcludes,
-    location: initialValues.location,
-    locationData: initialValues.locationData ?? null,
-    locationPrecision: initialValues.locationPrecision,
     meetingPlace: initialValues.meetingPlace,
     meetingPlaceData: initialValues.meetingPlaceData ?? null,
     meetingPlacePrecision: initialValues.meetingPlacePrecision,
@@ -222,15 +213,11 @@ export default function FormCamp({ mode, initialValues }: Props) {
   const posterTicket = useWatch({ control, name: 'posterTicket' }) ?? '';
   const galleryValue = useWatch({ control, name: 'gallery' });
   const gallery: TCampGalleryItemForm[] = Array.isArray(galleryValue) ? galleryValue : [];
-  const currentLocationData =
-    (useWatch({ control, name: 'locationData' }) as TTrailLocationData | null | undefined) ??
-    null;
   const currentMeetingPlaceData =
     (useWatch({ control, name: 'meetingPlaceData' }) as
       | TTrailLocationData
       | null
       | undefined) ?? null;
-  const [isMapPickerOpen, setIsMapPickerOpen] = useState(false);
   const [isMeetingPlaceMapPickerOpen, setIsMeetingPlaceMapPickerOpen] =
     useState(false);
   const { uploadFile: uploadPoster, isUploadingFiles: isUploadingPoster } = useFileUpload({
@@ -239,37 +226,10 @@ export default function FormCamp({ mode, initialValues }: Props) {
     mode,
     scopeId: initialValues?.urlSlug,
   });
-  const closeMapPicker = useCallback(() => setIsMapPickerOpen(false), []);
   const closeMeetingPlaceMapPicker = useCallback(
     () => setIsMeetingPlaceMapPickerOpen(false),
     []
   );
-
-  const updateLocationData = (city: TCityData | null) => {
-    const previous = getValues('locationData') ?? null;
-
-    if (city) {
-      const cityChanged = previous?.city?.uri !== city.uri;
-      setValue(
-        'locationData',
-        {
-          ...(previous ?? {}),
-          city,
-          ...(cityChanged ? { point: null } : {}),
-        },
-        { shouldDirty: true }
-      );
-      return;
-    }
-
-    setValue('locationData', null, { shouldDirty: true });
-  };
-
-  const handleMapPointSelect = (point: TGeoPoint, city: TCityData) => {
-    setValue('locationData', { city, point }, { shouldDirty: true, shouldValidate: true });
-    setValue('location', city.locality, { shouldDirty: true, shouldValidate: true });
-    setIsMapPickerOpen(false);
-  };
 
   const handleMeetingPlaceMapPointSelect = (point: TGeoPoint, city: TCityData) => {
     setValue('meetingPlaceData', { city, point }, { shouldDirty: true, shouldValidate: true });
@@ -278,13 +238,6 @@ export default function FormCamp({ mode, initialValues }: Props) {
     setIsMeetingPlaceMapPickerOpen(false);
   };
 
-  const mapPickerPoint = currentLocationData?.point ?? null;
-  const mapPickerCity = currentLocationData?.city ?? null;
-  const mapPickerCenter: TGeoPoint =
-    mapPickerPoint ??
-    (mapPickerCity ? { lat: mapPickerCity.lat, lon: mapPickerCity.lon } : null) ??
-    defaultTrailMapCenter;
-  const mapPickerZoom = mapPickerPoint ? 13 : mapPickerCity ? 12 : 8;
   const meetingPlaceMapPickerPoint = currentMeetingPlaceData?.point ?? null;
   const meetingPlaceMapPickerCity = currentMeetingPlaceData?.city ?? null;
   const meetingPlaceMapPickerCenter: TGeoPoint =
@@ -480,39 +433,76 @@ export default function FormCamp({ mode, initialValues }: Props) {
         </section>
 
         <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Локация</h2>
+          <h2 className={styles.sectionTitle}>Формат</h2>
           <div className={styles.fields}>
             <Controller
               control={control}
-              name="location"
+              name="meetingPlace"
               rules={{
-                validate: () => {
-                  const locationData = getValues('locationData');
+                validate: (value) => {
+                  const meetingPlace = (value ?? '').trim();
 
-                  if (!locationData?.city) {
-                    return 'Выберите локацию.';
-                  }
-                  if (getValues('locationPrecision') === 'point' && !locationData.point) {
-                    return 'Укажите точку локации на карте.';
+                  if (!meetingPlace) {
+                    return true;
                   }
 
-                  return true;
+                  const meetingPlaceData = getValues('meetingPlaceData');
+
+                  if (meetingPlaceData?.city) {
+                    if (
+                      getValues('meetingPlacePrecision') === 'point' &&
+                      !meetingPlaceData.point
+                    ) {
+                      return 'Укажите точку места встречи на карте.';
+                    }
+
+                    return true;
+                  }
+                  if (
+                    initialValues &&
+                    meetingPlace === initialValues.meetingPlace.trim() &&
+                    !initialValues.meetingPlaceData
+                  ) {
+                    return true;
+                  }
+
+                  return 'Выберите место встречи из списка или укажите точку на карте.';
                 },
               }}
               render={({ field, fieldState }) => (
                 <CityAutocomplete
-                  id="camp-location"
-                  label="Локация"
+                  id="camp-meeting-place"
+                  label="Место встречи"
                   value={field.value}
-                  cityData={currentLocationData?.city ?? null}
+                  cityData={currentMeetingPlaceData?.city ?? null}
                   onChange={(value, city) => {
-                    updateLocationData(city);
                     field.onChange(value);
-                    void trigger('location');
+
+                    if (city) {
+                      const previous = getValues('meetingPlaceData') ?? null;
+                      const cityChanged = previous?.city?.uri !== city.uri;
+
+                      setValue(
+                        'meetingPlaceData',
+                        {
+                          ...(previous ?? {}),
+                          city,
+                          ...(cityChanged ? { point: null } : {}),
+                        },
+                        { shouldDirty: true, shouldValidate: true }
+                      );
+                    } else {
+                      setValue('meetingPlaceData', null, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      });
+                    }
+
+                    void trigger('meetingPlace');
                   }}
                   onBlur={field.onBlur}
-                  onMapClick={() => setIsMapPickerOpen(true)}
-                  mapButtonLabel="Выбрать локацию на карте"
+                  onMapClick={() => setIsMeetingPlaceMapPickerOpen(true)}
+                  mapButtonLabel="Выбрать место встречи на карте"
                   placeholder="Город или населённый пункт"
                   loading={isBusy}
                   validationText={fieldState.error?.message ?? ''}
@@ -521,11 +511,29 @@ export default function FormCamp({ mode, initialValues }: Props) {
             />
 
             <BoxSelectNew
-              id="camp-location-precision"
-              label="Точность локации"
+              id="camp-meeting-place-precision"
+              label="Точность места встречи"
               options={CAMP_PLACE_PRECISION_OPTIONS}
-              register={register('locationPrecision')}
-              validationText={errors.locationPrecision?.message}
+              register={register('meetingPlacePrecision')}
+              validationText={errors.meetingPlacePrecision?.message}
+              showEmptyOption={false}
+            />
+
+            <BoxSelectNew
+              id="camp-bike-type"
+              label="Тип велосипеда"
+              options={CAMP_BIKE_TYPE_OPTIONS}
+              register={register('bikeType')}
+              validationText={errors.bikeType?.message}
+              showEmptyOption={false}
+            />
+
+            <BoxSelectNew
+              id="camp-difficulty"
+              label="Сложность"
+              options={CAMP_DIFFICULTY_OPTIONS}
+              register={register('difficultyLevel')}
+              validationText={errors.difficultyLevel?.message}
               showEmptyOption={false}
             />
           </div>
@@ -676,112 +684,6 @@ export default function FormCamp({ mode, initialValues }: Props) {
           </div>
         </section>
 
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Формат</h2>
-          <div className={styles.fields}>
-            <Controller
-              control={control}
-              name="meetingPlace"
-              rules={{
-                validate: (value) => {
-                  const meetingPlace = (value ?? '').trim();
-
-                  if (!meetingPlace) {
-                    return true;
-                  }
-
-                  const meetingPlaceData = getValues('meetingPlaceData');
-
-                  if (meetingPlaceData?.city) {
-                    if (
-                      getValues('meetingPlacePrecision') === 'point' &&
-                      !meetingPlaceData.point
-                    ) {
-                      return 'Укажите точку места встречи на карте.';
-                    }
-
-                    return true;
-                  }
-                  if (
-                    initialValues &&
-                    meetingPlace === initialValues.meetingPlace.trim() &&
-                    !initialValues.meetingPlaceData
-                  ) {
-                    return true;
-                  }
-
-                  return 'Выберите место встречи из списка или укажите точку на карте.';
-                },
-              }}
-              render={({ field, fieldState }) => (
-                <CityAutocomplete
-                  id="camp-meeting-place"
-                  label="Место встречи"
-                  value={field.value}
-                  cityData={currentMeetingPlaceData?.city ?? null}
-                  onChange={(value, city) => {
-                    field.onChange(value);
-
-                    if (city) {
-                      const previous = getValues('meetingPlaceData') ?? null;
-                      const cityChanged = previous?.city?.uri !== city.uri;
-
-                      setValue(
-                        'meetingPlaceData',
-                        {
-                          ...(previous ?? {}),
-                          city,
-                          ...(cityChanged ? { point: null } : {}),
-                        },
-                        { shouldDirty: true, shouldValidate: true }
-                      );
-                    } else {
-                      setValue('meetingPlaceData', null, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      });
-                    }
-
-                    void trigger('meetingPlace');
-                  }}
-                  onBlur={field.onBlur}
-                  onMapClick={() => setIsMeetingPlaceMapPickerOpen(true)}
-                  mapButtonLabel="Выбрать место встречи на карте"
-                  placeholder="Город или населённый пункт"
-                  loading={isBusy}
-                  validationText={fieldState.error?.message ?? ''}
-                />
-              )}
-            />
-
-            <BoxSelectNew
-              id="camp-meeting-place-precision"
-              label="Точность места встречи"
-              options={CAMP_PLACE_PRECISION_OPTIONS}
-              register={register('meetingPlacePrecision')}
-              validationText={errors.meetingPlacePrecision?.message}
-              showEmptyOption={false}
-            />
-
-            <BoxSelectNew
-              id="camp-bike-type"
-              label="Тип велосипеда"
-              options={CAMP_BIKE_TYPE_OPTIONS}
-              register={register('bikeType')}
-              validationText={errors.bikeType?.message}
-              showEmptyOption={false}
-            />
-
-            <BoxSelectNew
-              id="camp-difficulty"
-              label="Сложность"
-              options={CAMP_DIFFICULTY_OPTIONS}
-              register={register('difficultyLevel')}
-              validationText={errors.difficultyLevel?.message}
-              showEmptyOption={false}
-            />
-          </div>
-        </section>
       </div>
 
       <div
@@ -852,18 +754,6 @@ export default function FormCamp({ mode, initialValues }: Props) {
           К списку сборов
         </Link>
       </div>
-
-      {isMapPickerOpen && (
-        <LocationMapPicker
-          title="Локация сбора"
-          center={mapPickerCenter}
-          zoom={mapPickerZoom}
-          initialPoint={mapPickerPoint}
-          initialCity={mapPickerCity}
-          onClose={closeMapPicker}
-          onSelect={handleMapPointSelect}
-        />
-      )}
 
       {isMeetingPlaceMapPickerOpen && (
         <LocationMapPicker

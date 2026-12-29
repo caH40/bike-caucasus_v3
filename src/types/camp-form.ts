@@ -28,9 +28,6 @@ export type TCampFormValues = {
   prepayment: string;
   priceIncludes: string;
   priceExcludes: string;
-  location: string;
-  locationData: TTrailLocationData | null;
-  locationPrecision: TCampPlacePrecision;
   meetingPlace: string;
   meetingPlaceData: TTrailLocationData | null;
   meetingPlacePrecision: TCampPlacePrecision;

@@ -132,8 +132,6 @@ export type TCamp = {
   prepayment: number;
   priceIncludes: string[];
   priceExcludes: string[];
-  location: string;
-  locationData: TCampPlaceData | null;
   meetingPlace: string | null;
   meetingPlaceData: TCampPlaceData | null;
   bikeType: TBikeType;

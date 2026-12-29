@@ -153,8 +153,6 @@ const campSchema = new Schema<TCampDocument>(
     priceIncludes: { type: [String], default: [] },
     priceExcludes: { type: [String], default: [] },
 
-    location: { type: String, trim: true, default: '' },
-    locationData: { type: campPlaceDataSchema, default: null },
     meetingPlace: { type: String, trim: true, default: null },
     meetingPlaceData: { type: campPlaceDataSchema, default: null },
     bikeType: {

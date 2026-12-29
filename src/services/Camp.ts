@@ -1617,24 +1617,6 @@ export class CampService {
     }
 
     const difficultyLevel = data.difficultyLevel.trim() || 'Лёгкий';
-    const parsedLocationData = parseTrailLocationData(data.locationData);
-
-    if (!parsedLocationData?.city) {
-      throw new ErrorCustom('Выберите локацию из списка или укажите точку на карте.', 400);
-    }
-
-    const locationPrecision = CAMP_PLACE_PRECISION_VALUES.find(
-      (value) => value === data.locationPrecision
-    );
-
-    if (!locationPrecision) {
-      throw new ErrorCustom('Некорректная точность локации.', 400);
-    }
-    if (locationPrecision === 'point' && !parsedLocationData.point) {
-      throw new ErrorCustom('Укажите точку локации на карте.', 400);
-    }
-
-    const location = data.location.trim() || parsedLocationData.city.locality;
     const meetingPlace = data.meetingPlace.trim();
     const parsedMeetingPlaceData = parseTrailLocationData(data.meetingPlaceData);
     const meetingPlacePrecision = CAMP_PLACE_PRECISION_VALUES.find(
@@ -1682,8 +1664,6 @@ export class CampService {
       prepayment,
       priceIncludes: isCommercial ? splitLines(data.priceIncludes) : [],
       priceExcludes: splitLines(data.priceExcludes),
-      location,
-      locationData: { ...parsedLocationData, precision: locationPrecision },
       meetingPlace: meetingPlace || null,
       meetingPlaceData: parsedMeetingPlaceData?.city
         ? { ...parsedMeetingPlaceData, precision: meetingPlacePrecision }
