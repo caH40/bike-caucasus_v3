@@ -35,10 +35,6 @@ import { defaultTrailMapCenter } from '@/constants/trail';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useFormDraft } from '@/hooks/useFormDraft';
 import { getCampDayCityInfo } from '@/libs/utils/camps';
-import {
-  getCampDayStatsFromTrackStats,
-  getCampTrackStats,
-} from '@/libs/utils/camp-track';
 import type {
   TCampAttractionForm,
   TCampCityInfoForm,
@@ -60,6 +56,8 @@ type Props = {
   initialProgram: TCampProgramDayForm[];
   startDate: string;
   endDate: string;
+  sameCityForAllDays: boolean;
+  sameOvernightForAllDays: boolean;
 };
 
 const EMPTY_TRACK: TCampTrackForm = {
@@ -120,10 +118,6 @@ const EMPTY_DAY: TCampProgramDayForm = {
   title: '',
   description: '',
   culturalProgram: '',
-  distance: '',
-  ascent: '',
-  distanceManual: false,
-  ascentManual: false,
   tracks: [],
   cityInfo: null,
   overnight: null,
@@ -1182,64 +1176,6 @@ function ProgramDayEditor({
     scopeId: urlSlug,
   });
   const trackList = tracks ?? [];
-  const [isRecalculatingStats, setIsRecalculatingStats] = useState(false);
-  const distanceManual = Boolean(
-    useWatch({ control, name: `program.${dayIndex}.distanceManual` })
-  );
-  const ascentManual = Boolean(
-    useWatch({ control, name: `program.${dayIndex}.ascentManual` })
-  );
-  const hasManualStats = distanceManual || ascentManual;
-
-  const resetManualStats = async () => {
-    const day = getValues().program[dayIndex];
-    const hasPendingTrack = (day?.tracks ?? []).some((track) =>
-      Boolean(track.trackGPXTicket)
-    );
-    const trackGPX =
-      (day?.tracks ?? []).find((track) => Boolean(track.trackGPX))?.trackGPX ?? null;
-
-    setIsRecalculatingStats(true);
-
-    try {
-      let stats = null;
-
-      if (!hasPendingTrack && trackGPX) {
-        stats = await getCampTrackStats(trackGPX);
-      }
-
-      const dayStats = getCampDayStatsFromTrackStats(stats);
-
-      setValue(`program.${dayIndex}.distanceManual`, false, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-      setValue(`program.${dayIndex}.ascentManual`, false, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-      setValue(
-        `program.${dayIndex}.distance`,
-        dayStats.distance !== null ? String(dayStats.distance) : '',
-        { shouldDirty: true, shouldValidate: true }
-      );
-      setValue(
-        `program.${dayIndex}.ascent`,
-        dayStats.ascent !== null ? String(dayStats.ascent) : '',
-        { shouldDirty: true, shouldValidate: true }
-      );
-
-      if (hasPendingTrack || !trackGPX) {
-        toast.info('Значения из заезда будут рассчитаны после сохранения.');
-      } else if (!stats) {
-        toast.error('Не удалось рассчитать характеристики заезда.');
-      } else {
-        toast.success('Ручные значения сброшены.');
-      }
-    } finally {
-      setIsRecalculatingStats(false);
-    }
-  };
 
   const addTrack = () => {
     const dayTracks = getValues().program[dayIndex]?.tracks ?? [];
@@ -1371,54 +1307,6 @@ function ProgramDayEditor({
             register={register(`program.${dayIndex}.culturalProgram`)}
           />
         </div>
-
-        <BoxInput
-          id={`program-${dayIndex}-distance`}
-          label="Дистанция, км"
-          type="number"
-          autoComplete="off"
-          min={0}
-          step={0.1}
-          register={register(`program.${dayIndex}.distance`, {
-            onChange: () =>
-              setValue(`program.${dayIndex}.distanceManual`, true, {
-                shouldDirty: true,
-              }),
-          })}
-        />
-
-        <BoxInput
-          id={`program-${dayIndex}-ascent`}
-          label="Набор высоты, м"
-          type="number"
-          autoComplete="off"
-          min={0}
-          step={1}
-          register={register(`program.${dayIndex}.ascent`, {
-            onChange: () =>
-              setValue(`program.${dayIndex}.ascentManual`, true, {
-                shouldDirty: true,
-              }),
-          })}
-        />
-
-        <div className={`${styles.fieldFull} ${styles.statsMeta}`}>
-          <span>
-            {hasManualStats
-              ? 'Ручные значения имеют приоритет над данными заезда.'
-              : 'Дистанция и набор высоты берутся из первого заезда с GPX.'}
-          </span>
-          {hasManualStats && (
-            <button
-              type="button"
-              className={styles.resetStatsButton}
-              disabled={isRecalculatingStats}
-              onClick={() => void resetManualStats()}
-            >
-              {isRecalculatingStats ? 'Пересчёт…' : 'Сбросить ручные значения'}
-            </button>
-          )}
-          </div>
         </div>
       </section>
 
@@ -1555,6 +1443,8 @@ export default function FormCampProgram({
   initialProgram,
   startDate,
   endDate,
+  sameCityForAllDays,
+  sameOvernightForAllDays,
 }: Props) {
   const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
@@ -1579,11 +1469,73 @@ export default function FormCampProgram({
     control,
     name: 'program',
   });
+  const firstCityInfo = useWatch({ control, name: 'program.0.cityInfo' });
+  const firstOvernight = useWatch({ control, name: 'program.0.overnight' });
+  const firstCitySignature = JSON.stringify(firstCityInfo ?? null);
+  const firstOvernightSignature = JSON.stringify(firstOvernight ?? null);
   const { clearDraft } = useFormDraft({
     key: `${lcSuffixCampModeration}edit-${urlSlug}-program`,
     form: methods,
     sanitize: stripUploadTicketsFromProgramDraft,
   });
+
+  useEffect(() => {
+    const program = getValues('program');
+
+    if (!Array.isArray(program) || program.length < 2) {
+      return;
+    }
+
+    if (sameCityForAllDays) {
+      const cityInfo = program[0]?.cityInfo ?? null;
+      const citySignature = JSON.stringify(cityInfo);
+
+      for (let index = 1; index < program.length; index += 1) {
+        if (JSON.stringify(program[index]?.cityInfo ?? null) !== citySignature) {
+          setValue(`program.${index}.cityInfo`, cityInfo, {
+            shouldDirty: true,
+            shouldValidate: true,
+          });
+        }
+      }
+    }
+
+    if (sameOvernightForAllDays) {
+      const overnight = program[0]?.overnight ?? null;
+      const overnightSignature = JSON.stringify(overnight);
+
+      for (let index = 1; index < program.length; index += 1) {
+        if (JSON.stringify(program[index]?.overnight ?? null) === overnightSignature) {
+          continue;
+        }
+
+        setValue(
+          `program.${index}.overnight`,
+          overnight
+            ? {
+                ...overnight,
+                options: overnight.options.map((option) => ({
+                  ...option,
+                  originalId: '',
+                })),
+              }
+            : null,
+          {
+            shouldDirty: true,
+            shouldValidate: true,
+          }
+        );
+      }
+    }
+  }, [
+    sameCityForAllDays,
+    sameOvernightForAllDays,
+    firstCitySignature,
+    firstOvernightSignature,
+    fields.length,
+    getValues,
+    setValue,
+  ]);
 
   useEffect(() => {
     if (!startDate) {

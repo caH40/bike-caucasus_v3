@@ -43,10 +43,6 @@ export type TCampProgramDaySummary = {
   title: string;
   cityName: string | null;
   image: string | null;
-  distance: number | null;
-  ascent: number | null;
-  distanceManual: boolean;
-  ascentManual: boolean;
   tracks: Array<{
     title: string;
     distance: number | null;
@@ -67,8 +63,6 @@ export type TCampProgramDayView = {
   title: string;
   description: string;
   culturalProgram: string;
-  distance: number | null;
-  ascent: number | null;
   tracks: TCampTrackView[];
   cityInfo: TCampCityInfo | null;
   overnight: TCampOvernightView | null;

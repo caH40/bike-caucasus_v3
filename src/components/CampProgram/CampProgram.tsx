@@ -100,6 +100,7 @@ export default function CampProgram({
     <div className={styles.list}>
       {orderedDays.map((day) => {
         const state = now ? getCampDayState(day.dateISO, now) : null;
+        const firstTrack = day.tracks[0];
 
         return (
           <article
@@ -150,12 +151,16 @@ export default function CampProgram({
                     {track.ascent !== null && ` · ${track.ascent} м набора`}
                   </span>
                 ))
-              ) : (
+              ) : firstTrack ? (
                 <>
-                  {day.distance !== null && <span>{day.distance} км</span>}
-                  {day.ascent !== null && <span>{day.ascent} м набора</span>}
+                  {firstTrack.distance !== null && (
+                    <span>{firstTrack.distance} км</span>
+                  )}
+                  {firstTrack.ascent !== null && (
+                    <span>{firstTrack.ascent} м набора</span>
+                  )}
                 </>
-              )}
+              ) : null}
             </div>
 
             <div className={styles.dayFooter}>

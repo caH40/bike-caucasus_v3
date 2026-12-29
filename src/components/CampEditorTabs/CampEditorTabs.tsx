@@ -78,6 +78,8 @@ export default function CampEditorTabs({
             initialProgram={camp.program}
             startDate={camp.startDate}
             endDate={camp.endDate}
+            sameCityForAllDays={camp.sameCityForAllDays}
+            sameOvernightForAllDays={camp.sameOvernightForAllDays}
           />
         </div>
 

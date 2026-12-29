@@ -17,6 +17,8 @@ export type TCampFormValues = {
   description: string;
   status: TCampStatus;
   isCommercial: boolean;
+  sameCityForAllDays: boolean;
+  sameOvernightForAllDays: boolean;
   startDate: string;
   endDate: string;
   registrationDeadline: string;
@@ -110,10 +112,6 @@ export type TCampProgramDayForm = {
   title: string;
   description: string;
   culturalProgram: string;
-  distance: string;
-  ascent: string;
-  distanceManual: boolean;
-  ascentManual: boolean;
   tracks: TCampTrackForm[];
   cityInfo: TCampCityInfoForm | null;
   overnight: TCampOvernightForm | null;

@@ -131,10 +131,6 @@ export function toCampProgramDaySummary(
     title: day.title,
     cityName: getCampDayCityInfo(day.cityInfo)?.name ?? null,
     image: getCampDayImageUrl(day),
-    distance: day.distance,
-    ascent: day.ascent,
-    distanceManual: day.distanceManual ?? true,
-    ascentManual: day.ascentManual ?? true,
     tracks: day.tracks.map((track) => ({
       title: track.title,
       distance: track.distance ?? null,

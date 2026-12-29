@@ -652,6 +652,10 @@ export class CampService {
       const oldOvernightIds = campRecord.program
         .map((day) => day.overnight)
         .filter((id): id is Types.ObjectId => Boolean(id));
+      const sameCityForAllDays = Boolean(campDB.sameCityForAllDays);
+      const sameOvernightForAllDays = Boolean(campDB.sameOvernightForAllDays);
+      let sharedCityInfo: TCampCityInfo | null = null;
+      let sharedOvernight: TCampOvernightRecord | null = null;
       if (!Array.isArray(program)) {
         throw new ErrorCustom('Некорректный формат программы дней.', 400);
       }
@@ -773,15 +777,6 @@ export class CampService {
           );
         }
 
-        const isDistanceManual = Boolean(day.distanceManual);
-        const isAscentManual = Boolean(day.ascentManual);
-        let distance = isDistanceManual
-          ? parseOptionalNumber(day.distance, `Дистанция ${dayLabel.toLowerCase()}`)
-          : null;
-        let ascent = isAscentManual
-          ? parseOptionalNumber(day.ascent, `Набор высоты ${dayLabel.toLowerCase()}`)
-          : null;
-
         const inputTracks: TCampTrackForm[] = Array.isArray(day.tracks) ? day.tracks : [];
 
         if (inputTracks.length > 20) {
@@ -793,7 +788,6 @@ export class CampService {
         );
         const usedTrackIds = new Set<string>();
         const nextTracks: TCampTrack[] = [];
-        let autoDayStats: { distance: number | null; ascent: number | null } | null = null;
 
         for (const [trackIndex, track] of inputTracks.entries()) {
           const trackLabel = `${dayLabel.toLowerCase()}, заезд ${trackIndex + 1}`;
@@ -882,10 +876,6 @@ export class CampService {
             await getCampTrackStats(trackGPX)
           );
 
-          if (!autoDayStats && trackStats.distance !== null) {
-            autoDayStats = trackStats;
-          }
-
           nextTracks.push({
             _id: existingTrack?._id ?? new Types.ObjectId(),
             title,
@@ -898,7 +888,8 @@ export class CampService {
         }
 
         const existingCity = getCampDayCityInfo(existing?.cityInfo);
-        const city = getCampDayCityInfo(day.cityInfo);
+        const city =
+          sameCityForAllDays && index > 0 ? null : getCampDayCityInfo(day.cityInfo);
         let nextCityInfo: TCampCityInfo | null = null;
 
         if (city) {
@@ -979,8 +970,18 @@ export class CampService {
             photoUrl: cityPhoto || null,
           };
         }
+        if (sameCityForAllDays) {
+          if (index === 0) {
+            sharedCityInfo = nextCityInfo;
+          } else {
+            nextCityInfo = sharedCityInfo;
+          }
+        }
 
-        const inputOvernight: TCampOvernightForm | null = day.overnight ?? null;
+        const shouldUseSharedOvernight = sameOvernightForAllDays && index > 0;
+        const inputOvernight: TCampOvernightForm | null = shouldUseSharedOvernight
+          ? null
+          : day.overnight ?? null;
         let nextOvernight: TCampOvernightRecord | null = null;
 
         if (inputOvernight) {
@@ -1095,20 +1096,18 @@ export class CampService {
             options,
           };
         }
-
-        if (!isDistanceManual || !isAscentManual) {
-          const autoStats =
-            autoDayStats ??
-            getCampDayStatsFromTrackStats(
-              await getCampTrackStats(existing?.tracks[0]?.trackGPX ?? null)
-            );
-
-          if (!isDistanceManual) {
-            distance = autoStats.distance;
-          }
-          if (!isAscentManual) {
-            ascent = autoStats.ascent;
-          }
+        if (shouldUseSharedOvernight && sharedOvernight) {
+          nextOvernight = {
+            _id: existing?.overnight?._id ?? new Types.ObjectId(),
+            description: sharedOvernight.description,
+            options: sharedOvernight.options.map((option) => ({
+              ...option,
+              _id: new Types.ObjectId(),
+            })),
+          };
+        }
+        if (sameOvernightForAllDays && index === 0) {
+          sharedOvernight = nextOvernight;
         }
 
         const base: TCampProgramDay = existing ?? {
@@ -1117,10 +1116,6 @@ export class CampService {
           title,
           description,
           culturalProgram: '',
-          distance: null,
-          ascent: null,
-          distanceManual: false,
-          ascentManual: false,
           tracks: [],
           overnight: null,
           cityInfo: null,
@@ -1133,10 +1128,6 @@ export class CampService {
           title,
           description,
           culturalProgram,
-          distance,
-          ascent,
-          distanceManual: isDistanceManual,
-          ascentManual: isAscentManual,
           tracks: nextTracks,
           cityInfo: nextCityInfo,
           overnight: nextOvernight,
@@ -1660,6 +1651,8 @@ export class CampService {
       description,
       status,
       isCommercial,
+      sameCityForAllDays: Boolean(data.sameCityForAllDays),
+      sameOvernightForAllDays: Boolean(data.sameOvernightForAllDays),
       startDate,
       endDate,
       registrationDeadline,

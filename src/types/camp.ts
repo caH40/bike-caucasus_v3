@@ -84,10 +84,6 @@ export type TCampProgramDay = {
   title: string;
   description: string;
   culturalProgram: string;
-  distance: number | null;
-  ascent: number | null;
-  distanceManual: boolean;
-  ascentManual: boolean;
   tracks: TCampTrack[];
   overnight: TCampOvernight | null;
   cityInfo: TCampCityInfo | null;
@@ -121,6 +117,8 @@ export type TCamp = {
   manualTransfers: TCampManualTransfer[];
   status: TCampStatus;
   isCommercial: boolean;
+  sameCityForAllDays: boolean;
+  sameOvernightForAllDays: boolean;
   startDate: Date;
   endDate: Date;
   registrationDeadline: Date | null;

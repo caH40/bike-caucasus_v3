@@ -58,6 +58,8 @@ const EMPTY_CAMP_FORM: TCampFormValues = {
   description: '',
   status: 'draft',
   isCommercial: false,
+  sameCityForAllDays: false,
+  sameOvernightForAllDays: false,
   startDate: '',
   endDate: '',
   registrationDeadline: '',
@@ -117,6 +119,8 @@ const CAMP_FIELD_TABS: Record<keyof TCampFormValues, TCampFormTab> = {
   description: 'main',
   status: 'main',
   isCommercial: 'registration',
+  sameCityForAllDays: 'main',
+  sameOvernightForAllDays: 'main',
   startDate: 'main',
   endDate: 'main',
   registrationDeadline: 'registration',
@@ -150,6 +154,8 @@ function getCampFormDefaults(initialValues?: TDtoCampForEdit): TCampFormValues {
     description: initialValues.description,
     status: initialValues.status,
     isCommercial: initialValues.isCommercial,
+    sameCityForAllDays: Boolean(initialValues.sameCityForAllDays),
+    sameOvernightForAllDays: Boolean(initialValues.sameOvernightForAllDays),
     startDate: initialValues.startDate,
     endDate: initialValues.endDate,
     registrationDeadline: initialValues.registrationDeadline,
@@ -586,6 +592,42 @@ export default function FormCamp({ mode, initialValues }: Props) {
               showEmptyOption={false}
             />
           </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Настройки программы</h2>
+          <div className={styles.checkboxRow}>
+            <Controller
+              control={control}
+              name="sameCityForAllDays"
+              render={({ field }) => (
+                <CheckboxRounded
+                  id="camp-same-city-for-all-days"
+                  label="Все дни в одном городе"
+                  value={field.value}
+                  setValue={field.onChange}
+                  functional={false}
+                />
+              )}
+            />
+            <Controller
+              control={control}
+              name="sameOvernightForAllDays"
+              render={({ field }) => (
+                <CheckboxRounded
+                  id="camp-same-overnight-for-all-days"
+                  label="Ночёвка не меняется"
+                  value={field.value}
+                  setValue={field.onChange}
+                  functional={false}
+                />
+              )}
+            />
+          </div>
+          <p className={styles.note}>
+            Если включено, город и ночёвка из первого дня программы применяются ко всем
+            остальным дням.
+          </p>
         </section>
       </div>
 

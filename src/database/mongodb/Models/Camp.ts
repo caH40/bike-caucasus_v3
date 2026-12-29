@@ -100,10 +100,6 @@ const campProgramDaySchema = new Schema<TCampProgramDayRecord>(
     title: { type: String, required: true, trim: true },
     description: { type: String, default: '' },
     culturalProgram: { type: String, default: '' },
-    distance: { type: Number, min: 0, default: null }, // Дистанция дня, км.
-    ascent: { type: Number, min: 0, default: null }, // Набор высоты, м.
-    distanceManual: { type: Boolean, default: true },
-    ascentManual: { type: Boolean, default: true },
     tracks: { type: [campTrackSchema], default: [] },
     overnight: { type: Schema.Types.ObjectId, ref: 'CampOvernight', default: null },
     cityInfo: { type: campCityInfoSchema, default: null },
@@ -138,6 +134,8 @@ const campSchema = new Schema<TCampDocument>(
       required: true,
     },
     isCommercial: { type: Boolean, default: false, required: true },
+    sameCityForAllDays: { type: Boolean, default: false },
+    sameOvernightForAllDays: { type: Boolean, default: false },
     publishedAt: { type: Date, default: null },
 
     startDate: { type: Date, required: true },
