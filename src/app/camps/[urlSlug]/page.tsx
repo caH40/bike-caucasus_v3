@@ -8,8 +8,8 @@ import {
   getPublishedCampByUrlSlug,
 } from '@/actions/camps';
 import Link from '@/components/RouteLoading/NavigationLink';
-import CampRegistrationPanel from '@/components/CampRegistrationPanel/CampRegistrationPanel';
 import CampParticipants from '@/components/CampParticipants/CampParticipants';
+import CampRegistrationPopup from '@/components/CampRegistrationPopup/CampRegistrationPopup';
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import CampProgram from '@/components/CampProgram/CampProgram';
 import CampContacts from '@/components/CampContacts/CampContacts';
@@ -194,23 +194,24 @@ export default async function CampPage({ params }: Props) {
             </div>
           </dl>
 
-          <a href="#program" className={styles.programLink}>
-            Смотреть программу <span aria-hidden="true">↓</span>
-          </a>
+          <div className={styles.heroActions}>
+            <a href="#program" className={styles.programLink}>
+              Смотреть программу <span aria-hidden="true">↓</span>
+            </a>
+            {registrationState && (
+              <CampRegistrationPopup
+                urlSlug={camp.urlSlug}
+                isAuthenticated={registrationState.isAuthenticated}
+                initialStatus={registrationState.registrationStatus}
+                initialParticipantsCount={registrationState.participantsCount}
+                blockReason={registrationState.blockReason}
+                requiresApproval={camp.requiresApproval}
+                maxParticipants={camp.maxParticipants}
+              />
+            )}
+          </div>
         </div>
       </header>
-
-      {registrationState && (
-        <CampRegistrationPanel
-          urlSlug={camp.urlSlug}
-          isAuthenticated={registrationState.isAuthenticated}
-          initialStatus={registrationState.registrationStatus}
-          initialParticipantsCount={registrationState.participantsCount}
-          blockReason={registrationState.blockReason}
-          requiresApproval={camp.requiresApproval}
-          maxParticipants={camp.maxParticipants}
-        />
-      )}
 
       <div className={styles.layout}>
         <div className={styles.content}>

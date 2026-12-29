@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
 import Link from '@/components/RouteLoading/NavigationLink';
@@ -43,6 +44,7 @@ export default function CampRegistrationPanel({
   requiresApproval,
   maxParticipants,
 }: Props) {
+  const router = useRouter();
   const [status, setStatus] = useState<TCampRegistrationStatus | null>(
     initialStatus
   );
@@ -69,6 +71,7 @@ export default function CampRegistrationPanel({
       setStatus(response.data.status);
       setParticipantsCount(response.data.participantsCount);
       toast.success(response.message);
+      router.refresh();
     } finally {
       setIsBusy(false);
     }
@@ -88,6 +91,7 @@ export default function CampRegistrationPanel({
       setStatus(response.data.status);
       setParticipantsCount(response.data.participantsCount);
       toast.success(response.message);
+      router.refresh();
     } finally {
       setIsBusy(false);
     }
