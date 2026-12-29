@@ -115,6 +115,8 @@ export function dtoCampTrackForEdit(track: TCampTrack): TCampTrackForm {
     originalTrackId: track._id.toString(),
     title: track.title,
     description: track.description,
+    imageUrl: track.imageUrl ?? '',
+    imageTicket: '',
     trackGPX: track.trackGPX ?? '',
     trackGPXTicket: '',
   };

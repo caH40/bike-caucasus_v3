@@ -73,6 +73,7 @@ export type TCampTrack = {
   title: string;
   description: string;
   trackGPX: string | null;
+  imageUrl: string | null;
   distance?: number | null;
   ascent?: number | null;
 };

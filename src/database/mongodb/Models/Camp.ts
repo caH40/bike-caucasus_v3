@@ -137,6 +137,7 @@ const campTrackSchema = new Schema<TCampTrack>({
   title: { type: String, required: true, trim: true },
   description: { type: String, default: '' },
   trackGPX: { type: String, default: null },
+  imageUrl: { type: String, default: null },
   distance: { type: Number, min: 0, default: null },
   ascent: { type: Number, min: 0, default: null },
 });

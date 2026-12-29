@@ -46,9 +46,16 @@ export function getCampPlaceLabel(
 }
 
 /**
- * Возвращает основное изображение дня: фото города, затем фото достопримечательности.
+ * Возвращает основное изображение дня: фото заезда, затем фото города,
+ * затем фото достопримечательности.
  */
 export function getCampDayImageUrl(day: TCampProgramDay): string | null {
+  const trackImage = day.tracks?.find((track) => Boolean(track.imageUrl))?.imageUrl;
+
+  if (trackImage) {
+    return trackImage;
+  }
+
   const city = getCampDayCityInfo(day.cityInfo);
 
   if (!city) {

@@ -657,6 +657,11 @@ export class CampService {
             }
           });
         }
+        day.tracks.forEach((track) => {
+          if (track.imageUrl) {
+            oldImageUrls.add(track.imageUrl);
+          }
+        });
         day.overnight?.options.forEach((option) => {
           option.photos.forEach((photo) => oldImageUrls.add(photo));
         });
@@ -803,6 +808,13 @@ export class CampService {
             );
           }
 
+          let imageUrl = (track.imageUrl ?? '').trim() || existingTrack?.imageUrl || null;
+          const imageTicket = (track.imageTicket ?? '').trim();
+
+          if (imageTicket) {
+            imageUrl = await promoteImage(imageTicket, `${trackLabel}, изображение`);
+          }
+
           let trackGPX: string | null = existingTrack?.trackGPX ?? null;
 
           if (!trackGPX) {
@@ -855,6 +867,7 @@ export class CampService {
             title,
             description,
             trackGPX,
+            imageUrl,
             distance: trackStats.distance,
             ascent: trackStats.ascent,
           });
@@ -1131,6 +1144,11 @@ export class CampService {
               }
             });
           }
+          day.tracks.forEach((track) => {
+            if (track.imageUrl) {
+              currentImageUrls.add(track.imageUrl);
+            }
+          });
           day.overnight?.options.forEach((option) => {
             option.photos.forEach((photo) => currentImageUrls.add(photo));
           });

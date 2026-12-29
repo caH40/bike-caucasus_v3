@@ -65,6 +65,8 @@ const EMPTY_TRACK: TCampTrackForm = {
   originalTrackId: '',
   title: '',
   description: '',
+  imageUrl: '',
+  imageTicket: '',
   trackGPX: '',
   trackGPXTicket: '',
 };
@@ -306,7 +308,7 @@ function CityInfoEditor({
       </summary>
 
       {cities.length === 0 ? (
-        <p className={styles.subEmpty}>Города не добавлены.</p>
+        <p className={styles.subEmpty}>Город не добавлен.</p>
       ) : (
         <div className={styles.cityList}>
           {cities.map((city, cityIndex) => {
@@ -905,6 +907,12 @@ function ProgramDayEditor({
     mode: 'edit',
     scopeId: urlSlug,
   });
+  const { uploadFile: uploadImage, isUploadingFiles: isUploadingImages } = useFileUpload({
+    uploadKind: 'image',
+    entity: 'camp',
+    mode: 'edit',
+    scopeId: urlSlug,
+  });
   const trackList = tracks ?? [];
   const [isRecalculatingStats, setIsRecalculatingStats] = useState(false);
   const distanceManual = Boolean(
@@ -1198,6 +1206,22 @@ function ProgramDayEditor({
                         type="text"
                         autoComplete="off"
                         register={register(`${trackPath}.description`)}
+                      />
+                    </div>
+
+                    <div className={styles.fieldFull}>
+                      <BlockUploadImage
+                        title="Изображение заезда"
+                        existingUrl={track.imageUrl || null}
+                        ticket={track.imageTicket || null}
+                        setTicket={(ticket) =>
+                          setValue(`${trackPath}.imageTicket`, ticket ?? '', {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          })
+                        }
+                        uploadImage={uploadImage}
+                        isLoading={isUploadingImages}
                       />
                     </div>
                   </div>
