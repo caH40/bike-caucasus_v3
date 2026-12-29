@@ -153,7 +153,7 @@ export function dtoCampForEdit(camp: TCamp): TDtoCampForEdit {
         }
       : null,
     meetingPlacePrecision: camp.meetingPlaceData?.precision ?? 'city',
-    bikeType: camp.bikeType,
+    bikeTypes: camp.bikeTypes ?? [],
     difficultyLevel: camp.difficultyLevel,
     posterUrl: camp.posterUrl ?? '',
     posterTicket: '',

@@ -134,7 +134,7 @@ export type TCamp = {
   priceExcludes: string[];
   meetingPlace: string | null;
   meetingPlaceData: TCampPlaceData | null;
-  bikeType: TBikeType;
+  bikeTypes: TBikeType[];
   difficultyLevel: string;
   posterUrl: string | null;
   gallery: string[];

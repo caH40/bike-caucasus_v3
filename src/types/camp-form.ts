@@ -31,7 +31,7 @@ export type TCampFormValues = {
   meetingPlace: string;
   meetingPlaceData: TTrailLocationData | null;
   meetingPlacePrecision: TCampPlacePrecision;
-  bikeType: TBikeType;
+  bikeTypes: TBikeType[];
   difficultyLevel: string;
   posterUrl: string;
   posterTicket: string;

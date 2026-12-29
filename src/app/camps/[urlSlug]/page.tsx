@@ -80,7 +80,9 @@ export default async function CampPage({ params }: Props) {
     startDate: camp.startDate,
     endDate: camp.endDate,
   });
-  const bikeType = bikeTypesMap.get(camp.bikeType)?.translation ?? 'Велосипед';
+  const bikeTypeLabels = camp.bikeTypes.map(
+    (bikeType) => bikeTypesMap.get(bikeType)?.translation ?? 'Велосипед'
+  );
   const participants = camp.maxParticipants
     ? `${camp.minParticipants ? `от ${camp.minParticipants} до ` : 'до '}${camp.maxParticipants}`
     : 'без ограничения';
@@ -149,7 +151,11 @@ export default async function CampPage({ params }: Props) {
                 ? CAMP_COMMERCIAL_LABELS.commercial
                 : CAMP_COMMERCIAL_LABELS.nonCommercial}
             </span>
-            <span className={styles.badge}>{bikeType}</span>
+            {bikeTypeLabels.map((label) => (
+              <span key={label} className={styles.badge}>
+                {label}
+              </span>
+            ))}
             <span className={styles.badge}>{camp.difficultyLevel}</span>
           </div>
 

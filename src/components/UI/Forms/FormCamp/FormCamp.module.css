@@ -40,6 +40,17 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
 }
 
+.groupLabel {
+  color: var(--main-color-muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.checkboxRow.bikeTypesRow {
+  grid-template-columns: 1fr;
+  margin-top: 0;
+}
+
 .field {
   display: flex;
   flex-direction: column;

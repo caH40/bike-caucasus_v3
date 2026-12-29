@@ -20,7 +20,7 @@ type Props = {
     | 'endDate'
     | 'price'
     | 'isCommercial'
-    | 'bikeType'
+    | 'bikeTypes'
     | 'difficultyLevel'
     | 'posterUrl'
     | 'meetingPlace'
@@ -36,7 +36,9 @@ export default function CampCard({ camp }: Props) {
     startDate: camp.startDate,
     endDate: camp.endDate,
   }) + 1;
-  const bikeType = bikeTypesMap.get(camp.bikeType)?.translation ?? 'Велосипед';
+  const bikeTypeLabels = camp.bikeTypes.map(
+    (bikeType) => bikeTypesMap.get(bikeType)?.translation ?? 'Велосипед'
+  );
   const meetingPlaceLabel = getCampPlaceLabel(camp.meetingPlaceData, camp.meetingPlace);
 
   return (
@@ -77,7 +79,9 @@ export default function CampCard({ camp }: Props) {
               ? CAMP_COMMERCIAL_LABELS.commercial
               : CAMP_COMMERCIAL_LABELS.nonCommercial}
           </span>
-          <span>{bikeType}</span>
+          {bikeTypeLabels.map((label) => (
+            <span key={label}>{label}</span>
+          ))}
           <span>{camp.difficultyLevel}</span>
         </div>
 

@@ -24,7 +24,13 @@ import {
   CAMP_STATUS_VALUES,
 } from '@/constants/camps';
 import { lcSuffixCampModeration } from '@/constants/local-storage';
-import { bikeTypes, defaultTrailMapCenter, difficultyLevel } from '@/constants/trail';
+import {
+  bikeTypes,
+  bikeTypesMap,
+  defaultTrailMapCenter,
+  difficultyLevel,
+  type TBikeType,
+} from '@/constants/trail';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useFormDraft } from '@/hooks/useFormDraft';
 import { clearCampEditDrafts } from '@/libs/utils/camp-drafts';
@@ -66,7 +72,7 @@ const EMPTY_CAMP_FORM: TCampFormValues = {
   meetingPlace: '',
   meetingPlaceData: null,
   meetingPlacePrecision: 'city',
-  bikeType: 'road',
+  bikeTypes: ['road'],
   difficultyLevel: difficultyLevel[0]?.translation ?? 'Лёгкий',
   posterUrl: '',
   posterTicket: '',
@@ -125,7 +131,7 @@ const CAMP_FIELD_TABS: Record<keyof TCampFormValues, TCampFormTab> = {
   meetingPlace: 'main',
   meetingPlaceData: 'main',
   meetingPlacePrecision: 'main',
-  bikeType: 'main',
+  bikeTypes: 'main',
   difficultyLevel: 'main',
   posterUrl: 'publication',
   posterTicket: 'publication',
@@ -158,7 +164,7 @@ function getCampFormDefaults(initialValues?: TDtoCampForEdit): TCampFormValues {
     meetingPlace: initialValues.meetingPlace,
     meetingPlaceData: initialValues.meetingPlaceData ?? null,
     meetingPlacePrecision: initialValues.meetingPlacePrecision,
-    bikeType: initialValues.bikeType,
+    bikeTypes: initialValues.bikeTypes,
     difficultyLevel: initialValues.difficultyLevel,
     posterUrl: initialValues.posterUrl,
     posterTicket: initialValues.posterTicket,
@@ -168,8 +174,24 @@ function getCampFormDefaults(initialValues?: TDtoCampForEdit): TCampFormValues {
 }
 
 function stripUploadTicketsFromCampDraft(values: TCampFormValues): TCampFormValues {
+  const { bikeType: legacyBikeType, ...rest } = values as TCampFormValues & {
+    bikeType?: unknown;
+  };
+  const normalizedBikeTypes = (Array.isArray(values.bikeTypes) ? values.bikeTypes : []).filter(
+    (value) => bikeTypesMap.has(value)
+  );
+
+  if (
+    normalizedBikeTypes.length === 0 &&
+    typeof legacyBikeType === 'string' &&
+    bikeTypesMap.has(legacyBikeType)
+  ) {
+    normalizedBikeTypes.push(legacyBikeType as TBikeType);
+  }
+
   return {
-    ...values,
+    ...rest,
+    bikeTypes: normalizedBikeTypes.length > 0 ? normalizedBikeTypes : ['road'],
     posterTicket: '',
     gallery: Array.isArray(values.gallery)
       ? values.gallery
@@ -519,14 +541,41 @@ export default function FormCamp({ mode, initialValues }: Props) {
               showEmptyOption={false}
             />
 
-            <BoxSelectNew
-              id="camp-bike-type"
-              label="Тип велосипеда"
-              options={CAMP_BIKE_TYPE_OPTIONS}
-              register={register('bikeType')}
-              validationText={errors.bikeType?.message}
-              showEmptyOption={false}
-            />
+            <div className={`${styles.fieldFull} ${styles.field}`}>
+              <span className={styles.groupLabel}>Тип велосипеда</span>
+              <Controller
+                control={control}
+                name="bikeTypes"
+                rules={{
+                  validate: (value) =>
+                    value.length > 0 || 'Выберите хотя бы один тип велосипеда.',
+                }}
+                render={({ field, fieldState }) => (
+                  <>
+                    <div className={`${styles.checkboxRow} ${styles.bikeTypesRow}`}>
+                      {CAMP_BIKE_TYPE_OPTIONS.map((option) => (
+                        <CheckboxRounded
+                          key={option.name}
+                          id={`camp-bike-type-${option.name}`}
+                          label={option.translation}
+                          value={field.value.includes(option.name)}
+                          setValue={() => {
+                            const next = field.value.includes(option.name)
+                              ? field.value.filter((value) => value !== option.name)
+                              : [...field.value, option.name];
+                            field.onChange(next);
+                          }}
+                          functional={false}
+                        />
+                      ))}
+                    </div>
+                    {fieldState.error?.message && (
+                      <span className={styles.error}>{fieldState.error.message}</span>
+                    )}
+                  </>
+                )}
+              />
+            </div>
 
             <BoxSelectNew
               id="camp-difficulty"

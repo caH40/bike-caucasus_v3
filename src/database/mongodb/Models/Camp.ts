@@ -155,10 +155,9 @@ const campSchema = new Schema<TCampDocument>(
 
     meetingPlace: { type: String, trim: true, default: null },
     meetingPlaceData: { type: campPlaceDataSchema, default: null },
-    bikeType: {
-      type: String,
-      enum: bikeTypes.map(({ name }) => name),
-      default: 'road',
+    bikeTypes: {
+      type: [{ type: String, enum: bikeTypes.map(({ name }) => name) }],
+      default: ['road'],
       required: true,
     },
     difficultyLevel: { type: String, trim: true, default: 'Лёгкий' },

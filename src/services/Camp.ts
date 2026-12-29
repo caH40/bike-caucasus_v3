@@ -1560,7 +1560,14 @@ export class CampService {
     if (!status) {
       throw new ErrorCustom('Некорректный статус сбора.', 400);
     }
-    if (!bikeTypesMap.has(data.bikeType)) {
+    const selectedBikeTypes = Array.isArray(data.bikeTypes)
+      ? [...new Set(data.bikeTypes)]
+      : [];
+
+    if (selectedBikeTypes.length === 0) {
+      throw new ErrorCustom('Выберите хотя бы один тип велосипеда.', 400);
+    }
+    if (selectedBikeTypes.some((bikeType) => !bikeTypesMap.has(bikeType))) {
       throw new ErrorCustom('Некорректный тип велосипеда.', 400);
     }
 
@@ -1668,7 +1675,7 @@ export class CampService {
       meetingPlaceData: parsedMeetingPlaceData?.city
         ? { ...parsedMeetingPlaceData, precision: meetingPlacePrecision }
         : null,
-      bikeType: data.bikeType,
+      bikeTypes: selectedBikeTypes,
       difficultyLevel,
       posterUrl: data.posterUrl.trim() || null,
       gallery: (Array.isArray(data.gallery) ? data.gallery : [])
