@@ -3,11 +3,13 @@ import Image from 'next/image';
 import { notFound } from 'next/navigation';
 
 import {
+  getCampParticipants,
   getCampRegistrationState,
   getPublishedCampByUrlSlug,
 } from '@/actions/camps';
 import Link from '@/components/RouteLoading/NavigationLink';
 import CampRegistrationPanel from '@/components/CampRegistrationPanel/CampRegistrationPanel';
+import CampParticipants from '@/components/CampParticipants/CampParticipants';
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
 import CampProgram from '@/components/CampProgram/CampProgram';
 import CampContacts from '@/components/CampContacts/CampContacts';
@@ -72,8 +74,12 @@ export default async function CampPage({ params }: Props) {
     notFound();
   }
 
-  const registrationStateRes = await getCampRegistrationState({ urlSlug });
+  const [registrationStateRes, participantsRes] = await Promise.all([
+    getCampRegistrationState({ urlSlug }),
+    getCampParticipants({ urlSlug }),
+  ]);
   const registrationState = registrationStateRes.data;
+  const registeredParticipants = participantsRes.data ?? [];
   const durationDays =
     getFullDaysFromDates({ startDate: camp.startDate, endDate: camp.endDate }) + 1;
   const period = formatDateInterval({
@@ -181,6 +187,10 @@ export default async function CampPage({ params }: Props) {
                   camp.organizerName
                 )}
               </dd>
+            </div>
+            <div>
+              <dt>Участников</dt>
+              <dd>{registeredParticipants.length}</dd>
             </div>
           </dl>
 
@@ -332,6 +342,8 @@ export default async function CampPage({ params }: Props) {
             )}
 
           </section>
+
+          <CampParticipants participants={registeredParticipants} />
         </aside>
       </div>
     </article>

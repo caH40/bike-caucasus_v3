@@ -1,6 +1,10 @@
 import { CampModel } from '@/database/mongodb/Models/Camp';
 import { CampRegistrationModel } from '@/database/mongodb/Models/CampRegistration';
-import { dtoCampRegistration } from '@/dto/camp-registration';
+import {
+  dtoCampParticipant,
+  dtoCampRegistration,
+  type TPopulatedPublicCampRegistration,
+} from '@/dto/camp-registration';
 import { errorLogger } from '@/errors/error';
 import { ErrorCustom } from './Error';
 import { handlerErrorDB } from './mongodb/error';
@@ -10,6 +14,7 @@ import type {
   TCampRegistrationActionResult,
   TCampRegistrationBlockReason,
   TCampRegistrationStatus,
+  TDtoCampParticipant,
   TDtoCampRegistration,
   TDtoCampRegistrationState,
 } from '@/types/camp-registration';
@@ -235,6 +240,48 @@ export class CampRegistrationService {
         data: registrationsDB.map(dtoCampRegistration),
         ok: true,
         message: 'Участники сбора.',
+      };
+    } catch (error) {
+      this.errorLogger(error);
+      return this.handlerErrorDB(error);
+    }
+  }
+
+  /**
+   * Получает публичный список зарегистрированных участников опубликованного сбора.
+   */
+  public async getPublicParticipants({
+    urlSlug,
+  }: {
+    urlSlug: string;
+  }): Promise<ServerResponse<TDtoCampParticipant[] | null>> {
+    try {
+      const camp = await CampModel.findOne({ urlSlug, status: 'published' }).lean<TCamp>();
+
+      if (!camp) {
+        throw new ErrorCustom('Опубликованный сбор не найден.', 404);
+      }
+
+      const registrationsDB = await CampRegistrationModel.find({
+        camp: camp._id,
+        status: 'registered',
+      })
+        .sort({ createdAt: 1 })
+        .populate({
+          path: 'user',
+          select:
+            'id person.firstName person.lastName person.patronymic preferences.showPatronymic image imageFromProvider provider.image',
+        })
+        .lean<TPopulatedPublicCampRegistration[]>();
+
+      const participants = registrationsDB
+        .map(dtoCampParticipant)
+        .filter((participant): participant is TDtoCampParticipant => Boolean(participant));
+
+      return {
+        data: participants,
+        ok: true,
+        message: 'Зарегистрированные участники сбора.',
       };
     } catch (error) {
       this.errorLogger(error);

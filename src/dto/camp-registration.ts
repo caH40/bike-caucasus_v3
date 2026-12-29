@@ -1,7 +1,8 @@
-import { getUserFullName } from '@/libs/utils/profile';
+import { getLogoProfile, getUserFullName } from '@/libs/utils/profile';
 import type { IUserModel } from '@/types/models.interface';
 import type {
   TCampRegistration,
+  TDtoCampParticipant,
   TDtoCampRegistration,
 } from '@/types/camp-registration';
 
@@ -13,6 +14,42 @@ type TParticipantUser = Pick<
 type TPopulatedCampRegistration = Omit<TCampRegistration, 'user'> & {
   user: TParticipantUser | null;
 };
+
+type TPublicParticipantUser = Pick<
+  IUserModel,
+  'id' | 'person' | 'preferences' | 'image' | 'imageFromProvider' | 'provider'
+>;
+
+export type TPopulatedPublicCampRegistration = Omit<TCampRegistration, 'user'> & {
+  user: TPublicParticipantUser | null;
+};
+
+/**
+ * Преобразует регистрацию в публичные данные участника без контактов.
+ */
+export function dtoCampParticipant(
+  registration: TPopulatedPublicCampRegistration
+): TDtoCampParticipant | null {
+  const user = registration.user;
+
+  if (!user?.person?.firstName || !user?.person?.lastName) {
+    return null;
+  }
+
+  return {
+    _id: registration._id.toString(),
+    name: getUserFullName({
+      person: user.person,
+      showPatronymic: user.preferences?.showPatronymic ?? false,
+    }),
+    image: getLogoProfile(
+      user.imageFromProvider,
+      user.provider?.image,
+      user.image
+    ),
+    profileId: user.id ?? null,
+  };
+}
 
 /**
  * Преобразует регистрацию на сбор в данные для кабинета организатора.

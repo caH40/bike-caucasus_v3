@@ -21,6 +21,7 @@ import type { TCampPublic } from '@/types/camp-view';
 import type {
   TCampRegistrationActionResult,
   TCampRegistrationStatus,
+  TDtoCampParticipant,
   TDtoCampRegistration,
   TDtoCampRegistrationState,
 } from '@/types/camp-registration';
@@ -41,6 +42,22 @@ export async function getCampRegistrationState({
       urlSlug,
       userId: session?.user.idDB ?? null,
     });
+  } catch (error) {
+    errorHandlerClient(parseError(error));
+    return handlerErrorDB(error);
+  }
+}
+
+/**
+ * Получает публичный список зарегистрированных участников сбора.
+ */
+export async function getCampParticipants({
+  urlSlug,
+}: {
+  urlSlug: string;
+}): Promise<ServerResponse<TDtoCampParticipant[] | null>> {
+  try {
+    return await new CampRegistrationService().getPublicParticipants({ urlSlug });
   } catch (error) {
     errorHandlerClient(parseError(error));
     return handlerErrorDB(error);

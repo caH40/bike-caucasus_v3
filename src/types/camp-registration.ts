@@ -38,6 +38,13 @@ export type TDtoCampRegistration = {
   createdAt: string;
 };
 
+export type TDtoCampParticipant = {
+  _id: string;
+  name: string;
+  image: string;
+  profileId: number | null;
+};
+
 export type TDtoCampRegistrationState = {
   isAuthenticated: boolean;
   registrationStatus: TCampRegistrationStatus | null;
