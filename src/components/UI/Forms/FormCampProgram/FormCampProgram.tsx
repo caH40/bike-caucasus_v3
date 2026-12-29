@@ -54,6 +54,8 @@ type FormValues = {
 type Props = {
   urlSlug: string;
   initialProgram: TCampProgramDayForm[];
+  startDate: string;
+  endDate: string;
 };
 
 const EMPTY_TRACK: TCampTrackForm = {
@@ -121,10 +123,29 @@ const EMPTY_DAY: TCampProgramDayForm = {
   overnight: null,
 };
 
+/**
+ * Возвращает следующую календарную дату в формате YYYY-MM-DD.
+ */
+function getNextDayDate(date: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+
+  if (!match) {
+    return '';
+  }
+
+  const nextDate = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + 1)
+  );
+
+  return nextDate.toISOString().slice(0, 10);
+}
+
 type DayEditorProps = {
   dayIndex: number;
   totalDays: number;
   urlSlug: string;
+  startDate: string;
+  endDate: string;
   isActive: boolean;
   onMoveUp: () => void;
   onMoveDown: () => void;
@@ -817,6 +838,8 @@ function ProgramDayEditor({
   dayIndex,
   totalDays,
   urlSlug,
+  startDate,
+  endDate,
   isActive,
   onMoveUp,
   onMoveDown,
@@ -971,8 +994,19 @@ function ProgramDayEditor({
           label="Дата"
           type="date"
           autoComplete="off"
+          min={startDate}
+          max={endDate}
           register={register(`program.${dayIndex}.date`, {
             required: 'Укажите дату дня.',
+            validate: (value) => {
+              if (startDate && value < startDate) {
+                return 'Дата дня не может быть раньше даты начала сбора.';
+              }
+              if (endDate && value > endDate) {
+                return 'Дата дня не может быть позже даты окончания сбора.';
+              }
+              return true;
+            },
           })}
           validationText={errors.program?.[dayIndex]?.date?.message ?? ''}
         />
@@ -1155,7 +1189,12 @@ function ProgramDayEditor({
 /**
  * Редактор программы сбора по дням.
  */
-export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
+export default function FormCampProgram({
+  urlSlug,
+  initialProgram,
+  startDate,
+  endDate,
+}: Props) {
   const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
   const [activeDayIndex, setActiveDayIndex] = useState(0);
@@ -1168,6 +1207,8 @@ export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
     reset,
     control,
     trigger,
+    getValues,
+    setValue,
     formState: { errors },
   } = methods;
   const { fields, append, remove, move } = useFieldArray({
@@ -1180,13 +1221,41 @@ export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
   });
 
   useEffect(() => {
+    if (!startDate) {
+      return;
+    }
+
+    const program = getValues('program');
+
+    program.forEach((day, index) => {
+      if (!day.date) {
+        setValue(`program.${index}.date`, startDate, {
+          shouldDirty: true,
+          shouldValidate: true,
+        });
+      }
+    });
+  }, [getValues, setValue, startDate]);
+
+  useEffect(() => {
     void trigger();
   }, [trigger]);
 
   const activeIndex = fields.length > 0 ? Math.min(activeDayIndex, fields.length - 1) : 0;
 
   const addDay = () => {
-    append({ ...EMPTY_DAY, tracks: [] });
+    const lastDate = getValues('program').at(-1)?.date;
+    const nextDate = lastDate ? getNextDayDate(lastDate) : '';
+    let date = nextDate || startDate;
+
+    if (startDate && date < startDate) {
+      date = startDate;
+    }
+    if (endDate && date > endDate) {
+      date = endDate;
+    }
+
+    append({ ...EMPTY_DAY, date, tracks: [], cityInfo: [] });
     setActiveDayIndex(fields.length);
     window.setTimeout(() => {
       void trigger();
@@ -1287,6 +1356,8 @@ export default function FormCampProgram({ urlSlug, initialProgram }: Props) {
                   dayIndex={index}
                   totalDays={fields.length}
                   urlSlug={urlSlug}
+                  startDate={startDate}
+                  endDate={endDate}
                   isActive={index === activeIndex}
                   onMoveUp={() => moveDay(index, index - 1)}
                   onMoveDown={() => moveDay(index, index + 1)}

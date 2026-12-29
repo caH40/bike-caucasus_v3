@@ -73,7 +73,12 @@ export default function CampEditorTabs({
           aria-labelledby="camp-editor-tab-program"
           hidden={activeTab !== 'program'}
         >
-          <FormCampProgram urlSlug={camp.urlSlug} initialProgram={camp.program} />
+          <FormCampProgram
+            urlSlug={camp.urlSlug}
+            initialProgram={camp.program}
+            startDate={camp.startDate}
+            endDate={camp.endDate}
+          />
         </div>
 
         <div
