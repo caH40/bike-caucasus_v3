@@ -142,3 +142,10 @@
     display: none;
   }
 }
+
+@media (min-width: 1200px) {
+  .heroImage,
+  .heroContent {
+    min-height: 400px;
+  }
+}

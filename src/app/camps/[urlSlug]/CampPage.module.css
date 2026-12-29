@@ -167,7 +167,7 @@
 .description {
   color: var(--main-color);
   font-size: 1rem;
-  line-height: 1.75;
+  line-height: 1.6;
   white-space: pre-line;
 }
 
@@ -350,5 +350,12 @@
 
   .heroFacts {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 1200px) {
+  .poster,
+  .heroInfo {
+    min-height: 400px;
   }
 }
