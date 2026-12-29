@@ -387,7 +387,7 @@ function CityInfoEditor({
             Сначала добавьте город, затем достопримечательности.
           </p>
         ) : (
-          <div className={styles.attractionList}>
+          <div className={`${styles.attractionList} ${styles.cityAttractionList}`}>
             {cities.map((city, cityIndex) => {
               const cityPath = `program.${dayIndex}.cityInfo` as const;
 
@@ -492,6 +492,10 @@ function CityInfoEditor({
                               />
                             </div>
                           </div>
+
+                          {attractionIndex < city.attractions.length - 1 && (
+                            <div className={styles.separator} aria-hidden="true" />
+                          )}
                         </Fragment>
                       );
                     })
@@ -1144,7 +1148,8 @@ function ProgramDayEditor({
               const trackPath = `program.${dayIndex}.tracks.${trackIndex}` as const;
 
               return (
-                <div key={`${track.originalTrackId}-${trackIndex}`} className={styles.track}>
+                <Fragment key={`${track.originalTrackId}-${trackIndex}`}>
+                  <div className={styles.track}>
                   <input type="hidden" {...register(`${trackPath}.originalTrackId`)} />
                   <input type="hidden" {...register(`${trackPath}.trackGPX`)} />
                   <input type="hidden" {...register(`${trackPath}.trackGPXTicket`)} />
@@ -1203,8 +1208,13 @@ function ProgramDayEditor({
                         ? 'Файл загружен'
                         : 'Файл не загружен'
                     }
-                  />
-                </div>
+                    />
+                  </div>
+
+                  {trackIndex < trackList.length - 1 && (
+                    <div className={styles.separator} aria-hidden="true" />
+                  )}
+                </Fragment>
               );
             })}
           </div>
