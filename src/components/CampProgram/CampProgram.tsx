@@ -118,7 +118,6 @@ export default function CampProgram({
                   alt={`День ${day.dayNumber}: ${day.title}`}
                   sizes="(max-width: 640px) 100vw, 200px"
                   imageClassName={styles.dayImage}
-                  showTrackTitles={day.tracks.length > 1}
                 />
               </div>
             )}

@@ -101,7 +101,7 @@ export default async function CampDayPage({ params }: Props) {
             }
             sizes="(max-width: 900px) 100vw, 50vw"
             imageClassName={styles.heroImageImg}
-            showTrackTitles={day.tracks.length > 1}
+            trackTitlePrefix="Заезд "
             priority
           />
         </div>

@@ -11,7 +11,7 @@ type Props = {
   alt: string;
   sizes: string;
   imageClassName?: string;
-  showTrackTitles?: boolean;
+  trackTitlePrefix?: string;
   priority?: boolean;
 };
 
@@ -25,7 +25,7 @@ export default function CampDayImageSlider({
   alt,
   sizes,
   imageClassName,
-  showTrackTitles = false,
+  trackTitlePrefix,
   priority = false,
 }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -65,8 +65,11 @@ export default function CampDayImageSlider({
         />
       ))}
 
-      {showTrackTitles && currentImage.trackTitle && (
-        <span className={styles.trackTitle}>{currentImage.trackTitle}</span>
+      {trackTitlePrefix && currentImage.trackTitle && (
+        <span className={styles.trackTitle}>
+          {trackTitlePrefix}
+          {currentImage.trackTitle}
+        </span>
       )}
     </>
   );
