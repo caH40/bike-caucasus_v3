@@ -167,7 +167,7 @@ export default async function CampPage({ params }: Props) {
 
           <dl className={styles.heroFacts}>
             <div>
-              <dt>Старт</dt>
+              <dt>Место</dt>
               <dd>
                 {getCampPlaceLabel(camp.meetingPlaceData, camp.meetingPlace) ||
                   'Не указано'}
