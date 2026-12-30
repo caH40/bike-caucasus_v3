@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
 
 import CampCard from '@/components/CampCard/CampCard';
+import Link from '@/components/RouteLoading/NavigationLink';
 import ServerErrorMessage from '@/components/ServerErrorMessage/ServerErrorMessage';
 import TitleAndLine from '@/components/TitleAndLine/TitleAndLine';
+import { checkHasCampOrganizer } from '@/actions/camp-organizer';
 import { getPublishedCamps } from '@/actions/camps';
 import { RECOMMENDATION_TAGS } from '@/constants/recommendations';
+import { getServerSession } from '@/lib/auth-session';
 import styles from './Camps.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -30,13 +33,29 @@ export const metadata: Metadata = {
  * Публичная страница со списком велосипедных сборов.
  */
 export default async function CampsPage() {
-  const campsRes = await getPublishedCamps();
+  const [campsRes, session] = await Promise.all([
+    getPublishedCamps(),
+    getServerSession(),
+  ]);
 
   if (!campsRes.ok) {
     return <ServerErrorMessage message={campsRes.message} />;
   }
 
   const camps = campsRes.data ?? [];
+  const permissions = session?.user.role.permissions ?? [];
+  const canCreateCampOrganizer = permissions.some((permission) =>
+    ['moderation.organizer.create', 'all'].includes(permission)
+  );
+  const campOrganizerStatus =
+    session?.user.idDB && canCreateCampOrganizer
+      ? await checkHasCampOrganizer()
+      : null;
+  const needsCampOrganizer = Boolean(
+    canCreateCampOrganizer &&
+      campOrganizerStatus?.ok &&
+      !campOrganizerStatus.data?.urlSlug
+  );
 
   return (
     <div className={styles.page}>
@@ -54,6 +73,18 @@ export default async function CampsPage() {
         <li>Прозрачные условия участия</li>
       </ul>
 
+      {needsCampOrganizer && (
+        <div className={styles.organizerNotice}>
+          <p>У вас ещё не создан Организатор сборов.</p>
+          <Link
+            href="/moderation/camp-organizer/create"
+            className={styles.organizerLink}
+          >
+            Создать Организатора сборов
+          </Link>
+        </div>
+      )}
+
       <div className={styles.heading}>
         <h2>Ближайшие сборы</h2>
         <span className={styles.count}>Доступно: {camps.length}</span>
@@ -69,10 +100,6 @@ export default async function CampsPage() {
         </div>
       )}
 
-      <p className={styles.bottom}>
-        Онлайн-запись на сборы появится позже. А пока можно изучить программу, города,
-        варианты проживания и условия участия.
-      </p>
     </div>
   );
 }

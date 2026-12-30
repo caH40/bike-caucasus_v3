@@ -178,7 +178,7 @@ export default async function CampPage({ params }: Props) {
               <dd>
                 {camp.organizerUrlSlug ? (
                   <Link
-                    href={`/organizers/${camp.organizerUrlSlug}`}
+                    href={`/camp-organizers/${camp.organizerUrlSlug}`}
                     className={styles.organizerLink}
                   >
                     {camp.organizerName}

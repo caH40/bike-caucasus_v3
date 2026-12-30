@@ -1,0 +1,23 @@
+.wrapper {
+  display: grid;
+  gap: 1rem 20px;
+  grid-template-columns: 300px 1fr;
+}
+
+.wrapper__aside {
+  max-width: 300px;
+}
+
+.content {
+  letter-spacing: 0.08rem;
+}
+
+.error {
+  color: var(--error);
+}
+
+@media (max-width: 992px) {
+  .wrapper {
+    grid-template-columns: 1fr;
+  }
+}

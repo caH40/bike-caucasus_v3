@@ -14,6 +14,7 @@ import {
   TCategories,
   TChampionship,
   TChampionshipTypes,
+  TCampOrganizer,
   TDisqualification,
   TDistance,
   TDistanceResult,
@@ -161,6 +162,19 @@ export type TDtoCalendarEvents = {
  */
 export type TDtoOrganizer = Omit<
   TOrganizer,
+  'creator' | '_id' | 'createdAt' | 'updatedAt' | 'moderators'
+> & {
+  _id: string;
+  creator: TAuthor;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/**
+ * ДТО для Организатора сборов.
+ */
+export type TDtoCampOrganizer = Omit<
+  TCampOrganizer,
   'creator' | '_id' | 'createdAt' | 'updatedAt' | 'moderators'
 > & {
   _id: string;

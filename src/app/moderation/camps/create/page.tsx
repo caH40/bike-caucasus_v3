@@ -18,8 +18,8 @@ export default async function CampCreatePage() {
       <div className={styles.page}>
         <TitleAndLine hSize={1} title="Создание сбора" Icon={IconCreate} />
         <p className={styles.missing}>
-          Для создания сбора сначала создайте организатора в{' '}
-          <Link href="/moderation/organizer/create">настройках организатора</Link>.
+          Для создания сбора сначала{' '}
+          <Link href="/moderation/camp-organizer/create">создайте Организатора сборов</Link>.
         </p>
       </div>
     );

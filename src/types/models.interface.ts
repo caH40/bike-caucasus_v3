@@ -358,6 +358,25 @@ export type TOrganizer = {
 };
 
 /**
+ * Тип схемы/модели для Организатора сборов.
+ */
+export type TCampOrganizerDocument = Document & TCampOrganizer;
+export type TCampOrganizer = {
+  _id: mongoose.Types.ObjectId;
+  creator: mongoose.Types.ObjectId;
+  moderators: mongoose.Types.ObjectId[];
+  urlSlug: string;
+  name: string;
+  description: string;
+  logoUrl: string | null;
+  posterUrl: string | null;
+  contactInfo: OrganizerContactInfo;
+  address: OrganizerAddress | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+/**
  * Тип схемы/модели для Чемпионата.
  */
 export type TChampionshipDocument = TChampionship & Document;

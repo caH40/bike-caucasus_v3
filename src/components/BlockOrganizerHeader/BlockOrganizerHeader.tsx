@@ -1,11 +1,17 @@
 import Image from 'next/image';
 
-import type { TDtoOrganizer } from '@/types/dto.types';
 import styles from './BlockOrganizerHeader.module.css';
 import { blurBase64 } from '@/libs/image';
 import { content } from '@/libs/utils/text';
 
-type Props = { organizer: TDtoOrganizer };
+type Props = {
+  organizer: {
+    name: string;
+    description: string;
+    posterUrl: string | null;
+    logoUrl: string | null;
+  };
+};
 
 /**
  * Блок-заголовок для страницы Организатора Чемпионатов.
@@ -15,7 +21,7 @@ export default function BlockOrganizerHeader({ organizer }: Props) {
     <div className={styles.wrapper}>
       <div className={styles.box__poster}>
         <Image
-          src={organizer.posterUrl}
+          src={organizer.posterUrl ?? '/images/og/main.jpg'}
           className={styles.poster}
           fill={true}
           alt={'poster'}
@@ -28,7 +34,7 @@ export default function BlockOrganizerHeader({ organizer }: Props) {
 
       <div className={styles.box__logo}>
         <Image
-          src={organizer.logoUrl}
+          src={organizer.logoUrl ?? '/images/icons/noimage.svg'}
           className={styles.logo}
           width={90}
           height={90}

@@ -137,6 +137,14 @@ export const buttonsMenuModerationPage: TMenuOnPage[] = [
     permission: 'moderation.organizer',
     icon: IconCalendar,
   },
+  {
+    id: 7,
+    name: 'Организатор сборов',
+    classes: [],
+    href: '/moderation/camp-organizer',
+    permission: 'moderation.organizer',
+    icon: IconOrganizers,
+  },
 ];
 
 // Кнопки для меню на странице Аккаунт Профиль /account/profile
@@ -319,6 +327,26 @@ export const buttonsMenuModerationOrganizerPage: TMenuOnPage[] = [
     name: 'Создание/удаление',
     classes: [],
     href: '/moderation/organizer/create',
+    permission: 'moderation.organizer',
+    icon: IconCreate,
+  },
+];
+
+// Кнопки для меню управления Организатором сборов
+export const buttonsMenuModerationCampOrganizerPage: TMenuOnPage[] = [
+  {
+    id: 2,
+    name: 'Редактирование',
+    classes: [],
+    href: '/moderation/camp-organizer/edit',
+    permission: 'moderation.organizer',
+    icon: IconEdit,
+  },
+  {
+    id: 1,
+    name: 'Создание',
+    classes: [],
+    href: '/moderation/camp-organizer/create',
     permission: 'moderation.organizer',
     icon: IconCreate,
   },

@@ -14,7 +14,7 @@ import { CampModel } from '@/database/mongodb/Models/Camp';
 import { CampLegalDocumentModel } from '@/database/mongodb/Models/CampLegalDocument';
 import { CampOvernightModel } from '@/database/mongodb/Models/CampOvernight';
 import { CampRegistrationModel } from '@/database/mongodb/Models/CampRegistration';
-import { Organizer } from '@/database/mongodb/Models/Organizer';
+import { CampOrganizerModel } from '@/database/mongodb/Models/CampOrganizer';
 import { TransferModel } from '@/database/mongodb/Models/Transfer';
 import { User } from '@/database/mongodb/Models/User';
 import {
@@ -63,12 +63,12 @@ import type {
   TCampTransferView,
   TCampTrainerView,
 } from '@/types/camp-view';
-import type { IUserModel, TOrganizer } from '@/types/models.interface';
+import type { IUserModel, TCampOrganizer } from '@/types/models.interface';
 import type { TTransfer } from '@/types/transfer';
 import type { ServerResponse } from '@/types/index.interface';
 
-type TOrganizerPublic = Pick<
-  TOrganizer,
+type TCampOrganizerPublic = Pick<
+  TCampOrganizer,
   '_id' | 'name' | 'urlSlug' | 'logoUrl' | 'contactInfo' | 'creator' | 'moderators'
 >;
 
@@ -1464,7 +1464,7 @@ export class CampService {
    * Собирает публичное представление сбора с контактами связанных сущностей.
    */
   private async buildPublicCamp(camp: TCamp): Promise<TCampPublic> {
-    const organizerDB = await Organizer.findOne(
+    const organizerDB = await CampOrganizerModel.findOne(
       { _id: camp.organizer },
       {
         name: 1,
@@ -1474,7 +1474,7 @@ export class CampService {
         creator: 1,
         moderators: 1,
       }
-    ).lean<TOrganizerPublic>();
+    ).lean<TCampOrganizerPublic>();
 
     const trainersDB = await User.find(
       { _id: { $in: camp.trainers ?? [] }, isDeleted: { $ne: true } },

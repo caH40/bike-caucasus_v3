@@ -16,6 +16,7 @@ import {
   IUserModel,
   TCategories,
   TChampionship,
+  TCampOrganizer,
   TChampionshipDocument,
   TChampionshipStatus,
   TChampionshipTypes,
@@ -217,6 +218,19 @@ export type TFormOrganizerCreate = Omit<
   posterUrl?: string; // url Постер для страницы клуба. (Существует при редактировании Организатора)
   posterTicket?: string | null; // Подписанный upload-ticket нового постера.
   logoTicket?: string | null; // Подписанный upload-ticket нового логотипа.
+};
+
+/**
+ * Данные формы Организатора сборов.
+ */
+export type TFormCampOrganizerCreate = Pick<
+  TCampOrganizer,
+  'name' | 'description' | 'contactInfo' | 'address'
+> & {
+  logoUrl?: string;
+  posterUrl?: string;
+  posterTicket?: string | null;
+  logoTicket?: string | null;
 };
 
 /**
@@ -1435,6 +1449,7 @@ export type TServiceEntity =
   | 'news'
   | 'calendar'
   | 'organizer'
+  | 'campOrganizer'
   | 'raceResult'
   | 'comment'
   | 'racePointsTable'

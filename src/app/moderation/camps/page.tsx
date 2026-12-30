@@ -21,8 +21,8 @@ export default async function ModerationCampsPage() {
       <div className={styles.page}>
         <TitleAndLine hSize={1} title="Мои сборы" Icon={IconCalendar} />
         <p className={styles.missing}>
-          Для управления сборами сначала создайте организатора в{' '}
-          <Link href="/moderation/organizer/create">настройках организатора</Link>.
+          Для управления сборами сначала{' '}
+          <Link href="/moderation/camp-organizer/create">создайте Организатора сборов</Link>.
         </p>
       </div>
     );

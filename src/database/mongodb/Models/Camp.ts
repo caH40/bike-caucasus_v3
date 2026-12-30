@@ -121,7 +121,7 @@ const campSchema = new Schema<TCampDocument>(
       default: [],
     },
 
-    organizer: { type: Schema.Types.ObjectId, ref: 'Organizer', required: true },
+    organizer: { type: Schema.Types.ObjectId, ref: 'CampOrganizer', required: true },
     author: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     trainers: [{ type: Schema.Types.ObjectId, ref: 'User', default: [] }],
     transfers: [{ type: Schema.Types.ObjectId, ref: 'Transfer', default: [] }],

@@ -3,6 +3,7 @@
 import { isValidObjectId } from 'mongoose';
 
 import { Organizer as OrganizerModel } from '@/database/mongodb/Models/Organizer';
+import { CampOrganizerModel } from '@/database/mongodb/Models/CampOrganizer';
 import { CampModel } from '@/database/mongodb/Models/Camp';
 import { errorLogger } from '@/errors/error';
 import { getServerSession } from '@/lib/auth-session';
@@ -117,6 +118,31 @@ async function getUploadUserId({
 
         if (!organizer) {
           throw new Error('У вас нет прав для редактирования данного организатора!');
+        }
+      }
+      break;
+
+    case 'campOrganizer':
+      if (mode === 'create') {
+        if (!hasPermission('moderation.organizer.create')) {
+          throw new Error('У вас нет прав для создания организатора сборов!');
+        }
+      } else {
+        if (!hasPermission('moderation.organizer.edit')) {
+          throw new Error('У вас нет прав для редактирования организатора сборов!');
+        }
+
+        if (!scopeId || !isValidObjectId(scopeId)) {
+          throw new Error('Некорректный идентификатор организатора сборов.');
+        }
+
+        const organizer = await CampOrganizerModel.findOne(
+          { _id: scopeId, creator: userId },
+          { _id: true }
+        ).lean();
+
+        if (!organizer) {
+          throw new Error('У вас нет прав для редактирования данного организатора сборов!');
         }
       }
       break;

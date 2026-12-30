@@ -26,6 +26,33 @@
   font-size: 0.85rem;
 }
 
+.organizerNotice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  padding: 0.85rem 1rem;
+  border-left: 3px solid var(--color-orange);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background-color: var(--white-12);
+}
+
+.organizerNotice p {
+  margin: 0;
+  color: var(--main-color-muted);
+}
+
+.organizerLink {
+  color: var(--color-orange);
+  font-weight: 600;
+}
+
+.organizerLink:hover {
+  text-decoration: underline;
+}
+
 .heading {
   display: flex;
   flex-wrap: wrap;
@@ -57,15 +84,6 @@
   color: var(--main-color-muted);
 }
 
-.bottom {
-  margin-top: 1.75rem;
-  padding: 0.9rem 1rem;
-  border-left: 3px solid var(--color-orange);
-  border-radius: 0 0.4rem 0.4rem 0;
-  background-color: var(--white-12);
-  color: var(--main-color-muted);
-  line-height: 1.5;
-}
 
 @media (max-width: 1200px) {
   .grid {

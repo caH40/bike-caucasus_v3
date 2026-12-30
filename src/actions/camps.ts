@@ -6,7 +6,7 @@ import { getServerSession } from '@/lib/auth-session';
 import { checkUserAccess } from '@/libs/utils/auth/checkUserPermission';
 import { CampService } from '@/services/Camp';
 import { CampRegistrationService } from '@/services/CampRegistration';
-import { OrganizerService } from '@/services/Organizer';
+import { CampOrganizerService } from '@/services/CampOrganizer';
 import { errorHandlerClient } from './error-handler';
 import { parseError } from '@/errors/parse';
 import { handlerErrorDB } from '@/services/mongodb/error';
@@ -25,7 +25,7 @@ import type {
   TDtoCampRegistration,
   TDtoCampRegistrationState,
 } from '@/types/camp-registration';
-import type { TDtoOrganizer } from '@/types/dto.types';
+import type { TDtoCampOrganizer } from '@/types/dto.types';
 import type { ServerResponse } from '@/types/index.interface';
 
 /**
@@ -157,13 +157,13 @@ export async function getPublishedCampByUrlSlug({
 async function getCampOrganizerContext(): Promise<{
   userIdDB: string;
   organizerId: string;
-  organizer: TDtoOrganizer;
+  organizer: TDtoCampOrganizer;
 }> {
   const { userIdDB } = await checkUserAccess('moderation.organizer');
-  const organizerRes = await new OrganizerService().getOneForModerate({ userIdDB });
+  const organizerRes = await new CampOrganizerService().getOneForModerate({ userIdDB });
 
   if (!organizerRes.ok || !organizerRes.data) {
-    throw new Error('У вас нет созданного Организатора для управления сборами.');
+    throw new Error('У вас нет созданного Организатора сборов для управления ими.');
   }
 
   return {
@@ -176,7 +176,9 @@ async function getCampOrganizerContext(): Promise<{
 /**
  * Получает организатора текущего пользователя для страниц управления сборами.
  */
-export async function getCampOrganizer(): Promise<ServerResponse<TDtoOrganizer | null>> {
+export async function getCampOrganizer(): Promise<
+  ServerResponse<TDtoCampOrganizer | null>
+> {
   try {
     const { organizer } = await getCampOrganizerContext();
 
