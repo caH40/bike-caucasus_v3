@@ -359,11 +359,11 @@ export class CampService {
   public async post({
     data,
     organizerId,
-    authorId,
+    userId,
   }: {
     data: TCampFormValues;
     organizerId: string;
-    authorId: string;
+    userId: string;
   }): Promise<ServerResponse<{ _id: string; urlSlug: string } | null>> {
     let isSaved = false;
     const promotedKeys: string[] = [];
@@ -382,7 +382,7 @@ export class CampService {
         cloud = new Cloud();
         const posterUpload = await uploadService.promoteUpload({
           ticket: posterTicket,
-          userId: authorId,
+          userId,
           uploadKind: 'image',
           entity: 'camp',
           mode: 'create',
@@ -415,7 +415,7 @@ export class CampService {
         cloud ??= new Cloud();
         const galleryUpload = await uploadService.promoteUpload({
           ticket,
-          userId: authorId,
+          userId,
           uploadKind: 'image',
           entity: 'camp',
           mode: 'create',
@@ -437,7 +437,6 @@ export class CampService {
         gallery,
         urlSlug,
         organizer: organizerId,
-        author: authorId,
         publishedAt: normalized.status === 'published' ? new Date() : null,
       });
       isSaved = true;
@@ -1626,6 +1625,10 @@ export class CampService {
       ? parseNumber(data.prepayment, 'Предоплата', { defaultValue: 0 })
       : 0;
 
+    if (isCommercial && price <= 0) {
+      throw new ErrorCustom('Стоимость коммерческого сбора должна быть больше 0.', 400);
+    }
+
     if (prepayment > price) {
       throw new ErrorCustom('Предоплата не может быть больше стоимости.', 400);
     }
@@ -1679,7 +1682,7 @@ export class CampService {
       price,
       prepayment,
       priceIncludes: isCommercial ? splitLines(data.priceIncludes) : [],
-      priceExcludes: splitLines(data.priceExcludes),
+      priceExcludes: isCommercial ? splitLines(data.priceExcludes) : [],
       meetingPlace: meetingPlace || null,
       meetingPlaceData: parsedMeetingPlaceData?.city
         ? { ...parsedMeetingPlaceData, precision: meetingPlacePrecision }

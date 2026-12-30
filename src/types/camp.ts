@@ -111,7 +111,6 @@ export type TCamp = {
   description: string;
   legalDocuments: TCampLegalDocument[];
   organizer: Types.ObjectId;
-  author: Types.ObjectId;
   trainers: Types.ObjectId[];
   transfers: Types.ObjectId[];
   manualTransfers: TCampManualTransfer[];

@@ -338,7 +338,7 @@ export class CampRegistrationService {
   private async getParticipantsCount(campId: string): Promise<number> {
     return CampRegistrationModel.countDocuments({
       camp: campId,
-      status: { $in: ACTIVE_STATUSES },
+      status: 'registered',
     });
   }
 

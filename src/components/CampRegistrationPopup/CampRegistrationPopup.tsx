@@ -17,7 +17,36 @@ type Props = {
   blockReason: TCampRegistrationBlockReason;
   requiresApproval: boolean;
   maxParticipants: number | null;
+  minParticipants: number | null;
 };
+
+function getTriggerLabel(
+  status: TCampRegistrationStatus | null,
+  blockReason: TCampRegistrationBlockReason
+): string {
+  if (status === 'registered') {
+    return 'Вы зарегистрированы';
+  }
+  if (status === 'pending') {
+    return 'Заявка на подтверждении';
+  }
+  if (status === 'rejected') {
+    return 'Заявка отклонена';
+  }
+
+  switch (blockReason) {
+    case 'disabled':
+      return 'Регистрация закрыта';
+    case 'deadline':
+      return 'Регистрация завершена';
+    case 'paid':
+      return 'Онлайн-оплата недоступна';
+    case 'full':
+      return 'Мест нет';
+    default:
+      return 'Регистрация';
+  }
+}
 
 /**
  * Кнопка регистрации в шапке сбора с формой регистрации в попапе.
@@ -25,6 +54,20 @@ type Props = {
 export default function CampRegistrationPopup(props: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [status, setStatus] = useState<TCampRegistrationStatus | null>(
+    props.initialStatus
+  );
+  const [participantsCount, setParticipantsCount] = useState(
+    props.initialParticipantsCount
+  );
+  const effectiveBlockReason =
+    props.blockReason === 'full' &&
+    props.maxParticipants !== null &&
+    participantsCount < props.maxParticipants
+      ? null
+      : props.blockReason;
+  const triggerLabel = getTriggerLabel(status, effectiveBlockReason);
+  const isStatusButton = triggerLabel !== 'Регистрация';
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -44,11 +87,11 @@ export default function CampRegistrationPopup(props: Props) {
     <>
       <button
         type="button"
-        className={styles.trigger}
+        className={`${styles.trigger}${isStatusButton ? ` ${styles.triggerStatus}` : ''}`}
         aria-haspopup="dialog"
         onClick={() => setIsOpen(true)}
       >
-        Регистрация
+        {triggerLabel}
       </button>
 
       <dialog
@@ -71,7 +114,13 @@ export default function CampRegistrationPopup(props: Props) {
           >
             ×
           </button>
-          <CampRegistrationPanel {...props} />
+          <CampRegistrationPanel
+            {...props}
+            onStateChange={(state) => {
+              setStatus(state.status);
+              setParticipantsCount(state.participantsCount);
+            }}
+          />
         </div>
       </dialog>
     </>

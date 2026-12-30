@@ -626,7 +626,6 @@ const legalDocuments: TCampLegalDocument[] = [
 ];
 
 const campBase = {
-  author: objectId(5001),
   organizer: objectId(5002),
   organizerName: 'Bike-Caucasus',
   organizerUrlSlug: 'bike-caucasus',

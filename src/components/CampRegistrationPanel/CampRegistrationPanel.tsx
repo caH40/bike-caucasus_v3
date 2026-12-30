@@ -20,6 +20,11 @@ type Props = {
   blockReason: TCampRegistrationBlockReason;
   requiresApproval: boolean;
   maxParticipants: number | null;
+  minParticipants: number | null;
+  onStateChange?: (state: {
+    status: TCampRegistrationStatus | null;
+    participantsCount: number;
+  }) => void;
 };
 
 const BLOCK_MESSAGES: Record<
@@ -43,6 +48,8 @@ export default function CampRegistrationPanel({
   blockReason,
   requiresApproval,
   maxParticipants,
+  minParticipants,
+  onStateChange,
 }: Props) {
   const router = useRouter();
   const [status, setStatus] = useState<TCampRegistrationStatus | null>(
@@ -70,6 +77,10 @@ export default function CampRegistrationPanel({
 
       setStatus(response.data.status);
       setParticipantsCount(response.data.participantsCount);
+      onStateChange?.({
+        status: response.data.status,
+        participantsCount: response.data.participantsCount,
+      });
       toast.success(response.message);
       router.refresh();
     } finally {
@@ -90,6 +101,10 @@ export default function CampRegistrationPanel({
 
       setStatus(response.data.status);
       setParticipantsCount(response.data.participantsCount);
+      onStateChange?.({
+        status: response.data.status,
+        participantsCount: response.data.participantsCount,
+      });
       toast.success(response.message);
       router.refresh();
     } finally {
@@ -105,6 +120,19 @@ export default function CampRegistrationPanel({
           Участников: {participantsCount}
           {maxParticipants !== null ? ` / ${maxParticipants}` : ''}
         </p>
+        {minParticipants !== null && (
+          <p
+            className={
+              participantsCount >= minParticipants ? styles.success : styles.note
+            }
+          >
+            {participantsCount >= minParticipants
+              ? 'Минимальное количество участников набрано.'
+              : `До минимума не хватает участников: ${
+                  minParticipants - participantsCount
+                }.`}
+          </p>
+        )}
       </div>
 
       <div className={styles.actions}>

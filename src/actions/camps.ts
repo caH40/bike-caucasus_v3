@@ -232,7 +232,7 @@ export async function createCamp(
     const res = await new CampService().post({
       data,
       organizerId,
-      authorId: userIdDB,
+      userId: userIdDB,
     });
 
     if (res.ok) {

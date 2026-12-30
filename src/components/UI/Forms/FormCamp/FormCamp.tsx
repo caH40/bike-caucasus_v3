@@ -725,7 +725,12 @@ export default function FormCamp({ mode, initialValues }: Props) {
               min={0}
               step={1}
               disabled={!isCommercial}
-              register={register('price')}
+              register={register('price', {
+                validate: (value) =>
+                  !getValues('isCommercial') ||
+                  Number(value) > 0 ||
+                  'Стоимость коммерческого сбора должна быть больше 0.',
+              })}
               validationText={errors.price?.message ?? ''}
             />
 
@@ -763,6 +768,7 @@ export default function FormCamp({ mode, initialValues }: Props) {
                 autoComplete="off"
                 placeholder="Каждый пункт с новой строки"
                 minRows={3}
+                disabled={!isCommercial}
                 register={register('priceExcludes')}
                 validationText={errors.priceExcludes?.message ?? ''}
               />

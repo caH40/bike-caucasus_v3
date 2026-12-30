@@ -163,6 +163,19 @@ export default async function CampPage({ params }: Props) {
               </span>
             ))}
             <span className={styles.badge}>{camp.difficultyLevel}</span>
+            {camp.minParticipants !== null && (
+              <span
+                className={`${styles.badge} ${
+                  registeredParticipants.length >= camp.minParticipants
+                    ? styles.badgeSuccess
+                    : styles.badgeWarning
+                }`}
+              >
+                {registeredParticipants.length >= camp.minParticipants
+                  ? 'Минимум участников набран'
+                  : 'Минимум участников не набран'}
+              </span>
+            )}
           </div>
 
           <dl className={styles.heroFacts}>
@@ -207,6 +220,7 @@ export default async function CampPage({ params }: Props) {
                 blockReason={registrationState.blockReason}
                 requiresApproval={camp.requiresApproval}
                 maxParticipants={camp.maxParticipants}
+                minParticipants={camp.minParticipants}
               />
             )}
           </div>
@@ -302,10 +316,12 @@ export default async function CampPage({ params }: Props) {
                     : CAMP_PAYMENT_STATUS_LABELS.free}
                 </dd>
               </div>
-              <div className={styles.summaryRow}>
-                <dt>Предоплата</dt>
-                <dd>{camp.prepayment.toLocaleString('ru-RU')} ₽</dd>
-              </div>
+              {camp.isCommercial && (
+                <div className={styles.summaryRow}>
+                  <dt>Предоплата</dt>
+                  <dd>{camp.prepayment.toLocaleString('ru-RU')} ₽</dd>
+                </div>
+              )}
               <div className={styles.summaryRow}>
                 <dt>Регистрация до</dt>
                 <dd>{registrationDeadline}</dd>
