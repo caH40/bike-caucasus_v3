@@ -314,6 +314,29 @@ export class CampRegistrationService {
         throw new ErrorCustom('Сбор не найден или у вас нет доступа к нему.', 404);
       }
 
+      const existingRegistration = await CampRegistrationModel.findOne({
+        _id: registrationId,
+        camp: camp._id,
+      }).lean<TCampRegistration>();
+
+      if (!existingRegistration) {
+        throw new ErrorCustom('Регистрация участника не найдена.', 404);
+      }
+
+      if (status === 'registered' && existingRegistration.status !== 'registered') {
+        const participantsCount = await this.getParticipantsCount(camp._id.toString());
+
+        if (
+          camp.maxParticipants !== null &&
+          participantsCount >= camp.maxParticipants
+        ) {
+          throw new ErrorCustom(
+            'Достигнут лимит участников. Нельзя подтвердить заявку.',
+            409
+          );
+        }
+      }
+
       const registration = await CampRegistrationModel.findOneAndUpdate(
         { _id: registrationId, camp: camp._id },
         { $set: { status } },

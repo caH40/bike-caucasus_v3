@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 
 import {
   getCampParticipants,
@@ -36,9 +37,13 @@ type Props = {
   params: Promise<{ urlSlug: string }>;
 };
 
+const getCampBySlug = cache((urlSlug: string) =>
+  getPublishedCampByUrlSlug({ urlSlug })
+);
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { urlSlug } = await params;
-  const campRes = await getPublishedCampByUrlSlug({ urlSlug });
+  const campRes = await getCampBySlug(urlSlug);
   const camp = campRes.data;
 
   if (!camp) {
@@ -67,7 +72,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default async function CampPage({ params }: Props) {
   const { urlSlug } = await params;
-  const campRes = await getPublishedCampByUrlSlug({ urlSlug });
+  const campRes = await getCampBySlug(urlSlug);
   const camp = campRes.data;
 
   if (!camp) {
@@ -294,8 +299,8 @@ export default async function CampPage({ params }: Props) {
 
           <CampContacts
             organizer={camp.organizerContact}
-            trainers={camp.trainerContacts}
-            transfers={camp.transferContacts}
+            trainers={[]}
+            transfers={[]}
           />
         </div>
 

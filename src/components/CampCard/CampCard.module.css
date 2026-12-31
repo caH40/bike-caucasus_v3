@@ -110,6 +110,14 @@
   color: var(--color-orange);
 }
 
+.statusSuccess {
+  color: var(--btn-bg-hover);
+}
+
+.statusWarning {
+  color: var(--color-orange);
+}
+
 .footer {
   display: flex;
   align-items: center;

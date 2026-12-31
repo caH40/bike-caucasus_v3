@@ -116,6 +116,10 @@ function splitTags(value: string): string[] {
   ];
 }
 
+function uniqueObjectIds(ids: Types.ObjectId[]): Types.ObjectId[] {
+  return [...new Map(ids.map((id) => [id.toString(), id])).values()];
+}
+
 function toTrainerContact(user: TTrainerUserPublic): TCampTrainerView {
   const privacy = user.preferences?.privacy;
 
@@ -260,9 +264,7 @@ export class CampService {
         .sort({ startDate: 1 })
         .lean<TCampRecord[]>();
 
-      const camps = await Promise.all(
-        campsDB.map(async (camp) => this.buildPublicCamp(await this.hydrateCamp(camp)))
-      );
+      const camps = await this.buildPublicCamps(await this.hydrateCamps(campsDB));
 
       return {
         data: camps,
@@ -437,7 +439,6 @@ export class CampService {
         gallery,
         urlSlug,
         organizer: organizerId,
-        publishedAt: normalized.status === 'published' ? new Date() : null,
       });
       isSaved = true;
 
@@ -559,10 +560,6 @@ export class CampService {
             ...normalized,
             posterUrl,
             gallery,
-            publishedAt:
-              normalized.status === 'published'
-                ? campDB.publishedAt ?? new Date()
-                : null,
           },
         },
         { new: true, runValidators: true }
@@ -1392,11 +1389,19 @@ export class CampService {
   /**
    * Подставляет ночёвки и правовые документы из отдельных коллекций.
    */
-  private async hydrateCamp(camp: TCampRecord): Promise<THydratedCamp> {
-    const overnightIds = camp.program
-      .map((day) => day.overnight)
-      .filter((id): id is Types.ObjectId => Boolean(id));
-    const legalDocumentIds = camp.legalDocuments ?? [];
+  private async hydrateCamps(camps: TCampRecord[]): Promise<THydratedCamp[]> {
+    if (camps.length === 0) {
+      return [];
+    }
+
+    const overnightIds = uniqueObjectIds(
+      camps
+        .flatMap((camp) => camp.program.map((day) => day.overnight))
+        .filter((id): id is Types.ObjectId => Boolean(id))
+    );
+    const legalDocumentIds = uniqueObjectIds(
+      camps.flatMap((camp) => camp.legalDocuments ?? [])
+    );
 
     const [overnightsDB, legalDocumentsDB] = await Promise.all([
       CampOvernightModel.find({ _id: { $in: overnightIds } }).lean<
@@ -1414,9 +1419,9 @@ export class CampService {
       legalDocumentsDB.map((document) => [document._id.toString(), document])
     );
 
-    return {
+    return camps.map((camp) => ({
       ...camp,
-      legalDocuments: legalDocumentIds.flatMap((id) => {
+      legalDocuments: (camp.legalDocuments ?? []).flatMap((id) => {
         const document = legalDocumentById.get(id.toString());
         return document ? [document] : [];
       }),
@@ -1426,7 +1431,20 @@ export class CampService {
           ? overnightById.get(day.overnight.toString()) ?? null
           : null,
       })),
-    };
+    }));
+  }
+
+  /**
+   * Подставляет ночёвки и правовые документы для одного сбора.
+   */
+  private async hydrateCamp(camp: TCampRecord): Promise<THydratedCamp> {
+    const [hydrated] = await this.hydrateCamps([camp]);
+
+    if (!hydrated) {
+      throw new ErrorCustom('Не удалось подготовить сбор.', 500);
+    }
+
+    return hydrated;
   }
 
   /**
@@ -1460,91 +1478,137 @@ export class CampService {
   }
 
   /**
-   * Собирает публичное представление сбора с контактами связанных сущностей.
+   * Собирает публичные представления сборов с контактами связанных сущностей.
    */
-  private async buildPublicCamp(camp: TCamp): Promise<TCampPublic> {
-    const organizerDB = await CampOrganizerModel.findOne(
-      { _id: camp.organizer },
-      {
-        name: 1,
-        urlSlug: 1,
-        logoUrl: 1,
-        contactInfo: 1,
-        creator: 1,
-        moderators: 1,
-      }
-    ).lean<TCampOrganizerPublic>();
+  private async buildPublicCamps(camps: TCamp[]): Promise<TCampPublic[]> {
+    if (camps.length === 0) {
+      return [];
+    }
 
-    const trainersDB = await User.find(
-      { _id: { $in: camp.trainers ?? [] }, isDeleted: { $ne: true } },
-      {
-        id: 1,
-        'person.firstName': 1,
-        'person.lastName': 1,
-        'person.patronymic': 1,
-        image: 1,
-        imageFromProvider: 1,
-        'provider.image': 1,
-        phone: 1,
-        email: 1,
-        'social.telegram': 1,
-        'social.vk': 1,
-        'preferences.showPatronymic': 1,
-        'preferences.privacy.showPhone': 1,
-        'preferences.privacy.showEmail': 1,
-      }
-    ).lean<TTrainerUserPublic[]>();
+    const organizerIds = uniqueObjectIds(camps.map((camp) => camp.organizer));
+    const trainerIds = uniqueObjectIds(
+      camps.flatMap((camp) => camp.trainers ?? [])
+    );
+    const transferIds = uniqueObjectIds(
+      camps.flatMap((camp) => camp.transfers ?? [])
+    );
 
-    const transfersDB = await TransferModel.find(
-      { _id: { $in: camp.transfers ?? [] }, isActive: { $ne: false } }
-    ).lean<TTransfer[]>();
+    const [organizersDB, trainersDB, transfersDB, registrationCounts] =
+      await Promise.all([
+        CampOrganizerModel.find(
+          { _id: { $in: organizerIds } },
+          {
+            name: 1,
+            urlSlug: 1,
+            logoUrl: 1,
+            contactInfo: 1,
+            creator: 1,
+            moderators: 1,
+          }
+        ).lean<TCampOrganizerPublic[]>(),
+        User.find(
+          { _id: { $in: trainerIds }, isDeleted: { $ne: true } },
+          {
+            id: 1,
+            'person.firstName': 1,
+            'person.lastName': 1,
+            'person.patronymic': 1,
+            image: 1,
+            imageFromProvider: 1,
+            'provider.image': 1,
+            phone: 1,
+            email: 1,
+            'social.telegram': 1,
+            'social.vk': 1,
+            'preferences.showPatronymic': 1,
+            'preferences.privacy.showPhone': 1,
+            'preferences.privacy.showEmail': 1,
+          }
+        ).lean<TTrainerUserPublic[]>(),
+        TransferModel.find({
+          _id: { $in: transferIds },
+          isActive: { $ne: false },
+        }).lean<TTransfer[]>(),
+        CampRegistrationModel.aggregate<{ _id: Types.ObjectId; count: number }>([
+          {
+            $match: {
+              camp: { $in: camps.map((camp) => camp._id) },
+              status: 'registered',
+            },
+          },
+          { $group: { _id: '$camp', count: { $sum: 1 } } },
+        ]),
+      ]);
 
-    const organizerName = organizerDB?.name ?? 'Организатор сбора';
-    const organizerContact: TCampContactView = {
-      name: organizerName,
-      phone: organizerDB?.contactInfo?.phone ?? null,
-      email: organizerDB?.contactInfo?.email ?? null,
-      telegram: organizerDB?.contactInfo?.socialMedia?.telegram ?? null,
-      vk: organizerDB?.contactInfo?.socialMedia?.vk ?? null,
-      website: organizerDB?.contactInfo?.website ?? null,
-      image: organizerDB?.logoUrl ?? null,
-    };
-
+    const organizerById = new Map(
+      organizersDB.map((organizer) => [organizer._id.toString(), organizer])
+    );
     const trainerById = new Map(
       trainersDB.map((trainer) => [trainer._id.toString(), trainer])
     );
-    const trainerContacts = (camp.trainers ?? [])
-      .map((id) => trainerById.get(id.toString()))
-      .filter((trainer): trainer is TTrainerUserPublic => Boolean(trainer))
-      .map(toTrainerContact);
-
     const transferById = new Map(
       transfersDB.map((transfer) => [transfer._id.toString(), transfer])
     );
-    const transferContacts: TCampTransferView[] = (camp.transfers ?? [])
-      .map((id) => transferById.get(id.toString()))
-      .filter((transfer): transfer is TTransfer => Boolean(transfer))
-      .map(toTransferContact);
+    const registeredByCamp = new Map(
+      registrationCounts.map((item) => [item._id.toString(), item.count])
+    );
 
-    for (const manualTransfer of camp.manualTransfers ?? []) {
-      transferContacts.push(toManualTransferContact(manualTransfer));
+    return camps.map((camp) => {
+      const organizerDB = organizerById.get(camp.organizer.toString());
+      const organizerName = organizerDB?.name ?? 'Организатор сбора';
+      const organizerContact: TCampContactView = {
+        name: organizerName,
+        phone: organizerDB?.contactInfo?.phone ?? null,
+        email: organizerDB?.contactInfo?.email ?? null,
+        telegram: organizerDB?.contactInfo?.socialMedia?.telegram ?? null,
+        vk: organizerDB?.contactInfo?.socialMedia?.vk ?? null,
+        website: organizerDB?.contactInfo?.website ?? null,
+        image: organizerDB?.logoUrl ?? null,
+      };
+      const trainerContacts = (camp.trainers ?? [])
+        .map((id) => trainerById.get(id.toString()))
+        .filter((trainer): trainer is TTrainerUserPublic => Boolean(trainer))
+        .map(toTrainerContact);
+      const transferContacts: TCampTransferView[] = (camp.transfers ?? [])
+        .map((id) => transferById.get(id.toString()))
+        .filter((transfer): transfer is TTransfer => Boolean(transfer))
+        .map(toTransferContact);
+
+      for (const manualTransfer of camp.manualTransfers ?? []) {
+        transferContacts.push(toManualTransferContact(manualTransfer));
+      }
+
+      const moderatorIds = [
+        organizerDB?.creator,
+        ...(organizerDB?.moderators ?? []),
+      ].flatMap((id) => (id ? [id.toString()] : []));
+
+      return {
+        ...camp,
+        isCommercial: camp.isCommercial ?? false,
+        organizerName,
+        organizerUrlSlug: organizerDB?.urlSlug ?? '',
+        organizerContact,
+        trainerContacts,
+        transferContacts,
+        moderatorIds,
+        registeredParticipantsCount:
+          registeredByCamp.get(camp._id.toString()) ?? 0,
+      };
+    });
+  }
+
+  /**
+   * Собирает публичное представление одного сбора.
+   */
+  private async buildPublicCamp(camp: TCamp): Promise<TCampPublic> {
+    const [publicCamp] = await this.buildPublicCamps([camp]);
+
+    if (!publicCamp) {
+      throw new ErrorCustom('Не удалось подготовить публичные данные сбора.', 500);
     }
 
-    const moderatorIds = [
-      organizerDB?.creator,
-      ...(organizerDB?.moderators ?? []),
-    ].flatMap((id) => (id ? [id.toString()] : []));
-
-    return {
-      ...camp,
-      isCommercial: camp.isCommercial ?? false,
-      organizerName,
-      organizerUrlSlug: organizerDB?.urlSlug ?? '',
-      organizerContact,
-      trainerContacts,
-      transferContacts,
-      moderatorIds,
-    };
+    return publicCamp;
   }
 
   /**
@@ -1693,7 +1757,6 @@ export class CampService {
       gallery: (Array.isArray(data.gallery) ? data.gallery : [])
         .filter((item) => item && !item.ticket && item.url.trim())
         .map((item) => item.url.trim()),
-      tags: splitTags(data.tags),
     };
   }
 

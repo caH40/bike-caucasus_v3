@@ -641,7 +641,6 @@ const campBase = {
   sameOvernightForAllDays: false,
   legalDocuments,
   registrationEnabled: true,
-  publishedAt: date('2026-12-15T10:00:00+03:00'),
   createdAt: date('2026-12-01T10:00:00+03:00'),
   updatedAt: date('2026-12-20T10:00:00+03:00'),
 };
@@ -672,7 +671,6 @@ export const mockCamps: TCampMock[] = [
     difficultyLevel: 'Средний',
     posterUrl: '/images/og/main.jpg',
     gallery: ['/images/og/main.jpg', '/images/og/calendar.JPG'],
-    tags: ['Шоссе', 'КМВ', '3 дня'],
     program: [
       programDay(
         1,
@@ -737,7 +735,6 @@ export const mockCamps: TCampMock[] = [
     difficultyLevel: 'Средний',
     posterUrl: '/images/og/Hurzuk.JPG',
     gallery: ['/images/og/Hurzuk.JPG', '/images/og/main.jpg', '/images/og/calendar.JPG'],
-    tags: ['Гравий', 'Горы', '4 дня'],
     program: [
       programDay(
         1,
@@ -809,7 +806,6 @@ export const mockCamps: TCampMock[] = [
     difficultyLevel: 'Лёгкий',
     posterUrl: '/images/og/calendar.JPG',
     gallery: ['/images/og/calendar.JPG', '/images/og/main.jpg'],
-    tags: ['КМВ', 'Города', '3 дня'],
     program: [
       programDay(
         1,
@@ -869,7 +865,6 @@ export const mockCamps: TCampMock[] = [
     difficultyLevel: 'Сложный',
     posterUrl: '/images/og/Hurzuk.JPG',
     gallery: ['/images/og/Hurzuk.JPG', '/images/og/main.jpg', '/images/og/calendar.JPG'],
-    tags: ['Грузия', 'Горы и море', '14 дней'],
     program: [
       programDay(
         1,

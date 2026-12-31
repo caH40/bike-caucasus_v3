@@ -136,8 +136,6 @@ export type TCamp = {
   posterUrl: string | null;
   gallery: string[];
   program: TCampProgramDay[];
-  tags: string[];
-  publishedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };

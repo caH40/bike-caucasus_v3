@@ -79,7 +79,6 @@ const EMPTY_CAMP_FORM: TCampFormValues = {
   posterUrl: '',
   posterTicket: '',
   gallery: [],
-  tags: '',
 };
 
 const CAMP_STATUS_OPTIONS = CAMP_STATUS_VALUES.map((value, index) => ({
@@ -140,7 +139,6 @@ const CAMP_FIELD_TABS: Record<keyof TCampFormValues, TCampFormTab> = {
   posterUrl: 'publication',
   posterTicket: 'publication',
   gallery: 'publication',
-  tags: 'publication',
 };
 
 function getCampFormDefaults(initialValues?: TDtoCampForEdit): TCampFormValues {
@@ -175,7 +173,6 @@ function getCampFormDefaults(initialValues?: TDtoCampForEdit): TCampFormValues {
     posterUrl: initialValues.posterUrl,
     posterTicket: initialValues.posterTicket,
     gallery: initialValues.gallery,
-    tags: initialValues.tags,
   };
 }
 
@@ -811,15 +808,6 @@ export default function FormCamp({ mode, initialValues }: Props) {
               />
             </div>
 
-            <BoxInput
-              id="camp-tags"
-              label="Теги"
-              type="text"
-              autoComplete="off"
-              placeholder="Через запятую"
-              register={register('tags')}
-              validationText={errors.tags?.message ?? ''}
-            />
           </div>
         </section>
 

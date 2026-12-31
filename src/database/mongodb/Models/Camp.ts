@@ -135,7 +135,6 @@ const campSchema = new Schema<TCampDocument>(
     isCommercial: { type: Boolean, default: false, required: true },
     sameCityForAllDays: { type: Boolean, default: false },
     sameOvernightForAllDays: { type: Boolean, default: false },
-    publishedAt: { type: Date, default: null },
 
     startDate: { type: Date, required: true },
     endDate: { type: Date, required: true },
@@ -162,7 +161,6 @@ const campSchema = new Schema<TCampDocument>(
     posterUrl: { type: String, default: null },
     gallery: { type: [String], default: [] },
     program: { type: [campProgramDaySchema], default: [] },
-    tags: { type: [String], default: [] },
   },
   { timestamps: true }
 );

@@ -163,11 +163,9 @@ export function dtoCampForEdit(camp: TCamp): TDtoCampForEdit {
       url,
       ticket: '',
     })),
-    tags: camp.tags.join(', '),
     programDays: camp.program.length,
     program: camp.program.map(dtoCampProgramDayForEdit),
     legalDocuments: camp.legalDocuments.map(dtoCampLegalDocumentForEdit),
-    publishedAt: camp.publishedAt ? dateToInput(camp.publishedAt) : null,
   };
 }
 

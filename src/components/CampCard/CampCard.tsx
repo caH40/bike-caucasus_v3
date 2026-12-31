@@ -7,12 +7,12 @@ import { formatDateInterval, getFullDaysFromDates } from '@/libs/utils/calendar'
 import { getCampPlaceLabel } from '@/libs/utils/camps';
 import { declineDays } from '@/libs/utils/decline';
 import { blurBase64 } from '@/libs/image';
-import type { TCamp } from '@/types/camp';
+import type { TCampPublic } from '@/types/camp-view';
 import styles from './CampCard.module.css';
 
 type Props = {
   camp: Pick<
-    TCamp,
+    TCampPublic,
     | 'name'
     | 'urlSlug'
     | 'shortDescription'
@@ -25,6 +25,8 @@ type Props = {
     | 'posterUrl'
     | 'meetingPlace'
     | 'meetingPlaceData'
+    | 'minParticipants'
+    | 'registeredParticipantsCount'
   >;
 };
 
@@ -83,6 +85,19 @@ export default function CampCard({ camp }: Props) {
             <span key={label}>{label}</span>
           ))}
           <span>{camp.difficultyLevel}</span>
+          {camp.minParticipants !== null && (
+            <span
+              className={
+                camp.registeredParticipantsCount >= camp.minParticipants
+                  ? styles.statusSuccess
+                  : styles.statusWarning
+              }
+            >
+              {camp.registeredParticipantsCount >= camp.minParticipants
+                ? 'Минимум участников набран'
+                : 'Минимум участников не набран'}
+            </span>
+          )}
         </div>
 
         <div className={styles.footer}>

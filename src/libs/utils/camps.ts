@@ -79,13 +79,6 @@ export function getCampDayImageSlides(
   return attractionImage ? [{ url: attractionImage, trackTitle: null }] : [];
 }
 
-/**
- * Возвращает основное изображение дня.
- */
-export function getCampDayImageUrl(day: TCampProgramDay): string | null {
-  return getCampDayImageSlides(day)[0]?.url ?? null;
-}
-
 export type TCampDayState = 'upcoming' | 'today' | 'completed';
 
 function getLocalDayStart(date: Date): number {
@@ -168,7 +161,9 @@ export function toCampProgramDayView(day: TCampProgramDay): TCampProgramDayView 
   }));
 
   return {
-    ...toCampProgramDaySummary(day),
+    dayNumber: day.dayNumber,
+    dateLabel: formatCampDayDate(day.date),
+    title: day.title,
     description: day.description,
     culturalProgram: day.culturalProgram ?? '',
     tracks,

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 
 import { getPublishedCampByUrlSlug } from '@/actions/camps';
 import CampDayImageSlider from '@/components/CampDayImageSlider/CampDayImageSlider';
@@ -7,10 +8,13 @@ import Link from '@/components/RouteLoading/NavigationLink';
 import CampDayDetails from '@/components/CampDayDetails/CampDayDetails';
 import CampProgram from '@/components/CampProgram/CampProgram';
 import { RECOMMENDATION_TAGS } from '@/constants/recommendations';
-import { getCampDayImageSlides, toCampProgramDayView } from '@/libs/utils/camps';
+import {
+  getCampDayImageSlides,
+  toCampProgramDaySummary,
+  toCampProgramDayView,
+} from '@/libs/utils/camps';
 import {
   getCampTrackStats,
-  toCampProgramDaySummaryWithStats,
 } from '@/libs/utils/camp-track';
 import styles from './CampDayPage.module.css';
 
@@ -20,14 +24,14 @@ type Props = {
   params: Promise<{ urlSlug: string; dayNumber: string }>;
 };
 
-async function findCampDay(urlSlug: string, rawDayNumber: string) {
+const findCampDay = cache(async (urlSlug: string, rawDayNumber: string) => {
   const campRes = await getPublishedCampByUrlSlug({ urlSlug });
   const camp = campRes.data;
   const dayNumber = Number(rawDayNumber);
   const day = camp?.program.find((item) => item.dayNumber === dayNumber);
 
   return camp && day ? { camp, day } : null;
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { urlSlug, dayNumber } = await params;
@@ -68,9 +72,7 @@ export default async function CampDayPage({ params }: Props) {
 
   const { camp, day } = found;
   const view = toCampProgramDayView(day);
-  const program = await Promise.all(
-    camp.program.map(toCampProgramDaySummaryWithStats)
-  );
+  const program = camp.program.map(toCampProgramDaySummary);
   const trackStats = await Promise.all(
     view.tracks.map((track) => getCampTrackStats(track.trackGPX))
   );
@@ -143,8 +145,8 @@ export default async function CampDayPage({ params }: Props) {
           <CampDayDetails
             day={view}
             organizer={camp.organizerContact}
-            trainers={camp.trainerContacts}
-            transfers={camp.transferContacts}
+            trainers={[]}
+            transfers={[]}
           />
         </div>
 

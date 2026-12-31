@@ -38,7 +38,6 @@ export type TCampFormValues = {
   posterUrl: string;
   posterTicket: string;
   gallery: TCampGalleryItemForm[];
-  tags: string;
 };
 
 export type TCampGalleryItemForm = {
@@ -122,7 +121,6 @@ export type TDtoCampForEdit = TCampFormValues & {
   programDays: number;
   program: TCampProgramDayForm[];
   legalDocuments: TCampLegalDocumentForm[];
-  publishedAt: string | null;
 };
 
 export type TDtoCampListItem = {

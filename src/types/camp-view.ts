@@ -68,7 +68,6 @@ export type TCampProgramDayView = {
   title: string;
   description: string;
   culturalProgram: string;
-  images: TCampProgramDayImage[];
   tracks: TCampTrackView[];
   cityInfo: TCampCityInfo | null;
   overnight: TCampOvernightView | null;
@@ -81,4 +80,5 @@ export type TCampPublic = TCamp & {
   trainerContacts: TCampTrainerView[];
   transferContacts: TCampTransferView[];
   moderatorIds: string[];
+  registeredParticipantsCount: number;
 };

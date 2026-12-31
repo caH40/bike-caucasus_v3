@@ -29,15 +29,13 @@ type Props = {
 const CAMP_EDITOR_TABS: TOptions<TCampEditorTab>[] = [
   { id: 0, name: 'camp', translation: 'Сбор' },
   { id: 1, name: 'program', translation: 'Программа по дням', shortTranslation: 'Программа' },
-  { id: 2, name: 'trainers', translation: 'Тренеры' },
-  { id: 3, name: 'transfers', translation: 'Трансфер' },
-  { id: 4, name: 'legal', translation: 'Документы' },
-  { id: 5, name: 'registrations', translation: 'Участники' },
+  { id: 2, name: 'legal', translation: 'Документы' },
+  { id: 3, name: 'registrations', translation: 'Участники' },
 ];
 
 /**
  * Вкладки редактирования сбора: основные данные, программа по дням,
- * тренеры, трансфер, документы и участники.
+ * документы и участники. Тренеры и трансфер временно скрыты до реализации.
  */
 export default function CampEditorTabs({
   camp,
